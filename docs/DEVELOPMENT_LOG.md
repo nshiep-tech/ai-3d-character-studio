@@ -16,3 +16,9 @@
 ## 0.3.1 (25/12/2026)
 
 - Váy thiết kế lại: cạp rời, 15 nếp gấp một chiều bản to, sọc be đôi dạng sợi dệt, xòe chữ A, xanh than ngả xám. Độ dài giữ ngang gối.
+
+## 0.3.2 (25/12/2026)
+
+- Tóc mỏng và sát đầu hơn; cạp váy ôm sát, váy bớt xòe, tay không chạm váy.
+- Giày thêm đế dày và dây buộc; gấu tay áo may gọn; ánh sáng ban ngày dịu hơn.
+- Độ dài váy và số đo cơ thể không đổi.

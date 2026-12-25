@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 export const MOODS = {
-  day: { name: 'Ban ngày', sun: '#fff6ec', sunI: 3.6, pos: [-8, 5.1, 2.6], key: '#fbf6f6', keyI: 13, sky: '#f1f4f8', ground: '#d6d0cc', hemi: 1.9, env: 1.05, out: 2.1, exp: 1.0, tint: '#ecebef' },
+  day: { name: 'Ban ngày', sun: '#fff6ec', sunI: 3.2, pos: [-8, 5.1, 2.6], key: '#fbf6f6', keyI: 11.5, sky: '#f1f2f6', ground: '#d8d2ce', hemi: 2.05, env: 1.05, out: 2.1, exp: 1.0, tint: '#ecebef' },
   golden: { name: 'Chiều vàng', sun: '#ffc27a', sunI: 6.5, pos: [-8, 3.3, 3.2], key: '#ffdcb4', keyI: 19, sky: '#fbe6d0', ground: '#cfa680', hemi: 1.4, env: 0.9, out: 1.2, exp: 1.08, tint: '#ffd9a4' },
   soft: { name: 'Dịu mát', sun: '#eaf1fa', sunI: 1.1, pos: [-8, 6, 1.5], key: '#f4f6fb', keyI: 14, sky: '#eef3f9', ground: '#d2cabf', hemi: 2.1, env: 1.05, out: 1.2, exp: 1.02, tint: '#e6eef2' },
 };
 export class LightingManager {
   constructor(scene, room) {
     this.scene = scene; this.room = room;
-    const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 22 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; sun.target.position.set(0, 0.6, 0);
-    const key = this.key = new THREE.SpotLight('#fff', 26, 0, 0.42, 1, 1.6); key.castShadow = true; key.shadow.camera.near = 0.8; key.shadow.camera.far = 6.5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 5;
+    const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 22 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5; sun.target.position.set(0, 0.6, 0);
+    const key = this.key = new THREE.SpotLight('#fff', 26, 0, 0.42, 1, 1.6); key.castShadow = true; key.shadow.camera.near = 0.8; key.shadow.camera.far = 6.5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 9;
     const rim = this.rim = new THREE.SpotLight('#e8efff', 7, 0, 0.5, 1, 1.6);
     this.hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, key, key.target, rim, rim.target, this.hemi); this.shadowLights = [sun, key];
     this.side = 1; this.p = new THREE.Vector3();
