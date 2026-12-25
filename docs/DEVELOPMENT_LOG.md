@@ -115,3 +115,4 @@
 - Ánh sáng phòng trống tính riêng (`shell.py`, `shellmap.py`) để xóa bóng cũ nơi đồ vừa rời đi.
 - Phòng nhiều người: cách bày dùng chung, giao thức 3; đồ đang có người dùng thì không dời được.
 - Giới hạn: quầng đèn ngủ trên tường không đi theo đèn khi dời; bóng cũ trên thảm vẫn còn.
+- Trang vẫn vào được máy chủ giao thức 2 (chưa cập nhật trên Render); khi đó phần sắp xếp chung tạm khóa. Render không tự cập nhật thì bấm Manual Deploy, Deploy latest commit.
