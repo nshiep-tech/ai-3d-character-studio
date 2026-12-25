@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>AI 3D Character Studio</title>
+<meta name="claude:search" content="Studio nhân vật 3D chạy trên trình duyệt: một nữ sinh viên trưởng thành người Đông Á mặc sơ mi trắng, nơ và váy ca-rô trong lớp học đại học. Điều khiển bằng phím, chạm hoặc câu lệnh tiếng Việt; đi, chạy, ngồi, chống cằm, vẫy tay, đổi góc nhìn, biểu cảm, trang phục và ánh sáng. Three.js character viewer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Studio nhân vật 3D tương tác trên trình duyệt">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%23fff'/%3E%3Cpath d='M7 26c1-6 5-8 9-8s8 2 9 8z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" aria-label="Khung nhìn 3D: nhân vật trong lớp học"></canvas>
+<div id="load"><div class="lb"><h2>Đang chuẩn bị lớp học</h2><div class="bar"><i id="bar"></i></div><p id="loadmsg">Đang tải nhân vật…</p></div></div>
+<header class="glass"><div class="ttl"><h1>AI 3D Character Studio</h1><p><b>NGUYỄN SỸ HIỆP</b><span class="lg">Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span><span class="sm">Trường ĐH CNTT&amp;TT, ĐH Thái Nguyên</span></p></div><button id="full" class="ib" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
+<nav id="tabs" class="glass" aria-label="Bảng điều khiển"></nav>
+<aside id="left" class="glass panel"></aside>
+<div id="thumbs" aria-label="Các góc nhìn trực tiếp"></div>
+<button id="gear" class="glass" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Tùy chỉnh</button>
+<aside id="right" class="glass panel"></aside>
+<section id="dock" class="glass">
+  <div class="st"><i id="dot"></i><span id="status" aria-live="polite">Sẵn sàng</span><div id="taskbtn"></div></div>
+  <form id="cmd"><input id="cmdin" type="text" autocomplete="off" enterkeyhint="send" placeholder="Ví dụ: đi đến ghế rồi ngồi xuống" aria-label="Câu lệnh tiếng Việt"><button class="pri">Gửi</button><button type="button" id="stop" class="dang">Dừng</button></form>
+</section>
+<div id="stick" aria-label="Cần điều khiển"><i></i></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

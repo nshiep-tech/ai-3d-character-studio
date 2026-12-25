@@ -1,0 +1,44 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+/** Nạp nhân vật, nâng cấp vật liệu da, tóc, vải. Trả về { root, bones, clips, morphs, outfit, hair }. */
+export async function loadCharacter(url, maskTex, onProgress) {
+  const buf = await fetchBytes(url, onProgress); const g = await new GLTFLoader().parseAsync(buf, '');
+  const longs = [], root = g.scene, bones = {}, morphs = [], outfit = { cShirt: { value: new THREE.Color() }, cSkirt: { value: new THREE.Color() }, mask: { value: maskTex } }, hair = { uSway: { value: new THREE.Vector3() }, uTime: { value: 0 } };
+  root.name = 'character'; root.traverse(o => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, '')] = o; if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = !/lash|long|bow|badge/.test(o.material.name); o.frustumCulled = false; if (o.morphTargetDictionary) morphs.push(o); o.material = upgrade(o.material, outfit, hair); if (o.material.name === 'long') longs.push(o); });
+  for (const o of longs) { const m = soft(o.material), c = new THREE.SkinnedMesh(o.geometry, m); c.bind(o.skeleton, o.bindMatrix); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.frustumCulled = false; c.renderOrder = 5; o.parent.add(c); }
+  return { root, bones, morphs, outfit, hair, clips: g.animations };
+}
+async function fetchBytes(url, onProgress) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`Không tải được nhân vật (HTTP ${r.status})`);
+  const total = +r.headers.get('content-length') || 7.0e6; if (!r.body) return r.arrayBuffer();
+  const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onProgress?.(Math.min(1, n / total)); }
+  const out = new Uint8Array(n); let k = 0; for (const p of parts) { out.set(p, k); k += p.length; } return out.buffer;
+}
+/** Lượt vẽ thứ hai cho rìa sợi tóc: mờ dần thay vì cắt cứng. */
+function soft(src) { const m = src.clone(); m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = () => 'long-hair-soft'; m.name = 'long-soft'; m.transparent = true; m.alphaTest = 0.03; m.depthWrite = false; m.depthFunc = THREE.LessDepth; return m; }
+const SKIN = `float skinK = smoothstep(.10,.30,diffuseColor.r) * smoothstep(.02,.09,diffuseColor.r-diffuseColor.b);
+  float sL = dot(reflectedLight.directDiffuse, vec3(.33)); reflectedLight.directDiffuse += skinK * diffuseColor.rgb * vec3(.07,.026,.020) * (1. - smoothstep(.0,.55,sL));`;
+const skinPatch = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SKIN); };
+function upgrade(src, outfit, hair) {
+  const n = src.name, P = o => new THREE.MeshPhysicalMaterial({ name: n, ...o });
+  if (n === 'lash') return P({ map: src.map, side: THREE.DoubleSide, transparent: true, alphaTest: 0.08, depthWrite: false, roughness: 0.8, specularIntensity: 0.2 });
+  if (n === 'badge') return P({ map: src.map, transparent: true, alphaTest: 0.3, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
+  if (n === 'long') {
+    const m = P({ map: src.map, side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.68, specularIntensity: 0.16, envMapIntensity: 0.5, sheen: 0.1, sheenRoughness: 0.4, sheenColor: '#7a6a62', color: '#c4c0c6' }); src.map.anisotropy = 8;
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, hair); // ngọn tóc đung đưa theo quán tính của đầu
+      s.vertexShader = 'uniform vec3 uSway; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float ht = uv.y * uv.y; transformed += uSway * ht; transformed.x += sin(uTime * 1.3 + position.x * 40.) * .0022 * ht; transformed.z += cos(uTime * 1.1 + position.x * 31.) * .0018 * ht;`); };
+    m.customProgramCacheKey = () => 'long-hair'; return m;
+  }
+  if (n === 'plaid' || n === 'bow') { const t = src.map; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true;
+    const m = P({ map: t, side: THREE.DoubleSide, roughness: n === 'bow' ? 0.62 : 0.86, sheen: 0.3, sheenRoughness: 0.7, specularIntensity: 0.35 }); m.sheenColor.set('#aab4d8');
+    m.onBeforeCompile = s => { s.uniforms.cSkirt = outfit.cSkirt; s.fragmentShader = 'uniform vec3 cSkirt;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 pk = texture2D(map, vMapUv);
+        diffuseColor.rgb = mix(cSkirt * (pk.r * 1.3) * (1. - .4 * pk.b), vec3(.72,.67,.62), pk.g * .60);${n === 'plaid' ? ' float pf = fract(vMapUv.x * 2.5); diffuseColor.rgb *= mix(1., .52 + .48 * smoothstep(0., .22, pf) * (1. - .55 * smoothstep(.86, 1., pf)), smoothstep(.02, .5, abs(vMapUv.y)));' : ''}`); }; m.customProgramCacheKey = () => n; return m; }
+  if (n === 'vest' || n === 'sock') { const m = P({ color: '#f1f1f6', roughness: 0.85, side: THREE.DoubleSide }); if (n === 'vest') m.color = outfit.cShirt.value; return m; }
+  if (n === 'metal') return P({ color: '#d9dbe0', roughness: 0.22, metalness: 1 });
+  const m = P({ map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, roughness: 1, metalness: 0 }); for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
+  if (n === 'head' || n === 'legs') { Object.assign(m, { specularIntensity: n === 'head' ? 0.6 : 0.4, sheen: 0.24, sheenRoughness: 0.5 }); m.sheenColor.set('#ffd2c8'); m.normalScale.setScalar(0.8); if (n === 'legs') m.color.set('#f4f6f2'); m.onBeforeCompile = skinPatch; m.customProgramCacheKey = () => 'skin'; }
+  if (n === 'shirt') { m.sheen = 0.2; m.sheenRoughness = 0.8; m.sheenColor.set('#ffffff'); m.specularIntensity = 0.42; m.normalScale.setScalar(0.9);
+    m.onBeforeCompile = s => { skinPatch(s); s.uniforms.oMask = outfit.mask; s.uniforms.cShirt = outfit.cShirt; s.fragmentShader = 'uniform sampler2D oMask; uniform vec3 cShirt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float om = texture2D(oMask, vMapUv).r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * cShirt, om); diffuseColor.rgb *= mix(vec3(.95,1.02,1.0), vec3(1.), om);'); }; m.customProgramCacheKey = () => 'shirt'; }
+  return m;
+}

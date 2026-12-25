@@ -1,0 +1,38 @@
+import './style.css';
+const $ = id => document.getElementById(id);
+export const SHIRTS = [['#fafaff', 'Trắng'], ['#d6e4f7', 'Xanh nhạt'], ['#fbeee0', 'Kem'], ['#f8dfe2', 'Hồng phấn']], SKIRTS = [['#2c2f3d', 'Xanh navy'], ['#5a1f2b', 'Đỏ rượu'], ['#1f4036', 'Xanh rêu'], ['#3c3d45', 'Xám than']];
+export const THUMBS = [['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['back', 'Phía sau']];
+const IC = { human: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-5 4-7 8-7s7.400 2 8 7"/>', ai: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1M15 13v1M2 12v4M22 12v4"/>', hybrid: '<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/>', desk: '<path d="M3 9h18M5 9v10M19 9v10M5 14h14"/>', sit: '<path d="M7 4v9h9v7M7 13v7"/>', chin: '<circle cx="13" cy="8" r="4"/><path d="M4 20h16M8 20l2-7"/>', stand: '<circle cx="12" cy="5" r="2.500"/><path d="M12 8v7M9 21l3-6 3 6M8 11h8"/>', wave: '<path d="M8 12V6a1.500 1.500 0 013 0v5M11 11V4.500a1.500 1.500 0 013 0V11M14 11V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7S7 19 5 14.500c-.8-2 1.500-3 3-1"/>', head: '<path d="M20 12a8 8 0 10-3 6.200M20 6v6h-6"/>', walk: '<path d="M7 5l11 7-11 7z"/>', run: '<path d="M4 6l8 6-8 6zM13 6l8 6-8 6z"/>', talk: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>' };
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+/** Giao diện: chỉ phát sự kiện qua `on`, không chứa logic nhân vật. */
+export class UI {
+  constructor(on) {
+    this.on = on; const B = (k, v, l) => `<button type="button" data-k="${k}" data-v="${v}">${l}</button>`, G = (k, a, c = '') => `<div class="g ${c}">${a.map(([v, l]) => B(k, v, l)).join('')}</div>`, SW = (k, n, a) => `<div class="sw"><span>${n}</span>${a.map(([c, l]) => `<button type="button" data-k="${k}" data-v="${c}" aria-label="${n} ${l}" title="${l}" style="background:${c}"></button>`).join('')}</div>`;
+    $('left').innerHTML = `<section data-s="control"><h3>Chế độ điều khiển</h3>${G('mode', [['human', ic('human') + 'Người điều khiển'], ['ai', ic('ai') + 'AI điều khiển'], ['hybrid', ic('hybrid') + 'Kết hợp (Hybrid)']], 'one')}<p class="hint" id="modehint"></p><h3>Lệnh nhanh cho AI</h3>${G('cmd', [['Đi đến bàn học', ic('desk') + 'Đi đến bàn học'], ['Ngồi xuống', ic('sit') + 'Ngồi xuống'], ['Chống cằm', ic('chin') + 'Chống cằm'], ['Đứng lên', ic('stand') + 'Đứng lên'], ['Giơ tay', ic('wave') + 'Giơ tay'], ['Quay đầu', ic('head') + 'Quay đầu']], 'one')}</section><section data-s="anim"><h3>Chuyển động</h3>${G('anim', [['walk', ic('walk') + 'Đi bộ'], ['run', ic('run') + 'Chạy'], ['sit', ic('sit') + 'Ngồi'], ['stand', ic('stand') + 'Đứng'], ['wave', ic('wave') + 'Vẫy tay'], ['look', ic('head') + 'Nhìn quanh'], ['talk', ic('talk') + 'Trò chuyện']], 'one list')}</section>`;
+    $('right').innerHTML = `<section data-s="view"><h3>Góc nhìn</h3>${G('view', [['hero', 'Bán thân'], ['portrait', 'Cận mặt'], ['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['full', 'Toàn thân'], ['back', 'Phía sau']])}<h3>Ánh sáng</h3>${G('mood', [['day', 'Ban ngày'], ['golden', 'Chiều'], ['soft', 'Dịu mát']], 'three')}<h3>Đồ họa</h3>${G('quality', [['low', 'Nhẹ'], ['medium', 'Vừa'], ['high', 'Đẹp']], 'three')}</section><section data-s="char"><h3>Biểu cảm</h3>${G('face', [['neutral', 'Tự nhiên'], ['smile', 'Mỉm cười'], ['surprise', 'Ngạc nhiên'], ['serious', 'Nghiêm túc']])}<h3>Trang phục</h3>${SW('shirt', 'Sơ mi', SHIRTS)}${SW('skirt', 'Váy, nơ', SKIRTS)}</section><section data-s="go"><h3>Đi tới</h3>${G('cmd', [['Đi đến bảng', 'Bảng'], ['Đi đến cửa sổ', 'Cửa sổ'], ['Đi đến kệ sách', 'Kệ sách'], ['Về giữa phòng', 'Giữa phòng']])}<p class="hint desk">Phím W A S D hoặc mũi tên để đi, giữ Shift để chạy. Nhấp đôi lên sàn để chỉ chỗ đi tới.</p></section>`;
+    $('thumbs').innerHTML = THUMBS.map(([v, l]) => `<button type="button" data-k="view" data-v="${v}" aria-label="Góc nhìn ${l}"><canvas width="282" height="300"></canvas><span>${l}</span></button>`).join(''); this.thumbs = [...$('thumbs').querySelectorAll('canvas')].map(c => c.getContext('2d'));
+    $('gear').onclick = () => { const o = document.body.classList.toggle('cfg'); $('gear').setAttribute('aria-expanded', o); };
+    $('tabs').innerHTML = [['control', 'Điều khiển'], ['anim', 'Động tác'], ['view', 'Góc nhìn'], ['char', 'Nhân vật']].map(([v, l]) => `<button type="button" data-tab="${v}" aria-pressed="false">${l}</button>`).join('');
+    document.body.addEventListener('click', e => {
+      const t = e.target.closest('[data-tab]:is(button)'); if (t) { this.tab(t.getAttribute('aria-pressed') === 'true' ? null : t.dataset.tab); return; }
+      const b = e.target.closest('[data-k]'); if (b) this.on[b.dataset.k]?.(b.dataset.v);
+    });
+    $('cmd').addEventListener('submit', e => { e.preventDefault(); const i = $('cmdin'), v = i.value.trim(); if (!v) return; i.value = ''; if (this.mobile) i.blur(); this.on.cmd(v); });
+    $('stop').onclick = () => this.on.stop();
+    const f = $('full'), el = document.documentElement; if (!document.fullscreenEnabled) f.style.display = 'none'; f.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => { this.status('Trình duyệt không cho mở toàn màn hình ở đây', 'err'); f.style.display = 'none'; });
+  }
+  get mobile() { return matchMedia('(max-width:820px),(max-height:520px)').matches; }
+  tab(name) { this.open = name; document.body.classList.toggle('sheet', !!name); for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === name); for (const p of document.querySelectorAll('.panel')) { let any = false; for (const s of p.querySelectorAll('section')) { const on = (s.dataset.s === name || (s.dataset.s === 'go' && name === 'view')); s.classList.toggle('show', on); any ||= on; } p.classList.toggle('open', any); } this.on.layout(); }
+  press(k, v) { for (const b of document.querySelectorAll(`[data-k="${k}"]`)) b.setAttribute('aria-pressed', b.dataset.v === v); }
+  /** Phần màn hình bị che, để camera đặt nhân vật vào giữa vùng trống. */
+  padding() {
+    const r = id => $(id).getBoundingClientRect(), H = innerHeight, W = innerWidth; if (!this.mobile) return { l: r('left').right, r: W - r('thumbs').left, t: 0, b: 40 };
+    const p = document.querySelector('.panel.open'), d = r('dock'); if (H <= 520) return { l: 0, r: p ? 310 : 0, t: 0, b: 60 }; return { l: 0, r: 0, t: document.querySelector('header').getBoundingClientRect().bottom, b: H - (p ? p.getBoundingClientRect().top : d.top) };
+  }
+  status(t, s = '') { $('status').textContent = t; $('dot').className = s; }
+  task(btns) { const d = $('taskbtn'); d.replaceChildren(...btns.map(([l, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = f; return b; })); }
+  mode(m) { document.body.dataset.mode = m; this.press('mode', m); $('modehint').textContent = { human: 'Bạn điều khiển trực tiếp. AI không nhận lệnh.', ai: 'AI thực hiện câu lệnh. Phím di chuyển tạm khóa.', hybrid: 'AI làm theo lệnh, bạn chen vào bất cứ lúc nào.' }[m]; const off = m === 'human'; $('cmdin').disabled = off; $('cmdin').placeholder = off ? 'Chuyển sang AI hoặc Kết hợp để ra lệnh' : 'Ví dụ: đi đến ghế rồi ngồi xuống'; $('cmd').querySelector('.pri').disabled = off; for (const b of document.querySelectorAll('[data-k=cmd]')) b.disabled = off; }
+  progress(p, msg) { $('bar').style.width = `${Math.round(p * 100)}%`; if (msg) $('loadmsg').textContent = msg; }
+  ready() { $('load').classList.add('off'); setTimeout(() => $('load').remove(), 800); }
+  fail(msg) { $('loadmsg').textContent = msg; $('load').querySelector('h2').textContent = 'Chưa mở được studio'; $('load').querySelector('.bar').remove(); }
+}
