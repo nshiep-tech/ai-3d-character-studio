@@ -30,3 +30,9 @@
 - Bộ hội thoại chạy trong trình duyệt (`src/ai/Brain.js`), kiến thức ở `src/ai/Knowledge.js`: nhớ tên, tính toán, định luật Ôm, giờ, đố vui. Đây là luật viết sẵn, không phải mô hình ngôn ngữ.
 - 15 hoạt ảnh mới, 6 kịch bản, tự có cử chỉ khi rảnh. Nén quaternion int16.
 - Chưa thử micro và giọng đọc trên máy thật.
+
+## 0.5.0 (25/12/2026)
+
+- Trò chuyện tự do bằng Gemini (`src/ai/Gemini.js`): người dùng tự nhập khóa trên trang, khóa không nằm trong kho và chỉ gửi tới Google. Lệnh, tính toán, trí nhớ và câu an toàn vẫn xử lý tại chỗ. Lỗi hoặc hết lượt thì quay về bộ não có sẵn.
+- Bản đồ nhỏ (`src/ui/MiniMap.js`): vị trí, hướng, camera, đích đến; chạm để đi tới.
+- Chưa thử với khóa Gemini thật, chỉ thử bằng máy chủ giả lập.

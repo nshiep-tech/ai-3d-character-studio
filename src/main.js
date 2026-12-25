@@ -2,7 +2,7 @@ import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/
 import * as THREE from 'three';
 import { RendererManager } from './core/Renderer.js'; import { CameraRig } from './core/CameraRig.js'; import { LightingManager } from './core/Lighting.js';
 import { Classroom, ROOM, PLACES } from './environment/Classroom.js'; import { loadCharacter } from './character/CharacterLoader.js'; import { CharacterController } from './character/CharacterController.js';
-import { parseCommand } from './ai/CommandParser.js'; import { Brain, SCENES } from './ai/Brain.js'; import { Voice } from './ai/Voice.js'; import { ActionQueue } from './ai/ActionQueue.js'; import { ControlOwnership } from './hybrid/ControlOwnership.js'; import { ManualInput } from './controls/ManualInput.js'; import { UI, SHIRTS, SKIRTS, THUMBS } from './ui/UI.js';
+import { parseCommand } from './ai/CommandParser.js'; import { Brain, SCENES } from './ai/Brain.js'; import { Gemini } from './ai/Gemini.js'; import { MiniMap, whereAmI } from './ui/MiniMap.js'; import { Voice } from './ai/Voice.js'; import { ActionQueue } from './ai/ActionQueue.js'; import { ControlOwnership } from './hybrid/ControlOwnership.js'; import { ManualInput } from './controls/ManualInput.js'; import { UI, SHIRTS, SKIRTS, THUMBS } from './ui/UI.js';
 
 const canvas = document.getElementById('view'); let act = {}; const ui = new UI(new Proxy({}, { get: (_, k) => (...a) => act[k]?.(...a) }));
 start().catch(e => { console.error(e); ui.fail(/WebGL/i.test(e.message) ? 'Thiết bị hoặc trình duyệt này chưa bật WebGL 2. Hãy thử Chrome, Edge hoặc Safari bản mới.' : `Lỗi: ${e.message}. Hãy tải lại trang.`); });
@@ -45,13 +45,21 @@ async function start() {
     hear: (t, done) => { ui.caption('you', t); if (done) act.cmd(t); }, hands: on => { ui.toggle('hands', on); }, error: m => { ui.caption('you', ''); ui.status(m, 'err'); },
   });
   let store = { get: k => read(k), set: (k, v) => save(k, v) }; const brain = new Brain({ store }); let calm = 0, auto = true; const touch = () => { calm = 0; };
+  const sess = { get: k => { try { return sessionStorage.getItem('a3cs-' + k); } catch { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem('a3cs-' + k, v) : sessionStorage.removeItem('a3cs-' + k); } catch { /* bỏ qua */ } } };
+  const gem = new Gemini({ session: sess, local: { get: k => read(k), set: (k, v) => { try { v ? localStorage.setItem('a3cs-' + k, v) : localStorage.removeItem('a3cs-' + k); } catch { /* bỏ qua */ } } } }); let turn = 0;
   const speech = t => { voice.say(t); };
   const toCam = () => Math.atan2(cam.camera.position.x - ch.pos.x, cam.camera.position.z - ch.pos.z);
   const talkPose = () => { if (ch.state === 'stand' && q.state === 'idle' && own.mode !== 'human') q.push([{ type: Math.random() < 0.5 ? 'talk2' : 'talk3', auto: true }]); };
-  const converse = text => {
-    const r = brain.reply(text); if (r.mood) setFace(r.mood); ui.caption('you', text); ui.fade('you', 5000); const can = own.mode !== 'human';
+  const converse = async text => {
+    const id = ++turn; let r = brain.reply(text);
+    if (gem.on && r.open) { // câu mở: hỏi Gemini; lệnh, tính toán, trí nhớ và an toàn vẫn do bộ não có sẵn xử lý
+      voice.hush(); ui.caption('you', text); ui.caption('me', '…'); ui.status('Linh đang nghĩ…', 'run'); let err = null;
+      try { r = await gem.ask(text, { name: brain.name, time: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'full', timeStyle: 'short' }), where: whereAmI(ch).toLowerCase() }); } catch (e) { err = e; }
+      if (id !== turn) return; if (err) { ui.gemini(err.message, true); if (r.act[0]?.type === 'shrug') r = { say: err.message, act: [], mood: 'neutral' }; } else if (q.state === 'idle') ui.status('Sẵn sàng');
+    } else if (gem.on) { gem.remember('user', text); gem.remember('model', r.say); }
+    if (r.mood) setFace(r.mood); ui.caption('you', text); ui.fade('you', 5000); const can = own.mode !== 'human';
     if (r.cmd && !can) { speech('Bạn đang tự điều khiển. Chuyển sang chế độ Kết hợp thì mình mới làm theo lệnh được nhé.'); return; }
-    speech(r.say); if (!can) return; const away = Math.abs(Math.atan2(Math.sin(toCam() - ch.heading), Math.cos(toCam() - ch.heading))) > 0.9 && ch.state === 'stand' ? [{ type: 'faceCam' }] : []; if (r.cmd) submit(r.act); else if (r.act.length && q.state !== 'running') submit([...away, ...r.act.map(a => ({ ...a, soft: true }))]); else if (away.length && q.state === 'idle') submit(away); else if (q.state === 'idle') talkPose();
+    speech(r.say); if (!can) return; const away = Math.abs(Math.atan2(Math.sin(toCam() - ch.heading), Math.cos(toCam() - ch.heading))) > 0.9 && ch.state === 'stand' ? [{ type: 'faceCam' }] : []; if (r.cmd) submit(r.act); else if (r.act.length && q.state !== 'running') submit([...away, ...r.act.flatMap(a => (a.type === 'goto' && a.place !== 'seat' ? [a, { type: 'faceCam' }] : [{ ...a, soft: true }]))]); else if (away.length && q.state === 'idle') submit(away); else if (q.state === 'idle') talkPose();
   };
   // khi rảnh, nhân vật tự có cử chỉ nhỏ; dừng ngay khi người dùng tương tác
   const idleLife = dt => {
@@ -61,17 +69,20 @@ async function start() {
   act = {
     keep: (k, v) => save(k, v), mic: () => { voice.unlock(); voice.toggle(); }, gesture: g => { voice.unlock(); direct({ type: g }); },
     scene: k => { if (!own.allowAI()) return; voice.unlock(); voice.hush(); submit(SCENES[k][1].map(i => ({ ...i }))); },
-    toggle: k => { voice.unlock(); if (k === 'sound') { voice.sound = !voice.sound; if (!voice.sound) voice.hush(); ui.toggle('sound', voice.sound); save('sound', voice.sound ? 1 : 0); hint(); } else if (k === 'auto') { auto = !auto; ui.toggle('auto', auto); save('auto', auto ? 1 : 0); } else if (!voice.canListen) voice.listen(); else voice.setHands(!voice.hands); },
+    gkey: async (k, keep) => { if (!k) { gem.setKey(''); ui.gemini('Đã xóa khóa. Đang dùng bộ não có sẵn.', false, false); return; } ui.gemini('Đang kiểm tra khóa…', gem.on); try { await gem.check(k); gem.setKey(k, keep); ui.gemini('Đã kết nối. Giờ bạn có thể trò chuyện tự do.', true, keep); } catch (e) { ui.gemini(e.kind === 'net' ? 'Chưa kết nối được tới Google. Bạn thử lại nhé.' : e.message, gem.on); } },
+    toggle: k => { voice.unlock(); if (k === 'map') { showMap(!map.on); save('map', map.on ? 1 : 0); } else if (k === 'sound') { voice.sound = !voice.sound; if (!voice.sound) voice.hush(); ui.toggle('sound', voice.sound); save('sound', voice.sound ? 1 : 0); hint(); } else if (k === 'auto') { auto = !auto; ui.toggle('auto', auto); save('auto', auto ? 1 : 0); } else if (!voice.canListen) voice.listen(); else voice.setHands(!voice.hands); },
     mode: m => own.setMode(m),
     cmd: text => { voice.unlock(); touch(); const { intents } = parseCommand(text), ctl = brain.quiz ? null : intents[0]?.type;
       if (ctl === 'stop') return act.stop(); if (ctl === 'resume') { if (!q.resume()) ui.status('Không có việc nào đang tạm dừng'); return; } if (ctl === 'cancel') { voice.hush(); q.cancel(); return; } converse(text); },
-    stop: () => { voice.hush(); if (q.current?.auto) q.cancel(true); q.pause() || q.cancel(true); ch.face.talk = 0; if (q.state !== 'paused') ui.status('Đã dừng'); },
+    stop: () => { turn++; voice.hush(); if (q.current?.auto) q.cancel(true); q.pause() || q.cancel(true); ch.face.talk = 0; if (q.state !== 'paused') ui.status('Đã dừng'); },
     anim: a => direct({ idle: { type: 'stand' }, stand: { type: 'stand' }, walk: { type: 'move', dir: 'forward', d: 2.4 }, run: { type: 'move', dir: 'forward', d: 3.5, run: true }, sit: { type: 'sit' }, wave: { type: 'wave' }, look: { type: 'lookAround' }, talk: { type: 'talk' } }[a]),
     view: v => { cam.setView(v, ch); ui.press('view', v); }, face: setFace, shirt: c => { outfit[0] = c; dress(); }, skirt: c => { outfit[1] = c; dress(); },
     mood: m => { light.setMood(m, R.renderer); ui.press('mood', m); save('mood', m); }, quality: l => { R.setQuality(l, light.shadowLights); ui.press('quality', l); save('q', l); }, layout: () => layout(true),
   };
   const input = new ManualInput(canvas, document.getElementById('stick'), cam.camera, room.floorHit, p => { if (own.mode !== 'human' && own.mode !== 'hybrid') return; q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); });
   const layout = refit => { R.resize(innerWidth, innerHeight); cam.resize(innerWidth, innerHeight, ui.padding()); if (refit) cam.setView(cam.view, ch); }; addEventListener('resize', () => layout(true));
+  const map = new MiniMap(document.getElementById('map'), room, p => { q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); }), showMap = v => { map.on = v; document.body.classList.toggle('nomap', !v); ui.toggle('map', v); }; showMap(read('map') !== '0');
+  ui.gemini(gem.on ? 'Đang dùng Gemini để trò chuyện tự do.' : 'Chưa có khóa: đang dùng bộ não có sẵn.', gem.on, gem.kept);
   const hint = () => ui.voiceHint(!voice.canListen ? 'Trình duyệt này không nghe được giọng nói. Bạn vẫn gõ câu được. Nên dùng Chrome, Edge hoặc Safari.' : voice.sound && !voice.voice ? 'Máy này chưa có giọng đọc tiếng Việt nên chỉ hiện phụ đề. Có thể cài thêm trong phần Chuyển văn bản thành giọng nói của máy.' : 'Bấm micro rồi nói. Trình duyệt có thể gửi tiếng nói tới dịch vụ nhận dạng của hãng.');
   voice.sound = read('sound') !== '0'; auto = read('auto') !== '0'; ui.toggle('sound', voice.sound); ui.toggle('auto', auto); ui.toggle('hands', false); hint(); setTimeout(() => { voice.find(); hint(); }, 1500); addEventListener('pointerdown', () => voice.unlock(), { once: true }); if (read('menu') === '1') ui.menu(true);
   own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(['low', 'medium', 'high'].includes(read('q')) ? read('q') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
@@ -86,10 +97,10 @@ async function start() {
   const step = dt => {
     const d = input.read(); if (d && own.humanInput()) { driving = true; ch.drive(dt, d.x, d.z, d.run); } else if (driving) { driving = false; ch.driveStop(); own.humanRelease(); }
     if (d) touch(); idleLife(dt); if (ch.state === 'loco' && ch.speed > 0.4) { stride += dt * (ch.speed > 1.7 ? 2.9 : 1.72); if (stride > 1) { stride = 0; voice.step(ch.speed > 1.7); } }
-    ch.update(dt, cam.camera); cam.update(dt, ch); light.update(dt, ch, cam.camera);
+    ch.update(dt, cam.camera); cam.update(dt, ch); light.update(dt, ch, cam.camera); const t = q.current; map.update(dt, ch, cam.camera, t?.type === 'point' ? t : t?.type === 'goto' ? PLACES[t.place] : null);
   };
   const loop = now => { const raw = (now - last) / 1000; last = now; step(Math.min(raw, 0.05)); if (!ui.mobile && (tt += raw) > (R.level === 'low' ? 1.2 : 0.35)) { tt = 0; thumb(ti = (ti + 1) % 3); } draw();
     acc += raw; if (++frames === 60) { const fps = 60 / acc; frames = acc = 0; slow = fps < 24 ? slow + 1 : 0; if (slow >= 3 && R.level !== 'low' && !document.hidden) { slow = 0; act.quality(R.level === 'high' ? 'medium' : 'low'); ui.status('Đã tự giảm đồ họa để chạy mượt hơn'); } } };
   step(0.016); draw(); if (!ui.mobile) for (const i of [0, 1, 2]) thumb(i); draw(); ui.progress(1); ui.ready(); const test = new URLSearchParams(location.search).has('test'); if (!test) R.renderer.setAnimationLoop(loop);
-  if (test) { window.app = { voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
+  if (test) { window.app = { gem, map, voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
 }
