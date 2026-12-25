@@ -47,3 +47,9 @@
 
 - Sửa lỗi mất tiếng trên điện thoại: âm thanh được mở lại ở mọi lần chạm, không chờ vô hạn, phát được khi iPhone gạt im lặng (Safari có Audio Session), Android chưa liệt kê giọng vẫn đọc.
 - Nút Thử âm thanh và dòng báo lý do khi không có tiếng.
+
+## 0.6.2 (25/12/2026)
+
+- Gemini: đổi sang `responseFormat`, bỏ `temperature`; bị chê định dạng thì dùng dạng tối giản, lỗi mô hình thì đổi mô hình; hiện mã lỗi thật; kiểm tra khóa bằng một câu thật.
+- Trí nhớ dài hạn (`src/ai/Memory.js`): lưu trên máy, xem và xóa được, không lưu thông tin bí mật.
+- Sửa camera chĩa vào thân khi nhân vật đứng lên lúc đang tự xoay hình.

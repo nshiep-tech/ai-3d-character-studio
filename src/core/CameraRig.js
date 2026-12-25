@@ -43,7 +43,7 @@ export class CameraRig {
     if (k < 1) p.copy(target).addScaledVector(d, Math.max(0.12, k));
   }
   update(dt, ch) {
-    if (ch.seated !== this.wasSeated) { this.wasSeated = ch.seated; if (!this.custom) this.setView(this.view, ch); } // ngồi hay đứng thì lấy lại khung hình
+    if (ch.seated !== this.wasSeated) { this.wasSeated = ch.seated; if (!this.custom) this.setView(this.view, ch); else { const v = VIEWS[this.view], d = ch.seated ? v.sitAt - v.at : v.at - v.sitAt; this.tween = { t: 0, p0: this.camera.position.clone(), q0: this.controls.target.clone(), p1: this.camera.position.clone().add(V(0, d * 0.8, 0)), q1: this.controls.target.clone().add(V(0, d, 0)), f0: this.camera.fov, f1: this.camera.fov }; } } // ngồi hay đứng thì lấy lại khung hình
     const b = ch.bodyPosition(), dx = (b.x - this.follow.x), dz = (b.z - this.follow.z); this.follow.copy(b);
     if (this.tween) {
       const w = this.tween; for (const v of [w.p1, w.q1]) { v.x += dx; v.z += dz; }

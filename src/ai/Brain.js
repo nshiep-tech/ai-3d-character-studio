@@ -26,7 +26,7 @@ export function ohm(raw) {
 const vn = (d, o) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', ...o }).format(d);
 const A = (type, p = {}) => ({ type, ...p });
 export class Brain {
-  constructor({ store = null, now = () => new Date(), rnd = Math.random } = {}) { this.now = now; this.rnd = rnd; this.store = store; this.name = store?.get('name') || ''; this.last = {}; this.quiz = null; this.score = 0; this.turns = 0; this.topic = null; }
+  constructor({ mem = null, store = null, now = () => new Date(), rnd = Math.random } = {}) { this.now = now; this.mem = mem; this.rnd = rnd; this.store = store; this.name = store?.get('name') || ''; this.last = {}; this.quiz = null; this.score = 0; this.turns = 0; this.topic = null; }
   pick(k, a) { let i = Math.floor(this.rnd() * a.length); if (a.length > 1 && i === this.last[k]) i = (i + 1) % a.length; this.last[k] = i; return a[i]; }
   get you() { return this.name || 'bạn'; }
   setName(n) { this.name = n; this.store?.set('name', n); }
@@ -38,6 +38,16 @@ export class Brain {
     if (this.quiz && !has(/\b(dung lai|thoi|nghi|khong choi)\b/)) { const q = this.quiz; this.quiz = null; if (q.a.test(t)) { this.score++; return R(`Chính xác! Đáp án là ${q.s}. ${this.you[0].toUpperCase() + this.you.slice(1)} được ${this.score} điểm rồi. Nói "đố tiếp" để chơi câu nữa nhé.`, [A('clap')]); } if (!parseCommand(raw).intents.length) return R(`Chưa đúng. Đáp án là ${q.s}. Không sao, nói "đố tiếp" để thử câu khác nhé.`, [A('shake')], 'neutral'); }
     else if (this.quiz) { this.quiz = null; return R('Được, mình dừng trò đố ở đây nhé.', [A('nod')]); }
     if (has(/\b(do tiep|do vui|do minh|do toi|do anh|do em|cau do|kiem tra kien thuc)\b/)) { this.quiz = this.pick('quiz', QUIZ); return R(`Câu hỏi đây. ${this.quiz.q}`, [A('think')]); }
+    // --- trí nhớ dài hạn
+    if (this.mem) {
+      const M = this.mem, N = raw.normalize('NFC').trim(), k = N.match(/(?:hãy |em |bạn |linh )?(?:nhớ|ghi nhớ)(?: giúp| hộ| cho)?(?: (?:mình|anh|em|tôi|chị))?(?: (?:rằng|là|nhé))\s*[:,]?\s+(.{3,})/iu) ?? N.match(/^(?:hãy |em |linh )?(?:nhớ|ghi nhớ) (?:giúp|hộ)(?: (?:mình|anh|em|tôi|chị))?\s*[:,]?\s*(.{3,})/iu);
+      if (has(/\b(quen het|xoa (het )?tri nho|xoa bo nho)\b/)) { M.clear(); this.setName(''); return { ...R('Mình đã quên hết những điều đã nhớ.', [A('nod')]), wipe: true }; }
+      const fg = N.match(/quên (?:chuyện|việc|điều|rằng|là)\s+(.+?)(?: đi| nhé)?[.!]?$/iu); if (fg) { const f = M.forget(fg[1]); return R(f ? `Mình đã quên điều này: ${f}.` : 'Mình không thấy điều đó trong trí nhớ.', [A(f ? 'nod' : 'shrug')]); }
+      if (k && !/\?$/.test(N) && !has(/\b(co nho|nho khong|nho gi)\b/)) { const r = M.add(k[1][0].toUpperCase() + k[1].slice(1)); return R(r === 'secret' ? 'Điều này có vẻ là thông tin bí mật nên mình không lưu, để giữ an toàn cho bạn.' : r === 'dup' ? 'Điều này mình nhớ rồi.' : `Mình nhớ rồi: ${k[1].replace(/[.!]+$/, '')}.`, [A(r === 'secret' ? 'shake' : 'nod')]); }
+      if (has(/\b(nho gi|nho nhung gi|biet gi) ve (minh|toi|anh|em|chi)\b/)) return R(M.facts.length || this.name ? `${this.name ? `Bạn là ${this.name}. ` : ''}${M.facts.length ? `Mình nhớ: ${M.facts.slice(-4).join('; ')}.` : ''}` : 'Mình chưa nhớ điều gì về bạn. Bạn nói "nhớ giúp mình rằng" rồi thêm điều cần nhớ nhé.', [A('think')]);
+      const own = N.match(/^(?:mình|tôi|anh|em|chị) (?:rất )?((?:thích|ghét|đang học|đang làm|đang nghiên cứu|dạy|muốn học|sắp thi) .{2,100})$/iu); if (own && !/\?$/.test(N) && !has(/\b(gi|nao|khong)\b/)) M.add(own[1][0].toUpperCase() + own[1].slice(1));
+      if (has(/\b(minh|toi|anh|em|chi) (thich|ghet|dang hoc|dang lam|dang nghien cuu|day|sap thi) (gi|mon gi|mon nao|cai gi)\b/)) { const f = M.find(t.replace(/\b(gi|nao|mon)\b/g, ''))[0]; if (f) return R(`Mình nhớ bạn từng nói: ${f}.`, [A('nod')]); }
+    }
     // --- tên và trí nhớ
     if (has(/\b(quen ten|xoa ten)\b/)) { this.setName(''); return R('Mình đã xóa tên bạn khỏi trình duyệt này.', [A('nod')]); }
     if (has(/\b(ten (toi|minh|anh|em|chi|tui) la gi|nho ten|biet (toi|minh|anh|em|chi) la ai)\b/)) return R(this.name ? `Mình nhớ chứ, bạn là ${this.name}.` : 'Bạn chưa cho mình biết tên. Bạn tên là gì?', [A(this.name ? 'nod' : 'shrug')]);
