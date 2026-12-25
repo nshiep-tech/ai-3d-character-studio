@@ -13,7 +13,9 @@ export const QUALITY = {
 };
 export class RendererManager {
   constructor(canvas) {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    let gl = null; for (const o of [{ antialias: true, powerPreference: 'high-performance' }, { antialias: false, powerPreference: 'default' }, { antialias: false, powerPreference: 'low-power', precision: 'mediump' }]) { gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, ...o }); if (gl) { this.weak = !o.antialias; break; } } // máy yếu: thử lại với cấu hình nhẹ dần
+    if (!gl) throw new Error('WebGL 2 không khởi động được');
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: gl });
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.level = 'medium'; this.composer = null; this.w = 1; this.h = 1;

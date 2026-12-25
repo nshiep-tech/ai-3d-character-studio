@@ -46,5 +46,5 @@ export class UI {
   mode(m) { document.body.dataset.mode = m; this.press('mode', m); $('modehint').textContent = { human: 'Bạn điều khiển trực tiếp. Nhân vật vẫn trò chuyện nhưng không tự di chuyển.', ai: 'AI thực hiện câu lệnh. Phím di chuyển tạm khóa.', hybrid: 'AI làm theo lệnh, bạn chen vào bất cứ lúc nào.' }[m]; const off = m === 'human'; $('cmdin').placeholder = this.mobile ? 'Nhắn Linh…' : off ? 'Nói chuyện với Linh' : 'Nói chuyện hoặc ra lệnh'; for (const b of document.querySelectorAll('[data-k=cmd],[data-k=scene]')) b.disabled = off; }
   progress(p, msg) { $('bar').style.width = `${Math.round(p * 100)}%`; if (msg) $('loadmsg').textContent = msg; }
   ready() { $('load').classList.add('off'); setTimeout(() => $('load').remove(), 800); }
-  fail(msg) { $('loadmsg').textContent = msg; $('load').querySelector('h2').textContent = 'Chưa mở được studio'; $('load').querySelector('.bar').remove(); }
+  fail(msg, info = '') { $('loadmsg').textContent = msg; if (info) { const p = document.createElement('p'); p.className = 'info'; p.textContent = info; const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Tải lại'; b.onclick = () => location.reload(); $('loadmsg').after(p, b); } $('load').querySelector('h2').textContent = 'Chưa mở được studio'; $('load').querySelector('.bar').remove(); }
 }

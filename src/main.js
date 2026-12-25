@@ -5,7 +5,11 @@ import { Classroom, ROOM, PLACES } from './environment/Classroom.js'; import { l
 import { parseCommand } from './ai/CommandParser.js'; import { Brain, SCENES } from './ai/Brain.js'; import { Gemini } from './ai/Gemini.js'; import { MiniMap, whereAmI } from './ui/MiniMap.js'; import { Voice } from './ai/Voice.js'; import { ActionQueue } from './ai/ActionQueue.js'; import { ControlOwnership } from './hybrid/ControlOwnership.js'; import { ManualInput } from './controls/ManualInput.js'; import { UI, SHIRTS, SKIRTS, THUMBS } from './ui/UI.js';
 
 const canvas = document.getElementById('view'); let act = {}; const ui = new UI(new Proxy({}, { get: (_, k) => (...a) => act[k]?.(...a) }));
-start().catch(e => { console.error(e); ui.fail(/WebGL/i.test(e.message) ? 'Thiết bị hoặc trình duyệt này chưa bật WebGL 2. Hãy thử Chrome, Edge hoặc Safari bản mới.' : `Lỗi: ${e.message}. Hãy tải lại trang.`); });
+const gpu = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'không có WebGL'; const x = g.getExtension('WEBGL_debug_renderer_info'); return `${g instanceof WebGLRenderingContext ? 'chỉ có WebGL 1' : 'WebGL 2'}, ${x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'không rõ card'}`; } catch { return 'không rõ'; } };
+const slowLoad = setTimeout(() => { const m = document.getElementById('loadmsg'); if (m) m.textContent = 'Mạng hơi chậm, mô hình nặng khoảng 7 MB. Bạn chờ thêm chút nhé…'; }, 20000);
+const crash = e => { console.error(e); clearTimeout(slowLoad); const no3d = /WebGL/i.test(e.message); ui.fail(no3d ? 'Máy hoặc trình duyệt này chưa chạy được đồ họa 3D (WebGL 2). Hãy thử mở bằng Chrome hoặc Safari trên điện thoại, hoặc bật "Tăng tốc đồ họa" trong cài đặt trình duyệt.' : `Lỗi: ${e.message}. Hãy tải lại trang.`, `Thông tin để gửi hỗ trợ: ${gpu()}; ${navigator.userAgent}`); };
+start().catch(crash);
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('a3cs-q', 'low'); } catch { /* bỏ qua */ } document.getElementById('lost').hidden = false; });
 
 async function start() {
   const R = new RendererManager(canvas), scene = new THREE.Scene(); scene.background = new THREE.Color('#ece7dd');
@@ -85,7 +89,7 @@ async function start() {
   ui.gemini(gem.on ? 'Đang dùng Gemini để trò chuyện tự do.' : 'Chưa có khóa: đang dùng bộ não có sẵn.', gem.on, gem.kept);
   const hint = () => ui.voiceHint(!voice.canListen ? 'Trình duyệt này không nghe được giọng nói. Bạn vẫn gõ câu được. Nên dùng Chrome, Edge hoặc Safari.' : voice.sound && !voice.voice ? 'Máy này chưa có giọng đọc tiếng Việt nên chỉ hiện phụ đề. Có thể cài thêm trong phần Chuyển văn bản thành giọng nói của máy.' : 'Bấm micro rồi nói. Trình duyệt có thể gửi tiếng nói tới dịch vụ nhận dạng của hãng.');
   voice.sound = read('sound') !== '0'; auto = read('auto') !== '0'; ui.toggle('sound', voice.sound); ui.toggle('auto', auto); ui.toggle('hands', false); hint(); setTimeout(() => { voice.find(); hint(); }, 1500); addEventListener('pointerdown', () => voice.unlock(), { once: true }); if (read('menu') === '1') ui.menu(true);
-  own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(['low', 'medium', 'high'].includes(read('q')) ? read('q') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
+  own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(R.weak ? 'low' : ['low', 'medium', 'high'].includes(read('q')) ? read('q') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
   ch.startSeated(); const v0 = 'hero'; ui.press('view', v0); cam.setView(v0, ch, true);
   // ---- ba ảnh xem trước: vẽ thật từ camera phụ, mỗi lần một ảnh để nhẹ máy
   const tcam = new THREE.PerspectiveCamera(34, 0.94, 0.05, 40); let ti = 0, tt = 0;
@@ -101,6 +105,6 @@ async function start() {
   };
   const loop = now => { const raw = (now - last) / 1000; last = now; step(Math.min(raw, 0.05)); if (!ui.mobile && (tt += raw) > (R.level === 'low' ? 1.2 : 0.35)) { tt = 0; thumb(ti = (ti + 1) % 3); } draw();
     acc += raw; if (++frames === 60) { const fps = 60 / acc; frames = acc = 0; slow = fps < 24 ? slow + 1 : 0; if (slow >= 3 && R.level !== 'low' && !document.hidden) { slow = 0; act.quality(R.level === 'high' ? 'medium' : 'low'); ui.status('Đã tự giảm đồ họa để chạy mượt hơn'); } } };
-  step(0.016); draw(); if (!ui.mobile) for (const i of [0, 1, 2]) thumb(i); draw(); ui.progress(1); ui.ready(); const test = new URLSearchParams(location.search).has('test'); if (!test) R.renderer.setAnimationLoop(loop);
+  step(0.016); draw(); if (!ui.mobile) for (const i of [0, 1, 2]) thumb(i); draw(); ui.progress(1); clearTimeout(slowLoad); ui.ready(); const test = new URLSearchParams(location.search).has('test'); if (!test) R.renderer.setAnimationLoop(loop);
   if (test) { window.app = { gem, map, voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
 }
