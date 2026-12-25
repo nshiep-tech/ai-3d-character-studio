@@ -41,6 +41,7 @@ export function parseOne(raw) {
   if (has(/\b(cui chao|cui dau|cui nguoi)\b/)) return I('bow');
   if (has(/\bgat dau\b/)) return I('nod');
   if (has(/\blac dau\b/)) return I('shake');
+  if (has(/\bvuot toc\b/)) return I('clip', { name: 'TouchHair', desk: 'Hair', label: 'vuốt tóc' }); if (/(^|\s)ngáp(\s|$)/i.test(raw.normalize('NFC'))) return I('clip', { name: 'Yawn', desk: 'Yawn', label: 'ngáp' }); if (has(/\bxoay co\b/)) return I('clip', { name: 'RollHead', label: 'xoay cổ' });
   if (has(/\b(vo tay|hoan ho)\b/)) return I('clap');
   if (has(/\bnhun vai\b/)) return I('shrug');
   if (has(/\b(suy nghi|nghi ngoi suy|tram tu)\b/)) return I('think');

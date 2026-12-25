@@ -68,3 +68,11 @@
 - Nay ưu tiên gemini-3.8-flash, chỉ lùi xuống khi hết lượt và báo rõ; câu hỏi thật luôn tới Gemini; giải thích dài hơn; nhớ 15 lượt; làm được yêu cầu nói vòng vo (thay đồ, đi lại).
 - Sửa nhầm dấu: "từ từ" không còn bị hiểu là "tự tử", "hơn em" không bị hiểu là "hôn em".
 - Chưa thử với khóa Google thật.
+
+## 0.8.0 (25/12/2026)
+
+- Thêm nhân vật anime, làm mặc định. Bản giống người thật giữ nguyên, đổi ở Nhân vật, Kiểu nhân vật.
+- 63 động tác (trước là 27); cử chỉ khi nói chọn theo nội dung câu; tự đổi dáng đứng, dáng ngồi khi rảnh.
+- Tóc và váy đung đưa bằng xương lò xo; váy tới gối, có hình dạng riêng để phủ đùi khi ngồi.
+- Miệng đổi khẩu hình a, i, u, e, o theo tiếng nói; thêm nét mặt cười tươi, buồn.
+- Hạn chế: bản anime chưa có áo khoác, quần dài, giày thể thao; mép dưới áo len có vệt tối nhỏ khi ngồi; khẩu hình theo độ to của tiếng, chưa khớp từng âm.

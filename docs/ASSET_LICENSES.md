@@ -15,3 +15,13 @@ Texture khuôn mặt lấy màu từ ảnh mẫu do chủ dự án cung cấp. C
 ## Ảnh tham chiếu
 
 Các ảnh mẫu do chủ dự án tạo bằng ChatGPT, không phải ảnh chụp người thật (theo xác nhận của chủ dự án). Màu da mặt, sợi tóc, mặt trước áo và phù hiệu trong texture được trích từ các ảnh này.
+
+## Nhân vật anime (0.8.0)
+
+| Thành phần | Nguồn | Giấy phép |
+|---|---|---|
+| Lưới, ảnh bề mặt, nét mặt | Mẫu VRoid Studio: Sendagaya Shino, Darkness Shibu, HairSample Female (ghi CC0 trong từng tệp) | CC0 1.0 |
+| 63 động tác | Microsoft Rocketbox, chuyển sang bộ xương mới | MIT |
+| Tô bóng MToon, xương lò xo | @pixiv/three-vrm | MIT |
+
+Không dùng HY-Motion: giấy phép không cho trình chiếu kết quả ở EU, Anh và Hàn Quốc.

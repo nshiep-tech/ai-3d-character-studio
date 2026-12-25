@@ -1,20 +1,27 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ANIME } from './Look.js';
 /** Danh mục đồ. Mỗi mục: [mã, tên]. */
-export const WEAR = {
+const REAL = {
   hair: [['long', 'Tóc dài'], ['bob', 'Tóc ngắn'], ['pony', 'Buộc đuôi ngựa']],
   top: [['shirt', 'Sơ mi'], ['vest', 'Áo len gi-lê'], ['jacket', 'Áo khoác']],
   bottom: [['skirt', 'Váy xếp ly'], ['longskirt', 'Váy dài'], ['pants', 'Quần dài']],
   glasses: [['none', 'Không kính'], ['round', 'Kính tròn'], ['square', 'Kính vuông']],
   shoes: [['sneaker', 'Giày thể thao'], ['loafer', 'Giày lười']], bow: [['on', 'Có nơ'], ['off', 'Bỏ nơ']],
 };
+/** Đồ của nhân vật anime. */
+const TOON = {
+  hair: [['long', 'Tóc dài'], ['bob', 'Tóc ngắn'], ['pony', 'Hai bím']], top: [['vest', 'Áo len gi-lê'], ['shirt', 'Sơ mi']], bottom: [['skirt', 'Váy xếp ly'], ['longskirt', 'Váy dài']],
+  glasses: REAL.glasses, shoes: [['loafer', 'Giày lười']], bow: REAL.bow,
+};
+export const WEAR = ANIME ? TOON : REAL;
 export const COLORS = {
-  hairC: [['#1c1817', 'Đen'], ['#4a2f22', 'Nâu'], ['#7a4a2c', 'Hạt dẻ'], ['#5b2430', 'Rượu vang'], ['#8d8a90', 'Khói']],
+  hairC: ANIME ? [['#2e2c42', 'Đen xanh'], ['#6b4636', 'Nâu'], ['#b98a5e', 'Vàng nâu'], ['#8c3347', 'Rượu vang'], ['#b9bdd6', 'Bạc'], ['#d98fa6', 'Hồng']] : [['#1c1817', 'Đen'], ['#4a2f22', 'Nâu'], ['#7a4a2c', 'Hạt dẻ'], ['#5b2430', 'Rượu vang'], ['#8d8a90', 'Khói']],
   topC: [['#2f3950', 'Xanh navy'], ['#d8cbb6', 'Be'], ['#7a3038', 'Đỏ đô'], ['#5d7460', 'Xanh rêu'], ['#8b8f98', 'Xám']],
   shoeC: [['#ffffff', 'Trắng'], ['#2c2a2c', 'Đen'], ['#7a4b30', 'Nâu'], ['#e7a9b4', 'Hồng'], ['#5b7fb0', 'Xanh']],
   frameC: [['#1f1f23', 'Đen'], ['#b08d4a', 'Vàng'], ['#8a4b35', 'Đồi mồi']],
 };
-export const DEFAULT = { hair: 'long', top: 'shirt', bottom: 'skirt', glasses: 'none', shoes: 'sneaker', bow: 'on', hairC: '#1c1817', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' };
+export const DEFAULT = ANIME ? { hair: 'long', top: 'vest', bottom: 'skirt', glasses: 'none', shoes: 'loafer', bow: 'on', hairC: '#2e2c42', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' } : { hair: 'long', top: 'shirt', bottom: 'skirt', glasses: 'none', shoes: 'sneaker', bow: 'on', hairC: '#1c1817', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' };
 /** Chỉ giữ lựa chọn có trong danh mục. */
 export function validWear(o) { const r = { ...DEFAULT }; for (const k in WEAR) if (WEAR[k].some(v => v[0] === o?.[k])) r[k] = o[k]; for (const k in COLORS) if (COLORS[k].some(v => v[0] === o?.[k])) r[k] = o[k]; return r; }
 const NEED = { hair: ['bob', 'pony'], top: ['vest', 'jacket'], bottom: ['longskirt', 'pants'], glasses: ['round', 'square'] };

@@ -3,6 +3,7 @@ import { AnimationManager } from './AnimationManager.js';
 import { FaceManager } from './FaceManager.js';
 import { PLACES, SEAT } from '../environment/Classroom.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const STANDING = ['Idle', 'IdleLong', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'Wait', 'MoveLeg'], DESK = ['SitRelax', 'SitWait', 'SitBreathe'], pick = l => l[Math.floor(Math.random() * l.length)], v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 const WALK = 1.214, RUN = 2.269; // tốc độ thật của motion capture (m/s) để chân không trượt
 /**
  * Máy trạng thái của nhân vật: stand | loco | sitting | seated | rising | gesture.
@@ -15,7 +16,7 @@ export class CharacterController {
   }
   get seated() { return this.state === 'seated' || this.state === 'sitting'; }
   bodyPosition() { const k = this.sitK ?? 0; return this._bp ??= new THREE.Vector3(), this._bp.set(this.pos.x - Math.sin(this.heading) * SEAT.back * k, 0, this.pos.z - Math.cos(this.heading) * SEAT.back * k); }
-  setOutfit(shirt, skirt) { this.outfit.cShirt.value.set(shirt); this.outfit.cSkirt.value.set(skirt); }
+  setOutfit(shirt, skirt) { this.outfit.cShirt.value.set(shirt); this.outfit.cSkirt.value.set(skirt); this.tint?.bow?.value.set(skirt); }
   /** Mở đầu ở tư thế ngồi chống cằm như ảnh mẫu. */
   startSeated() { this.pos.set(SEAT.x, 0, SEAT.standZ + SEAT.slide); this.slide = SEAT.slide; this.room.setChairSlide(SEAT.slide); this.heading = SEAT.heading; this.state = 'seated'; this.sitK = 1; this.anim.play('Chin', { fade: 0 }); this._apply(); }
   _apply() { this.root.position.copy(this.pos); this.root.rotation.y = this.heading; }
@@ -24,9 +25,17 @@ export class CharacterController {
   // ---------- cập nhật mỗi khung hình
   update(dt, camera) {
     const t = this.ticks; this.ticks = []; for (const r of t) r(dt);
-    if (this.state === 'stand') { this.idleT += dt; if (this.idleT > 7 && this.anim.name === 'Idle') { this.anim.play('IdleLong', { fade: 0.9 }); } }
+    if (this.state === 'stand') { this.idleT += dt; if (this.idleT > (this.nextIdle ?? 6)) { this.idleT = 0; this.nextIdle = 8 + Math.random() * 6; const l = this._have(STANDING).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1 }); } }
     const ks = this.seated ? 1 : 0; this.sitK = (this.sitK ?? 0) + (ks - (this.sitK ?? 0)) * (1 - Math.exp(-dt * 2.2));
-    this.face.restore(); this.anim.update(dt); this.face.weight = this.anim.name === 'Look' ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera);
+    if (this.state === 'seated') { this.deskT = (this.deskT ?? 0) + dt; if (this.anim.name.startsWith('SitDesk') || DESK.includes(this.anim.name)) { if (this.deskT > 11) { this.deskT = 0; const l = this._have(['SitDesk', ...DESK]).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1.1 }); } } else this.deskT = 0; }
+    this.face.restore(); this.anim.update(dt); this.face.weight = this.anim.name === 'Look' ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt);
+  }
+  _have(l) { return l.filter(n => this.anim.actions[n]); }
+  /** Tóc và váy lò xo; khi ngồi thì váy phủ lên đùi theo góc gập của chân. */
+  _cloth(dt) {
+    const B = this.bones; let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } const w = this.seated || this.state === 'rising' ? THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35) : 0;
+    const S = this.skirt; if (S) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = this.sets.skirt.find(o => o.userData.line); if (l) l.visible = w < 0.3; }
+    if (this.jump && this.jump.distanceTo(this.pos) > 0.6) this.phys.reset(); (this.jump ??= new THREE.Vector3()).copy(this.pos); this.root.updateMatrixWorld(true); this.phys.update(dt); if (w > 0.01) for (const b of this.phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
   }
   // ---------- điều khiển tay, gọi liên tục khi giữ phím
   drive(dt, dx, dz, run) {

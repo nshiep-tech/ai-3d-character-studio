@@ -1,9 +1,22 @@
 {
   "name": "ai-3d-character-studio",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview", "test": "node --test" },
-  "dependencies": { "@fontsource/be-vietnam-pro": "^5", "@fontsource/patrick-hand": "^5", "three": "^0.180.0" },
-  "devDependencies": { "vite": "^7" }
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5",
+    "@fontsource/patrick-hand": "^5",
+    "@pixiv/three-vrm-materials-mtoon": "^3.7.0",
+    "@pixiv/three-vrm-springbone": "^3.7.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7"
+  }
 }

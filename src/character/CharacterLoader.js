@@ -8,7 +8,7 @@ export async function loadCharacter(url, maskTex, onProgress) {
   for (const o of longs) { const m = soft(o.material), c = new THREE.SkinnedMesh(o.geometry, m); c.bind(o.skeleton, o.bindMatrix); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.frustumCulled = false; c.renderOrder = 5; o.parent.add(c); }
   return { root, bones, morphs, outfit, hair, tint, clips: g.animations };
 }
-async function fetchBytes(url, onProgress) {
+export async function fetchBytes(url, onProgress) {
   const r = await fetch(url); if (!r.ok) throw new Error(`Không tải được nhân vật (HTTP ${r.status})`);
   const total = +r.headers.get('content-length') || 7.0e6; if (!r.body) return r.arrayBuffer();
   const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onProgress?.(Math.min(1, n / total)); }
