@@ -36,7 +36,7 @@ export class FaceManager {
     this.blink = Math.max(0, this.blink - dt * 5.5); const bl = Math.sin(Math.min(1, this.blink) * Math.PI) ** 0.7;
     const target = MOODS[this.mood], ks = 1 - Math.exp(-dt * 6), names = new Set([...Object.keys(this.val), ...Object.keys(target)]);
     for (const n of names) this.val[n] = (this.val[n] ?? 0) + ((target[n] ?? 0) - (this.val[n] ?? 0)) * ks;
-    const tk = this.talk || this.speech ? Math.max(0, Math.sin(this.time * 11) * 0.5 + Math.sin(this.time * 17.3) * 0.35 + 0.15) * 0.34 : 0;
+    const tk = this.speech && this.level != null ? (this.lv = (this.lv ?? 0) + (this.level - (this.lv ?? 0)) * Math.min(1, dt * 22)) * 0.42 : this.talk || this.speech ? Math.max(0, Math.sin(this.time * 11) * 0.5 + Math.sin(this.time * 17.3) * 0.35 + 0.15) * 0.34 : 0;
     for (const m of morphs) { const D = m.morphTargetDictionary, I = m.morphTargetInfluences; for (const n of names) if (n in D) I[D[n]] = this.val[n]; I[D.eyeBlinkLeft] = I[D.eyeBlinkRight] = bl; I[D.jawOpen] = Math.max(this.val.jawOpen ?? 0, tk); }
     // --- quán tính tóc (lò xo tắt dần), trong hệ toạ độ nhân vật
     bones.Head.getWorldPosition(v); const hy = this.ch.heading + this.yaw; if (this.first || v.distanceTo(this.hp) > 0.5) { this.hp.copy(v); this.hq = hy; this.first = false; }

@@ -1,5 +1,8 @@
 // Bộ não Gemini: gọi thẳng từ trình duyệt bằng khóa do người dùng tự nhập. Khóa không nằm trong mã nguồn và chỉ gửi tới máy chủ Google.
 export const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+// Giọng nói: Flash-Lite trả lời nhanh, Flash tự nhiên hơn nhưng chậm hơn.
+export const TTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'], VOICES = [['Sulafat', 'Ấm áp'], ['Achernar', 'Mềm mại'], ['Vindemiatrix', 'Dịu dàng'], ['Aoede', 'Nhẹ nhàng'], ['Kore', 'Rõ ràng']];
+const STYLE = 'Giọng nữ trưởng thành, tiếng Việt, thân thiện và tự nhiên như đang trò chuyện trực tiếp, nhịp vừa phải';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 export const ACTIONS = ['nod', 'shake', 'bow', 'clap', 'laugh', 'think', 'shrug', 'present', 'stretch', 'cheer', 'wave', 'sit', 'stand', 'chin', 'lookAround', 'goto'], SPOTS = ['seat', 'board', 'window', 'shelf', 'plant', 'center'], MOODS = ['neutral', 'smile', 'surprise', 'serious'];
 const SCHEMA = { type: 'OBJECT', properties: { say: { type: 'STRING' }, mood: { type: 'STRING', enum: MOODS }, actions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { type: { type: 'STRING', enum: ACTIONS }, place: { type: 'STRING', enum: SPOTS } }, required: ['type'] } } }, required: ['say', 'mood', 'actions'] };
@@ -30,10 +33,19 @@ export class Gemini {
     const c = new AbortController(), t = setTimeout(() => c.abort(), this.timeout); let r, j;
     try { r = await this.fetch(API + path, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: c.signal, referrerPolicy: 'strict-origin-when-cross-origin' }); j = await r.json().catch(() => ({})); } catch { throw fail('net'); } finally { clearTimeout(t); }
     if (r.ok) return j; const m = `${j?.error?.status ?? ''} ${j?.error?.message ?? ''}`;
-    if (/location is not supported/i.test(m)) throw fail('region'); if (r.status === 401 || r.status === 403 || /api.?key/i.test(m)) throw fail('key'); if (r.status === 429) throw fail('quota'); const e = fail('net'); e.retry = r.status === 404 || r.status >= 500; throw e;
+    if (/location is not supported/i.test(m)) throw fail('region'); if (r.status === 401 || r.status === 403 || /api.?key/i.test(m)) throw fail('key'); if (r.status === 429) throw fail('quota'); const e = fail('net'); e.status = r.status; e.retry = r.status === 404 || r.status >= 500; throw e;
   }
   /** Kiểm tra khóa mà không tốn lượt sinh văn bản. */
   async check(key) { let last; for (const m of MODELS) try { await this._call(m, null, key); return true; } catch (e) { last = e; if (!e.retry) throw e; } throw last; }
+  /** Tạo giọng nói. Trả về { bytes, mime }. Hết lượt ở mô hình này thì thử mô hình kia. */
+  async speak(text, voice = VOICES[0][0], best = false) {
+    let last; for (const m of best ? [...TTS].reverse() : TTS) try {
+      const body = old => ({ contents: [{ role: 'user', parts: [old ? { text } : { text, speechMetadata: { style: STYLE } }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: old ? { prebuiltVoiceConfig: { voiceName: voice } } : { voice } } } });
+      const j = await this._call(`${m}:generateContent`, body(this.oldTts)).catch(e => { if (e.status !== 400 || e.kind !== 'net' || this.oldTts) throw e; this.oldTts = true; return this._call(`${m}:generateContent`, body(true)); });
+      const p = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData?.data)?.inlineData; if (!p) throw fail('block'); const b = atob(p.data), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return { bytes: a, mime: p.mimeType ?? '' };
+    } catch (e) { last = e; if (!e.retry && e.kind !== 'quota') throw e; }
+    throw last;
+  }
   async ask(text, ctx) {
     const contents = [...this.log, { role: 'user', parts: [{ text: text.slice(0, 1000) }] }]; let last;
     for (let i = 0; i < MODELS.length; i++) {

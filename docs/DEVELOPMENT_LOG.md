@@ -36,3 +36,9 @@
 - Trò chuyện tự do bằng Gemini (`src/ai/Gemini.js`): người dùng tự nhập khóa trên trang, khóa không nằm trong kho và chỉ gửi tới Google. Lệnh, tính toán, trí nhớ và câu an toàn vẫn xử lý tại chỗ. Lỗi hoặc hết lượt thì quay về bộ não có sẵn.
 - Bản đồ nhỏ (`src/ui/MiniMap.js`): vị trí, hướng, camera, đích đến; chạm để đi tới.
 - Chưa thử với khóa Gemini thật, chỉ thử bằng máy chủ giả lập.
+
+## 0.6.0 (25/12/2026)
+
+- Giọng nói Gemini 3.8 (Flash-Lite TTS, dự phòng Flash TTS), dùng chung khóa của người dùng; 5 giọng nữ để chọn; môi cử động theo âm lượng thật; nhớ tạm câu đã đọc để tiết kiệm lượt.
+- Lỗi hoặc hết lượt thì tự chuyển về giọng của máy.
+- Chưa thử với khóa thật, chỉ thử bằng máy chủ giả lập.
