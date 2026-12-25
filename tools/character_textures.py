@@ -68,6 +68,13 @@ T=512; u=np.arange(T); bandw=lambda c,w:(np.abs((u-c+T/2)%T-T/2)<w).astype(np.fl
 lines=.95*(bandw(96,2.4)+bandw(118,2.4))+.95*(bandw(352,2.4)+bandw(374,2.4))+.45*bandw(236,1.6); darkb=bandw(236,70)*.7+bandw(490,30)*.5
 tw=((np.add.outer(u,u)//3)%2)*.12+.88; V=lines[None,:]; Hh=lines[:,None]; ln=np.maximum(V*(.72+.28*tw),Hh*(1-.28*(1-tw))); dk=(darkb[None,:]+darkb[:,None])*.5
 p=np.dstack([(205*tw+rng.normal(0,4,(T,T))),ln*255,dk*255]); Image.fromarray(np.clip(p,0,255).astype(np.uint8)).save(O+'plaid.png')
+# vải váy: cặp sọc be cách 1,2 cm, lặp mỗi 5 cm, sợi đứt quãng như vải dệt; R = nền, G = sọc, B = giao điểm
+T=1024; u=np.arange(T); r2=np.random.default_rng(5); band=lambda c,w:np.clip(w+.8-np.abs((u-c+T/2)%T-T/2),0,1).astype(np.float32)
+ls=sum(band(c,7.5) for c in(150,238,662,750)); ls=np.clip(ls,0,1); Lv=np.repeat(ls[None],T,0); Lh=Lv.T
+nz=r2.random((T,T)).astype(np.float32); fv=cv2.blur(nz,(3,1)); fh=cv2.blur(nz,(1,3)); dv=np.clip((cv2.resize(r2.random((T//5,T//3)).astype(np.float32),(T,T),interpolation=cv2.INTER_NEAREST)-.22)*2.4,.12,1); dh=np.clip((cv2.resize(r2.random((T//3,T//5)).astype(np.float32),(T,T),interpolation=cv2.INTER_NEAREST)-.22)*2.4,.12,1)
+dv=cv2.GaussianBlur(dv,(0,0),1.1); dh=cv2.GaussianBlur(dh,(0,0),1.1); G2=np.clip(np.maximum(Lv*dv*(.72+.3*fv),Lh*dh*(.72+.3*fh)),0,1); X2=Lv*Lh
+tw2=((np.add.outer(u,u)//4)%2)*.10+.86; R2=tw2+(fv-.5)*.12+(cv2.GaussianBlur(nz,(0,0),18)-.5)*1.2
+Image.fromarray(np.clip(np.dstack([R2*205,G2*255,X2*255]),0,255).astype(np.uint8)).save(O+'plaid2.png')
 # ---- PHÙ HIỆU tự thiết kế
 c=Image.new('RGBA',(256,300),(0,0,0,0)); a=np.array(c)
 sh_=lambda k:(np.stack([128+ (np.array([-96,-96,-70,0,70,96,96,0]))*k,150+np.array([-120,20,80,128,80,20,-120,-132])*k],1)*16).astype(np.int32)

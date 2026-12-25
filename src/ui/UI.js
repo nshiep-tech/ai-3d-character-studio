@@ -1,6 +1,6 @@
 import './style.css';
 const $ = id => document.getElementById(id);
-export const SHIRTS = [['#fafaff', 'Trắng'], ['#d6e4f7', 'Xanh nhạt'], ['#fbeee0', 'Kem'], ['#f8dfe2', 'Hồng phấn']], SKIRTS = [['#2c2f3d', 'Xanh navy'], ['#5a1f2b', 'Đỏ rượu'], ['#1f4036', 'Xanh rêu'], ['#3c3d45', 'Xám than']];
+export const SHIRTS = [['#fafaff', 'Trắng'], ['#d6e4f7', 'Xanh nhạt'], ['#fbeee0', 'Kem'], ['#f8dfe2', 'Hồng phấn']], SKIRTS = [['#3b3e4c', 'Xanh navy'], ['#5a1f2b', 'Đỏ rượu'], ['#1f4036', 'Xanh rêu'], ['#3c3d45', 'Xám than']];
 export const THUMBS = [['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['back', 'Phía sau']];
 const IC = { human: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-5 4-7 8-7s7.400 2 8 7"/>', ai: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1M15 13v1M2 12v4M22 12v4"/>', hybrid: '<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/>', desk: '<path d="M3 9h18M5 9v10M19 9v10M5 14h14"/>', sit: '<path d="M7 4v9h9v7M7 13v7"/>', chin: '<circle cx="13" cy="8" r="4"/><path d="M4 20h16M8 20l2-7"/>', stand: '<circle cx="12" cy="5" r="2.500"/><path d="M12 8v7M9 21l3-6 3 6M8 11h8"/>', wave: '<path d="M8 12V6a1.500 1.500 0 013 0v5M11 11V4.500a1.500 1.500 0 013 0V11M14 11V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7S7 19 5 14.500c-.8-2 1.500-3 3-1"/>', head: '<path d="M20 12a8 8 0 10-3 6.200M20 6v6h-6"/>', walk: '<path d="M7 5l11 7-11 7z"/>', run: '<path d="M4 6l8 6-8 6zM13 6l8 6-8 6z"/>', talk: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>' };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;

@@ -12,3 +12,7 @@
 - Thêm 6 kiểm thử cho file GLB.
 - Đã thử rồi bỏ: là phẳng lưới tay áo (rách gấu áo).
 - Công cụ ảnh sang 3D: chưa chạy được, máy dựng không có GPU và không tải được trọng số mô hình.
+
+## 0.3.1 (25/12/2026)
+
+- Váy thiết kế lại: cạp rời, 15 nếp gấp một chiều bản to, sọc be đôi dạng sợi dệt, xòe chữ A, xanh than ngả xám. Độ dài giữ ngang gối.

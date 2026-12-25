@@ -37,9 +37,10 @@ function upgrade(src, outfit, hair) {
     m.customProgramCacheKey = () => 'long-hair'; return m;
   }
   if (n === 'plaid' || n === 'bow') { const t = src.map; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true;
-    const m = P({ map: t, side: THREE.DoubleSide, roughness: n === 'bow' ? 0.62 : 0.86, sheen: 0.3, sheenRoughness: 0.7, specularIntensity: 0.35 }); m.sheenColor.set('#aab4d8');
+    const m = P({ map: t, side: THREE.DoubleSide, roughness: n === 'bow' ? 0.62 : 0.86, sheen: 0.3, sheenRoughness: 0.7, specularIntensity: 0.35 }); m.sheenColor.set('#b9b8c4');
     m.onBeforeCompile = s => { s.uniforms.cSkirt = outfit.cSkirt; s.fragmentShader = 'uniform vec3 cSkirt;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 pk = texture2D(map, vMapUv);
-        diffuseColor.rgb = mix(cSkirt * (pk.r * 1.3) * (1. - .4 * pk.b), vec3(.72,.67,.62), pk.g * .60);${n === 'plaid' ? ' float pf = fract(vMapUv.x * 2.5); diffuseColor.rgb *= mix(1., .52 + .48 * smoothstep(0., .22, pf) * (1. - .55 * smoothstep(.86, 1., pf)), smoothstep(.02, .5, abs(vMapUv.y)));' : ''}`); }; m.customProgramCacheKey = () => n; return m; }
+        diffuseColor.rgb = mix(cSkirt * (pk.r * 1.3) * (1. - .4 * pk.b), vec3(.72,.67,.62), pk.g * .60);${n === 'plaid' ? ` diffuseColor.rgb = mix(cSkirt * pk.r * 1.25, vec3(.74,.65,.57), pk.g * (.74 + .26 * pk.b));
+        if (vMapUv.y > -7.) { float pf = fract(vMapUv.x * 2.), dp = 1. - vMapUv.y; diffuseColor.rgb *= mix(1., (.55 + .45 * smoothstep(.0, .16, pf)) * (1. - .72 * smoothstep(.80, .86, pf)), .55 + .45 * smoothstep(.0, 1.2, dp)) * (.70 + .30 * smoothstep(.0, .22, dp)) * 1.45; }` : ''}`); }; m.customProgramCacheKey = () => n; return m; }
   if (n === 'vest' || n === 'sock') { const m = P({ color: '#f1f1f6', roughness: 0.85, side: THREE.DoubleSide }); if (n === 'vest') m.color = outfit.cShirt.value; return m; }
   if (n === 'metal') return P({ color: '#d9dbe0', roughness: 0.22, metalness: 1 });
   const m = P({ map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, roughness: 1, metalness: 0 }); for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;

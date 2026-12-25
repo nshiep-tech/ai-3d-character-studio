@@ -202,7 +202,7 @@ shirt.data.update(); shirt.data.calc_loop_triangles(); ul_=shirt.data.uv_layers.
 np.savez(CSW+'shirt_uv.npz',uv=np.array([[(ul_[l].uv.x,1-ul_[l].uv.y) for l in t.loops] for t in shirt.data.loop_triangles]),pos=np.array([[tuple(shirt.data.vertices[i].co) for i in t.vertices] for t in shirt.data.loop_triangles]),ny=np.array([[vnS[i].y for i in t.vertices] for t in shirt.data.loop_triangles]),meta=np.array([WAIST,neck.z-.070]))
 print(subprocess.run(['python3',CST+'shirt_tex.py'],capture_output=True,text=True).stderr[-400:])
 # ---------- VÁY xếp ly ca-rô, dài ngang gối
-CY=(B('L Thigh').y+B('Pelvis').y)/2; NP=20; PER=6; NA=NP*PER; NR=16; V=[];F=[];UV=[];W=[]
+CY=(B('L Thigh').y+B('Pelvis').y)/2; NP=15; NR=20; V=[];F=[];UV=[];W=[]
 def rad(th,z):
     d=Vector((math.sin(th),-math.cos(th),0)); h=hipS.ray_cast(Vector((0,CY,z))+d*.225,-d,.225)
     return (Vector((h[0].x,h[0].y-CY,0)).length if h[0] else .12)
@@ -212,20 +212,29 @@ for r in range(NR+1):
     row=[max(row[(i+k)%72]*(1-.0*abs(k)) for k in range(-3,4)) for i in range(72)]; row=[sum(row[(i+k)%72] for k in range(-4,5))/9 for i in range(72)]; prof.append(row)
 for r in range(1,NR+1):
     for i in range(72): prof[r][i]=max(prof[r][i],prof[r-1][i]+(.0045 if r/NR>.35 else .001))
+# nếp gấp một chiều: mặt ngoài bản to, mép gấp chồng lên chân nếp kế bên
+_rs=random.Random(11); _wd=[1+_rs.uniform(-.09,.09) for _ in range(NP)]; _cum=[0]
+for w_ in _wd: _cum.append(_cum[-1]+w_/sum(_wd))
+_op=[1+_rs.uniform(-.22,.22) for _ in range(NP)]; _op.append(_op[0])
+PR=[(0,.10,0),(.25,.42,.21),(.55,.72,.45),(.86,.97,.72),(.97,1.0,.80),(.985,.80,.83),(.90,.02,.93)]   # (góc, độ nhô, vị trí trên vải)
+NA=NP*len(PR); cols=[]
+for p_ in range(NP):
+    for a_,h_,u_ in PR: cols.append((_cum[p_]+a_*(_cum[p_+1]-_cum[p_]),h_,(p_+u_)*.5,_op[p_]))
+cols.append((1.0,PR[0][1],NP*.5,_op[0]))
 for r in range(NR+1):
     t=r/NR; z=WAIST+(HEM-WAIST)*t
-    for j in range(NA+1):
-        th=2*math.pi*j/NA; x=(j/NA*72); i=int(x)%72; f=x-int(x); R0=prof[r][i]*(1-f)+prof[r][(i+1)%72]*f+(.004 if r else .0035)
-        ph=(j%PER)/PER; pl=[0,.35,.7,1.0,.55,.05][j%PER]; amp=.0015+.017*t**1.1; twist=(.35*t)*(1 if ph else 0)*0
-        R1=R0+amp*pl; V.append(Vector((math.sin(th+twist)*R1,CY-math.cos(th+twist)*R1,z-.006*pl*t))); UV.append((j/NA*8,(WAIST-z)/.115))
-        s=max(0,min(1,.5+math.sin(th)*R1/.15)); s=s*s*(3-2*s); k=.90*ss(.10,.62,t); W.append({'Bip01 Pelvis':(1-k)*(1-.5*max(0,1-t*6)),'Bip01 Spine':(1-k)*.5*max(0,1-t*6),'Bip01 L Thigh':k*s,'Bip01 R Thigh':k*(1-s)})
+    for a_,h_,u_,o_ in cols:
+        th=2*math.pi*a_; x=a_*72; i=int(x)%72; f=x-int(x); R0=prof[r][i]*(1-f)+prof[r][(i+1)%72]*f+.004
+        R0+=(.046-.024*abs(math.sin(th))**3)*t**1.15+.007*t*t*math.sin(3*th+.8)+.004*t*t*math.sin(5*th+2.1)      # xoè chữ A, gấu lượn nhẹ
+        R1=R0+(.0026+.021*t**.9)*o_*h_; V.append(Vector((math.sin(th)*R1,CY-math.cos(th)*R1,z+.003*t*math.sin(3*th+.8)))); UV.append((u_,(WAIST-z)/.125))
+        s=max(0,min(1,.5+math.sin(th)*R1/.17)); s=s*s*(3-2*s); k=.88*ss(.10,.62,t); W.append({'Bip01 Pelvis':(1-k)*(1-.5*max(0,1-t*6)),'Bip01 Spine':(1-k)*.5*max(0,1-t*6),'Bip01 L Thigh':k*s,'Bip01 R Thigh':k*(1-s)})
 for r in range(NR):
     for j in range(NA): a=r*(NA+1)+j; F.append((a,a+1,a+NA+2,a+NA+1))
-b0=len(V)                                                                    # cạp váy
-for r,(dz,dr) in enumerate([(.030,.002),(.030,.0055),(-.002,.0065),(-.004,.002)]):
+b0=len(V)                                                                    # cạp váy rời, có bề dày
+for r,(dz,dr) in enumerate([(.041,.001),(.0425,.0045),(.040,.0075),(.018,.0095),(.000,.0095),(-.0035,.008),(-.004,.002)]):
     for j in range(73):
-        th=2*math.pi*j/72; R1=prof[0][j%72]+dr; V.append(Vector((math.sin(th)*R1,CY-math.cos(th)*R1,WAIST+dz))); UV.append((j/72*8,.47+r*.012)); W.append({'Bip01 Pelvis':.45,'Bip01 Spine':.55})
-for r in range(3):
+        th=2*math.pi*j/72; R1=prof[0][j%72]+dr; V.append(Vector((math.sin(th)*R1,CY-math.cos(th)*R1,WAIST+dz))); UV.append((j/72*6,10.56+(.041-dz)/.125)); W.append({'Bip01 Pelvis':.45,'Bip01 Spine':.55})
+for r in range(6):
     for j in range(72): a=b0+r*73+j; F.append((a+73,a+74,a+1,a))
 skirt=mkmesh('Skirt',V,F,UV,W)
 for v in shirt.data.vertices:                                                 # sơ mi bỏ trong váy, hơi phồng trên cạp
@@ -342,7 +351,7 @@ def long(y0,az,tip,width,off,colm,wave,jit=0):
     def out(q,T):
         k=max(0,min(1,(MC.z+.03-q.z)/.1)); r=radial(q,T); fl=Vector((q.x*.6,-.1 if front else .1,0)).normalized(); o=r*(1-k)+fl*k; return (o-T*o.dot(T)).normalized()
     emit(pts,width,colm,wave,sx*1.2+az*.045+y0*9+random.gauss(0,.45),out)
-BT=WZ+.05; FT=WZ+.07
+BT=WZ+.085; FT=WZ+.125
 for layer,(n,off,cm,wd,wv) in enumerate([(30,.005,0,.046,.010),(30,.009,1,.042,.013),(26,.013,2,.038,.015),(22,.018,3,.032,.017),(12,.016,4,.034,.019)]):
     for sx in(-1,1):
         for j in range(n//2):
@@ -393,7 +402,7 @@ def mat(o,n,alpha=False,orm=None,nrm=None,rough=.6,solid=None,name=None):
         t=nt.nodes.new('ShaderNodeTexImage'); t.image=img(T2+nrm+'.png','Non-Color'); q=nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0],q.inputs['Color']); nt.links.new(q.outputs[0],b.inputs['Normal'])
     o.data.materials.clear(); o.data.materials.append(m)
 mat(head,'head',orm='head_orm',nrm='head_n'); mat(shirt,'shirt_p',orm='shirt_orm',nrm='shirt_pn',name='shirt'); mat(legs,'legs',orm='legs_orm'); mat(shoes,'shoes',orm='shoes_orm',nrm='shoes_n'); mat(lash,'lash',True); mat(lng,'long',True)
-mat(skirt,'plaid',rough=.85); mat(bow,'plaid',rough=.7,name='bow'); mat(brace,'',solid=(.8,.8,.82,1),rough=.25,name='metal'); mat(sock,'',solid=(.86,.86,.85,1),rough=.9,name='sock'); mat(vest,'',solid=(.8,.8,.8,1),rough=.8,name='vest'); mat(badge,'badge',True,rough=.6)
+mat(skirt,'plaid2',rough=.85,name='plaid'); mat(bow,'plaid',rough=.7,name='bow'); mat(brace,'',solid=(.8,.8,.82,1),rough=.25,name='metal'); mat(sock,'',solid=(.86,.86,.85,1),rough=.9,name='sock'); mat(vest,'',solid=(.8,.8,.8,1),rough=.8,name='vest'); mat(badge,'badge',True,rough=.6)
 ALL=(brace,head,lash,shirt,legs,shoes,skirt,bow,sock,vest,badge,lng)
 for o in ALL:
     for p in o.data.polygons: p.use_smooth=True
