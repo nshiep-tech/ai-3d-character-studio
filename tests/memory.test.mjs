@@ -7,3 +7,5 @@ test('quên một điều, quên hết, không trùng', () => { const s = st(), 
 test('dữ liệu hỏng không làm sập', () => { const s = st(); s.set('mem', '{x'); assert.equal(new Memory(s).facts.length, 0); s.set('mem', '{"f":[1,"a b c"],"l":[["x","y"]]}'); assert.deepEqual(new Memory(s).facts, ['a b c']); });
 test('trí nhớ được đưa vào lời dặn cho Gemini', () => assert.match(system({ name: 'Hiệp', time: 't', where: 'w', facts: ['Thích robot'] }), /- Thích robot/));
 test('câu hỏi thường không bị hiểu là lệnh nhớ', () => { const b = new Brain({ mem: new Memory(st()) }); for (const t of ['bạn có nhớ định luật Ôm là gì không', 'đi đến bảng']) { b.reply(t); assert.equal(b.mem.facts.length, 0, t); } });
+
+test('bỏ câu "không biết" cũ khỏi lịch sử', () => { const m = new Memory({ get: () => JSON.stringify({ l: [['user', 'a'], ['model', 'Mình chưa hiểu ý này, và không muốn đoán bừa.'], ['user', 'b'], ['model', 'Được.']] }), set() {} }); assert.deepEqual(m.log, [['user', 'b'], ['model', 'Được.']]); });

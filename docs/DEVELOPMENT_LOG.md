@@ -61,3 +61,10 @@
 - Sắp xếp phòng: nhìn từ trên xuống, kéo để dời, xoay, cất, thêm 10 loại đồ (tối đa 24 món), hoàn tác, về mặc định. Vùng va chạm, đường đi và bản đồ nhỏ cập nhật theo.
 - Không đặt được đồ đè lên nhau, lên nhân vật hoặc chắn chỗ ngồi chính. Bàn chính cố định vì tư thế ngồi khớp với nó.
 - Còn hạn chế: cổ sơ mi hơi răng cưa ở mép áo khoác; vài nét đen mảnh ở cổ tay khi nhìn sát.
+
+## 0.7.1 (25/12/2026)
+
+- Gemini trả lời kém do cách nối: đang ưu tiên bản Lite (gần như không suy nghĩ), nhiều câu hỏi bị bộ não có sẵn trả lời thay, lời dẫn ép tối đa 3 câu, câu "không biết" cũ bị đưa lại vào lịch sử.
+- Nay ưu tiên gemini-3.8-flash, chỉ lùi xuống khi hết lượt và báo rõ; câu hỏi thật luôn tới Gemini; giải thích dài hơn; nhớ 15 lượt; làm được yêu cầu nói vòng vo (thay đồ, đi lại).
+- Sửa nhầm dấu: "từ từ" không còn bị hiểu là "tự tử", "hơn em" không bị hiểu là "hôn em".
+- Chưa thử với khóa Google thật.

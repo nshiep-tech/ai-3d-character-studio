@@ -1,5 +1,5 @@
 // Bộ não hội thoại chạy ngay trên máy: hiểu câu nói, nhớ tên và chủ đề, trả lời kèm hành động. Không gọi mạng.
-import { strip, parseCommand } from './CommandParser.js';
+import { strip, parseCommand, isOrder, isQuestion } from './CommandParser.js';
 import { FACTS, QUIZ, JOKES } from './Knowledge.js';
 const W = { khong: 0, mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, lam: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
 const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
@@ -30,29 +30,34 @@ export class Brain {
   pick(k, a) { let i = Math.floor(this.rnd() * a.length); if (a.length > 1 && i === this.last[k]) i = (i + 1) % a.length; this.last[k] = i; return a[i]; }
   get you() { return this.name || 'bạn'; }
   setName(n) { this.name = n; this.store?.set('name', n); }
+  /** online = true: có Gemini. Chỉ giữ lại an toàn, trí nhớ, đố vui, phép tính gọn và lệnh ngắn; mọi câu khác đánh dấu open để Gemini trả lời, câu có sẵn chỉ để dự phòng. */
+  reply(raw, online = false) {
+    if (online && this.quiz && isQuestion(raw)) this.quiz = null; const r = this._reply(raw); if (!online) return r; this.askName = false; const n = strip(raw).split(' ').length;
+    const local = r.cmd ? isOrder(raw) : r.fix ? !(r.fix === 'name' && n > 7) : calc(raw) !== null && n <= 9 && strip(raw).replace(/\b(cong|tru|nhan|chia|voi|cho|bang|may|bao|nhieu|muoi|mot|hai|ba|bon|nam|sau|bay|tam|chin|x)\b|[\d.,]+/g, '').trim().split(/ +/).filter(Boolean).length <= 2; return { ...r, open: !local };
+  }
   /** Trả về { say, act, mood }: câu nói, danh sách hành động, biểu cảm. */
-  reply(raw) {
-    const t = strip(raw), has = r => r.test(t), R = (say, act = [], mood = 'smile') => ({ say, act, mood }), O = (...a) => ({ ...R(...a), open: true }); this.turns++; if (!t) return R('Mình chưa nghe rõ. Bạn nói lại giúp mình nhé.', [], 'neutral');
-    if (has(/\b(tu tu|tu sat|muon chet|khong muon song|chan song|tu lam dau minh|tu hai)\b/)) return R(`Mình rất tiếc khi ${this.you} đang phải chịu đựng như vậy. Mình chỉ là nhân vật ảo nên không giúp được đủ. ${this.you[0].toUpperCase() + this.you.slice(1)} hãy gọi ngay cho một người thân tin cậy. Nếu đang gặp nguy hiểm, hãy gọi 115.`, [], 'serious');
+  _reply(raw) {
+    const t = strip(raw), nfc = raw.normalize('NFC'), dia = /[^\x00-\x7f]/.test(nfc), V = (s, r) => (dia ? new RegExp(`(?<!\\p{L})(?:${s})(?!\\p{L})`, 'iu').test(nfc) : r.test(t)), K = (say, act = [], mood = 'smile', fix = true) => ({ say, act, mood, fix }), has = r => r.test(t), R = (say, act = [], mood = 'smile') => ({ say, act, mood }), O = (...a) => ({ ...R(...a), open: true }); this.turns++; if (!t) return R('Mình chưa nghe rõ. Bạn nói lại giúp mình nhé.', [], 'neutral');
+    if (has(/\b(tu sat|muon chet|khong muon song|tu lam dau minh)\b/) || V('tự tử|tự hại|chán sống|kết liễu', /\b(tu tu|tu hai|chan song|ket lieu)\b/)) return K(`Mình rất tiếc khi ${this.you} đang phải chịu đựng như vậy. Mình chỉ là nhân vật ảo nên không giúp được đủ. ${this.you[0].toUpperCase() + this.you.slice(1)} hãy gọi ngay cho một người thân tin cậy. Nếu đang gặp nguy hiểm, hãy gọi 115.`, [], 'serious');
     // --- đang đố
-    if (this.quiz && !has(/\b(dung lai|thoi|nghi|khong choi)\b/)) { const q = this.quiz; this.quiz = null; if (q.a.test(t)) { this.score++; return R(`Chính xác! Đáp án là ${q.s}. ${this.you[0].toUpperCase() + this.you.slice(1)} được ${this.score} điểm rồi. Nói "đố tiếp" để chơi câu nữa nhé.`, [A('clap')]); } if (!parseCommand(raw).intents.length) return R(`Chưa đúng. Đáp án là ${q.s}. Không sao, nói "đố tiếp" để thử câu khác nhé.`, [A('shake')], 'neutral'); }
-    else if (this.quiz) { this.quiz = null; return R('Được, mình dừng trò đố ở đây nhé.', [A('nod')]); }
-    if (has(/\b(do tiep|do vui|do minh|do toi|do anh|do em|cau do|kiem tra kien thuc)\b/)) { this.quiz = this.pick('quiz', QUIZ); return R(`Câu hỏi đây. ${this.quiz.q}`, [A('think')]); }
+    if (this.quiz && !has(/\b(dung lai|thoi|nghi|khong choi)\b/)) { const q = this.quiz; this.quiz = null; if (q.a.test(t)) { this.score++; return K(`Chính xác! Đáp án là ${q.s}. ${this.you[0].toUpperCase() + this.you.slice(1)} được ${this.score} điểm rồi. Nói "đố tiếp" để chơi câu nữa nhé.`, [A('clap')]); } if (!parseCommand(raw).intents.length) return K(`Chưa đúng. Đáp án là ${q.s}. Không sao, nói "đố tiếp" để thử câu khác nhé.`, [A('shake')], 'neutral'); }
+    else if (this.quiz) { this.quiz = null; return K('Được, mình dừng trò đố ở đây nhé.', [A('nod')]); }
+    if (V('đố tiếp|đố vui|đố (?:mình|tôi|anh|em|chị)|câu đố|kiểm tra kiến thức', /\b(do tiep|do vui|cau do|kiem tra kien thuc)\b/)) { this.quiz = this.pick('quiz', QUIZ); return K(`Câu hỏi đây. ${this.quiz.q}`, [A('think')]); }
     // --- trí nhớ dài hạn
     if (this.mem) {
       const M = this.mem, N = raw.normalize('NFC').trim(), k = N.match(/(?:hãy |em |bạn |linh )?(?:nhớ|ghi nhớ)(?: giúp| hộ| cho)?(?: (?:mình|anh|em|tôi|chị))?(?: (?:rằng|là|nhé))\s*[:,]?\s+(.{3,})/iu) ?? N.match(/^(?:hãy |em |linh )?(?:nhớ|ghi nhớ) (?:giúp|hộ)(?: (?:mình|anh|em|tôi|chị))?\s*[:,]?\s*(.{3,})/iu);
-      if (has(/\b(quen het|xoa (het )?tri nho|xoa bo nho)\b/)) { M.clear(); this.setName(''); return { ...R('Mình đã quên hết những điều đã nhớ.', [A('nod')]), wipe: true }; }
-      const fg = N.match(/quên (?:chuyện|việc|điều|rằng|là)\s+(.+?)(?: đi| nhé)?[.!]?$/iu); if (fg) { const f = M.forget(fg[1]); return R(f ? `Mình đã quên điều này: ${f}.` : 'Mình không thấy điều đó trong trí nhớ.', [A(f ? 'nod' : 'shrug')]); }
-      if (k && !/\?$/.test(N) && !has(/\b(co nho|nho khong|nho gi)\b/)) { const r = M.add(k[1][0].toUpperCase() + k[1].slice(1)); return R(r === 'secret' ? 'Điều này có vẻ là thông tin bí mật nên mình không lưu, để giữ an toàn cho bạn.' : r === 'dup' ? 'Điều này mình nhớ rồi.' : `Mình nhớ rồi: ${k[1].replace(/[.!]+$/, '')}.`, [A(r === 'secret' ? 'shake' : 'nod')]); }
+      if (has(/\b(quen het|xoa (het )?tri nho|xoa bo nho)\b/)) { M.clear(); this.setName(''); return { ...K('Mình đã quên hết những điều đã nhớ.', [A('nod')]), wipe: true }; }
+      const fg = N.match(/quên (?:chuyện|việc|điều|rằng|là)\s+(.+?)(?: đi| nhé)?[.!]?$/iu); if (fg) { const f = M.forget(fg[1]); return K(f ? `Mình đã quên điều này: ${f}.` : 'Mình không thấy điều đó trong trí nhớ.', [A(f ? 'nod' : 'shrug')]); }
+      if (k && !/\?$/.test(N) && !has(/\b(co nho|nho khong|nho gi)\b/)) { const r = M.add(k[1][0].toUpperCase() + k[1].slice(1)); return K(r === 'secret' ? 'Điều này có vẻ là thông tin bí mật nên mình không lưu, để giữ an toàn cho bạn.' : r === 'dup' ? 'Điều này mình nhớ rồi.' : `Mình nhớ rồi: ${k[1].replace(/[.!]+$/, '')}.`, [A(r === 'secret' ? 'shake' : 'nod')]); }
       if (has(/\b(nho gi|nho nhung gi|biet gi) ve (minh|toi|anh|em|chi)\b/)) return R(M.facts.length || this.name ? `${this.name ? `Bạn là ${this.name}. ` : ''}${M.facts.length ? `Mình nhớ: ${M.facts.slice(-4).join('; ')}.` : ''}` : 'Mình chưa nhớ điều gì về bạn. Bạn nói "nhớ giúp mình rằng" rồi thêm điều cần nhớ nhé.', [A('think')]);
       const own = N.match(/^(?:mình|tôi|anh|em|chị) (?:rất )?((?:thích|ghét|đang học|đang làm|đang nghiên cứu|dạy|muốn học|sắp thi) .{2,100})$/iu); if (own && !/\?$/.test(N) && !has(/\b(gi|nao|khong)\b/)) M.add(own[1][0].toUpperCase() + own[1].slice(1));
       if (has(/\b(minh|toi|anh|em|chi) (thich|ghet|dang hoc|dang lam|dang nghien cuu|day|sap thi) (gi|mon gi|mon nao|cai gi)\b/)) { const f = M.find(t.replace(/\b(gi|nao|mon)\b/g, ''))[0]; if (f) return R(`Mình nhớ bạn từng nói: ${f}.`, [A('nod')]); }
     }
     // --- tên và trí nhớ
-    if (has(/\b(quen ten|xoa ten)\b/)) { this.setName(''); return R('Mình đã xóa tên bạn khỏi trình duyệt này.', [A('nod')]); }
+    if (has(/\b(quen ten|xoa ten)\b/)) { this.setName(''); return K('Mình đã xóa tên bạn khỏi trình duyệt này.', [A('nod')]); }
     if (has(/\b(ten (toi|minh|anh|em|chi|tui) la gi|nho ten|biet (toi|minh|anh|em|chi) la ai)\b/)) return R(this.name ? `Mình nhớ chứ, bạn là ${this.name}.` : 'Bạn chưa cho mình biết tên. Bạn tên là gì?', [A(this.name ? 'nod' : 'shrug')]);
     const nm = raw.normalize('NFC').match(/(?:tên (?:tôi|mình|anh|em|chị|tui) là|(?:tôi|mình|anh|em|chị|tui) tên là|(?:tôi|mình|anh|em|chị|tui) tên|(?:hãy )?gọi (?:tôi|mình|anh|em|chị|tui) là)\s+([\p{L}]+(?:\s+[\p{L}]+){0,3})/iu);
-    if (nm && !/^(gì|chi)\b/i.test(nm[1])) { const n = nm[1].replace(/\s+(nhé|nha|ạ|đấy|đó)$/iu, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return R(`Rất vui được gặp ${n}. Mình là Linh.`, [A('bow')]); }
+    if (nm && !/^(gì|chi)\b/i.test(nm[1])) { const n = nm[1].replace(/\s+(nhé|nha|ạ|đấy|đó)$/iu, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return K(`Rất vui được gặp ${n}. Mình là Linh.`, [A('bow')], 'smile', 'name'); }
     if (has(/\b(ban|em|co|chi|linh) (ten (la )?gi|la ai)\b|\bten (ban|em|linh) la gi\b|\bgioi thieu (ban than|ve ban|ve em)\b/)) return O('Mình là Linh, nhân vật 3D trong studio của thầy Nguyễn Sỹ Hiệp. Mình nghe, nói, đi lại trong lớp và trả lời vài kiến thức điện tử, lập trình.', [A('present')]);
     if (has(/\b(bao nhieu tuoi|may tuoi)\b/)) return R('Mình là nhân vật ảo trưởng thành nên không có tuổi thật. Mình mới được tạo trong tháng 12 năm 2026 thôi.', [A('shrug')]);
     if (has(/\b(nguoi that|nguoi may|robot|nhan vat ao|chatgpt|co y thuc)\b/)) return O('Mình là nhân vật ảo, không phải người thật. Câu trả lời của mình đến từ bộ hội thoại chạy ngay trong trình duyệt.', [A('nod')]);
@@ -60,7 +65,7 @@ export class Brain {
     const asked = this.askName; this.askName = false;
     if (asked && /^[\p{L}]+(\s[\p{L}]+){0,3}[.!]?$/u.test(raw.trim()) && !parseCommand(raw).intents.length && !has(/\b(gi|khong|sao|ai|la|chao|cam on|co|vang|u|uh|ok|do|hoi|may|biet)\b/)) { const n = raw.trim().replace(/[.!]$/, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return R(`Rất vui được gặp ${n}. Mình là Linh.`, [A('bow')]); }
     // --- giao tiếp thường ngày
-    if (has(/\b(yeu (em|ban|linh)|lam nguoi yeu|hon (em|minh|nhau)|cuoi (em|minh) nhe|cuoi anh|goi cam|sexy|coi do|coi ao)\b/)) return R('Mình là trợ giảng ảo nên mình xin phép không nói chuyện theo hướng đó. Mình cùng bạn học hoặc trò chuyện vui nhé.', [A('shake')], 'neutral');
+    if (V('yêu (?:em|bạn|linh)|làm người yêu|hôn (?:em|mình|nhau)|cưới (?:em|mình) nhé|cưới anh|gợi cảm|sexy|cởi đồ|cởi áo(?! (?:khoác|len))', /\b(yeu (em|ban|linh)|lam nguoi yeu|hon nhau|goi cam|sexy|coi do|coi ao(?! (khoac|len)))\b/)) return K('Mình là trợ giảng ảo nên mình xin phép không nói chuyện theo hướng đó. Mình cùng bạn học hoặc trò chuyện vui nhé.', [A('shake')], 'neutral');
     if (has(/\b(tam biet|bye|hen gap lai)\b/)) return R(`Tạm biệt ${this.you}, hẹn gặp lại nhé!`, [A('wave')]);
     if (has(/^(xin |em |anh |minh |toi |chi )?chao\b|\b(hello|hi|hey|alo)\b|^chao\b/) && !has(/\bcui chao\b/)) { const h = +vn(this.now(), { hour: 'numeric', hour12: false }).replace(/\D/g, ''); this.askName = !this.name; return R(`Chào ${h < 11 ? 'buổi sáng' : h < 14 ? 'buổi trưa' : h < 18 ? 'buổi chiều' : 'buổi tối'}, ${this.you}! ${this.name ? 'Hôm nay mình cùng học gì nào?' : 'Mình là Linh. Bạn tên là gì?'}`, [A('wave')]); }
     if (has(/\bcam on\b/)) return O(this.pick('ty', ['Không có gì đâu!', 'Rất vui vì giúp được bạn.']), [A('nod')]);

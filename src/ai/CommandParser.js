@@ -14,6 +14,11 @@ const amount = (t, unit) => {
 };
 const dist = t => { const m = amount(t, 'met|m\\b'); if (m != null) return Math.min(m, 8); const b = amount(t, 'buoc'); return b != null ? Math.min(b * 0.72, 8) : null; };
 
+const ASK = /\?\s*$|(?<!\p{L})(gì|đâu|sao|không|chưa|thế nào|bao nhiêu|mấy|là ai|hay là)(?!\p{L})/iu, ASK0 = /\b(la gi|gi|o dau|tai sao|vi sao|the nao|bao nhieu|hay khong)\b/;
+/** Câu có phải câu hỏi không; "đứng lên được không" là nhờ vả nên không tính. */
+export const isQuestion = raw => { const s = raw.normalize('NFC').replace(/(được|nhé|đi) (không|chưa)\s*\??\s*$/iu, ''); return ASK.test(s) || (!/[^\x00-\x7f]/.test(s) && ASK0.test(strip(s))); };
+/** Câu chỉ là mệnh lệnh ngắn, hiểu trọn vẹn: làm ngay, khỏi hỏi Gemini. */
+export const isOrder = (raw, cmd = parseCommand(raw)) => cmd.intents.length > 0 && !cmd.unknown.length && !isQuestion(raw) && strip(raw).split(' ').length <= 4 + 4 * cmd.intents.length;
 /** Câu bảo thay đồ: "đeo kính vuông", "mặc áo len", "buộc tóc đuôi ngựa", "cởi áo khoác". */
 export function parseWear(raw) {
   const t = strip(raw), h = r => r.test(t), w = {}; if (/\?/.test(raw) || h(/\b(khong|chua|co nen|tai sao|vi sao|the nao|thich)\b/)) return null; const on = h(/\b(deo|mang|mac|di|xo|thay|doi|chuyen|de|buoc|cot|xoa|cat|dung)\b/), off = h(/\b(bo|thao|coi|cat)\b/); if (!on && !off) return null;
@@ -27,7 +32,7 @@ export function parseWear(raw) {
 export function parseOne(raw) {
   const t = strip(raw); if (!t) return null;
   const has = r => r.test(t), I = (type, p = {}) => ({ type, ...p, text: raw.trim() });
-  if (has(/\b(dung lai|dung ngay|dung di|dung yen|ngung|stop|khoan|thoi)\b/) || t === 'dung' && /ừ/i.test(raw.normalize('NFC'))) return I('stop');
+  if (has(/\b(dung lai|dung ngay|dung di|dung yen|ngung|stop)\b/) || /^(khoan|thoi)( da| nhe| di| em| nao| du roi)*$/.test(t) && !/thời|khoản/i.test(raw.normalize('NFC')) || t === 'dung' && /ừ/i.test(raw.normalize('NFC'))) return I('stop');
   if (has(/\b(tiep tuc|lam tiep)\b/)) return I('resume');
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
   const wear = parseWear(raw); if (wear) return I('wear', { wear });
