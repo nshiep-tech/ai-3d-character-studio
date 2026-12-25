@@ -33,3 +33,4 @@ header{top:var(--gap);left:var(--gap);display:flex;align-items:center;gap:12px;p
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .lb .info{font-size:12.5px;overflow-wrap:anywhere;user-select:text}.lb button,#lost button{margin-top:14px;background:var(--on);color:#fff;min-height:44px}#lost{position:fixed;inset:0;margin:auto;width:min(340px,86vw);height:max-content;background:#fff;color:#20263a;border-radius:14px;padding:18px;z-index:20;box-shadow:0 10px 40px rgba(20,22,35,.3)}#lost[hidden]{display:none}#lost p{margin:0}
+.wide{width:100%;margin-top:8px;font-weight:600;background:var(--on)}

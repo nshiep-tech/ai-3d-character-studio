@@ -42,3 +42,8 @@
 - Giọng nói Gemini 3.8 (Flash-Lite TTS, dự phòng Flash TTS), dùng chung khóa của người dùng; 5 giọng nữ để chọn; môi cử động theo âm lượng thật; nhớ tạm câu đã đọc để tiết kiệm lượt.
 - Lỗi hoặc hết lượt thì tự chuyển về giọng của máy.
 - Chưa thử với khóa thật, chỉ thử bằng máy chủ giả lập.
+
+## 0.6.1 (25/12/2026)
+
+- Sửa lỗi mất tiếng trên điện thoại: âm thanh được mở lại ở mọi lần chạm, không chờ vô hạn, phát được khi iPhone gạt im lặng (Safari có Audio Session), Android chưa liệt kê giọng vẫn đọc.
+- Nút Thử âm thanh và dòng báo lý do khi không có tiếng.
