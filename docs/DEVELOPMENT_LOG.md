@@ -82,3 +82,10 @@
 - Giao diện điều khiển mới, nền sáng: khi đóng chỉ còn một thanh nhập; bảng mở ra có 5 mục theo việc cần làm (Hành động, Góc nhìn, Nhân vật, Trò chuyện, Cài đặt).
 - Nút Dừng, nút Gửi và dòng trạng thái chỉ hiện khi cần.
 - Camera lùi xa hơn ở cả sáu góc nhìn. Ảnh nét hơn ở mức Nhẹ và Vừa; bỏ hiệu ứng làm mờ nền bảng để nhẹ máy; mức đồ họa tự giảm không còn bị lưu lại.
+
+## 0.9.0 (25/12/2026)
+
+- Cây hành vi (Mistreevous 4.3.1, MIT) thay cho chọn ngẫu nhiên lúc rảnh. Định nghĩa cây ở `src/ai/Behavior.js`, biến `TREE`.
+- Thứ tự ưu tiên: nhường người dùng, chú ý khi trò chuyện, đứng lâu về bàn, ngồi lâu đi lại, việc nhỏ hợp với chỗ đang ở.
+- Việc tự làm bị bỏ ngay khi có lệnh, khi điều khiển tay hoặc khi sắp xếp phòng. Không gọi Gemini.
+- Mục Cài đặt hiện nhánh đang chạy và lý do.

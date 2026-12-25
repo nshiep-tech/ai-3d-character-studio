@@ -31,3 +31,5 @@ Avatar Studio build scripts (reference for the FBX pipeline): MIT, https://githu
 Anime character meshes, textures and blend shapes: VRoid Studio sample models by pixiv (Sendagaya Shino, Darkness Shibu, HairSample Female), CC0 1.0, http://creativecommons.org/publicdomain/zero/1.0/ . Skirt, colors and skeleton were modified for this project.
 Anime character motions: Microsoft Rocketbox (MIT, see above), retargeted.
 @pixiv/three-vrm-materials-mtoon, @pixiv/three-vrm-springbone: MIT, Copyright (c) pixiv Inc., https://github.com/pixiv/three-vrm
+mistreevous: MIT, https://github.com/nikkorn/mistreevous
+lotto-draw: MIT, https://github.com/nikkorn/lotto-draw
