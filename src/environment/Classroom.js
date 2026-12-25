@@ -29,7 +29,13 @@ export class Classroom {
       lamp: new THREE.MeshBasicMaterial({ color: '#fffaf0' }), glass: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.05, transparent: true, opacity: 0.09, envMapIntensity: 1.5, depthWrite: false }),
       out: new THREE.MeshBasicMaterial({ map: tex.garden, toneMapped: true }), curtain: S({ color: '#f3eee3', roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
     };
-    this._shell(); this._windows(); this._board(tex); this._desks(); this._shelf(); this._plants(); this._deskProps(tex);
+    this.items = []; this._shell(); this._windows(); this._board(tex); this._desks(); this._shelf(); this._plants(); this._deskProps(tex);
+    this.fixed = this.nav.boxes.slice(); this.refreshNav();
+  }
+  /** Gom những gì `build` thêm vào thành một món đồ có thể dời, xoay, cất. */
+  _item(kind, name, x, z, w, d, build, o = {}) {
+    const root = new THREE.Group(), inner = new THREE.Group(), g = this.group; root.position.set(x, 0, z); inner.position.set(-x, 0, -z); root.add(inner); g.add(root); this.group = inner; build(); this.group = g;
+    const it = { id: o.id ?? `b${this.items.length}`, kind, name, root, x, z, r: 0, w, d, gone: false, home: [x, z, 0], solid: o.solid !== false, place: o.place, added: !!o.added }; root.userData.item = it; root.traverse(m => { m.userData.item = it; }); this.items.push(it); return it;
   }
   add(geo, mat, { cast = true, recv = true, parent = this.group } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m; }
   setOutside(k, tint) { this.m.out.color.set(tint).multiplyScalar(k); }
@@ -95,38 +101,50 @@ export class Classroom {
   _desks() {
     const D = this._deskGeo(), C = this._chairGeo(), spots = []; // học viên nhìn lên bảng (−Z)
     for (const z of [-2.6, -1.05]) for (const x of [-2.6, -0.75, 1.1, 2.95]) spots.push([x, z]); for (const z of [1.35, 2.85, 4.3]) spots.push([-2.85, z]); for (const z of [0.6, 2.2, 3.8]) spots.push([3.0, z]);
-    const mk = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(); list.forEach((s, i) => im.setMatrixAt(i, f(M, s, i))); im.castShadow = im.receiveShadow = true; this.group.add(im); im.computeBoundingSphere(); };
+    const mk = (geo, mat, list, f) => { const im = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(); list.forEach((s, i) => im.setMatrixAt(i, f(M, s, i))); im.castShadow = im.receiveShadow = true; this.group.add(im); im.frustumCulled = false; return im; };
     const dm = (M, [x, z]) => M.makeTranslation(x, 0, z), chairs = []; for (const [x, z] of spots) for (const k of [-0.29, 0.29]) chairs.push([x + k, z + 0.42 + rnd() * 0.07, Math.PI + (rnd() - 0.5) * 0.22]);
     const cm = (M, [x, z, r]) => M.makeRotationY(r).setPosition(x, 0, z);
-    mk(D.wood, this.m.wood, spots, dm); mk(D.steel, this.m.steelW, spots, dm); mk(C.wood, this.m.wood, chairs, cm); mk(C.steel, this.m.steel, chairs, cm);
-    for (const [x, z] of spots) { this.nav.addBox(x, z, 1.2, 0.52); } for (const [x, z] of chairs) this.nav.addBox(x, z + 0.02, 0.44, 0.46);
+    this._inst = [mk(D.wood, this.m.wood, spots, dm), mk(D.steel, this.m.steelW, spots, dm), mk(C.wood, this.m.wood, chairs, cm), mk(C.steel, this.m.steel, chairs, cm)]; // vẽ gộp cho nhẹ máy; mỗi bộ là một bàn và hai ghế
+    spots.forEach(([x, z], i) => { const it = this._item('set', 'Bộ bàn ghế', x, z, 1.2, 1.04, () => {}); it.off = 0.24; it.inst = i; it.chairs = [chairs[2 * i], chairs[2 * i + 1]]; }); this._deskG = D; this._chairG = C;
     // bàn và ghế chính (tương tác được)
     const T = this.desk = new THREE.Group(); T.position.set(SEAT.x, 0, SEAT.deskZ + 0.27); this.add(D.wood, this.m.wood, { parent: T }); this.add(D.steel, this.m.steelW, { parent: T }); this.add(planarUV(box(1.06, 0.4, 0.016, 0, 0.5, 0.215), 0.9), this.m.wood, { parent: T }); this.group.add(T);
     const c = this.chair = new THREE.Group(); this.chairZ = SEAT.standZ - SEAT.back - 0.02; c.position.set(SEAT.x, 0, this.chairZ); this.add(C.wood, this.m.wood, { parent: c }); this.add(C.steel, this.m.steel, { parent: c }); this.group.add(c); c.name = 'chair';
     this.nav.addBox(SEAT.x, SEAT.deskZ + 0.27, 1.2, 0.52); this.nav.addBox(SEAT.x, this.chairZ - 0.03, 0.42, 0.44);
     // bục giảng
-    const B = this._deskGeo(1.5, 0.62); for (const [g, m] of [[B.wood, this.m.wood], [B.steel, this.m.steelW]]) this.add(g, m).position.set(3.4, 0, -3.8); this.add(planarUV(box(1.36, 0.5, 0.018, 3.4, 0.45, -3.52), 0.9, false), this.m.wood); this.nav.addBox(3.4, -3.8, 1.5, 0.62);
+    const B = this._deskGeo(1.5, 0.62); this._item('teacher', 'Bàn giáo viên', 3.4, -3.8, 1.5, 0.62, () => { for (const [g, m] of [[B.wood, this.m.wood], [B.steel, this.m.steelW]]) this.add(g, m).position.set(3.4, 0, -3.8); this.add(planarUV(box(1.36, 0.5, 0.018, 3.4, 0.45, -3.52), 0.9, false), this.m.wood); });
   }
+  /** Dựng lại vùng va chạm theo vị trí hiện tại của đồ đạc. */
+  refreshNav() { const b = this.nav.boxes; b.length = 0; b.push(...this.fixed); for (const it of this.items) if (!it.gone && it.solid) b.push(this.boxOf(it)); this.nav.grid = null; for (const it of this.items) if (it.place) { const p = PLACES[it.place], h = this._home ??= {}, o = h[it.place] ??= { dx: p.x - it.home[0], dz: p.z - it.home[1], h: p.h }, c = Math.cos(it.r), s = Math.sin(it.r); p.x = it.x + o.dx * c + o.dz * s; p.z = it.z - o.dx * s + o.dz * c; p.h = o.h + it.r; p.gone = it.gone; } }
+  boxOf(it, x = it.x, z = it.z, r = it.r) { const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)), w = (it.w * c + it.d * s) / 2, d = (it.w * s + it.d * c) / 2, ox = (it.off ?? 0) * Math.sin(r), oz = (it.off ?? 0) * Math.cos(r); return { x0: x + ox - w, x1: x + ox + w, z0: z + oz - d, z1: z + oz + d, kind: it.kind }; }
+  /** Đặt món đồ. */
+  put(it, x, z, r = it.r, gone = it.gone) {
+    Object.assign(it, { x, z, r, gone }); it.root.position.set(x, 0, z); it.root.rotation.y = r; it.root.visible = !gone;
+    if (it.inst !== undefined) { const M = new THREE.Matrix4(), P = new THREE.Matrix4().makeRotationY(r).setPosition(x, gone ? -50 : 0, z), i = it.inst, [hx, hz] = it.home; for (const m of [0, 1]) { this._inst[m].setMatrixAt(i, P); this._inst[m].instanceMatrix.needsUpdate = true; this._inst[m].boundingSphere = null; } it.chairs.forEach(([cx, cz, cr], k) => { M.makeRotationY(cr).setPosition(cx - hx, 0, cz - hz).premultiply(P); for (const m of [2, 3]) { this._inst[m].setMatrixAt(2 * i + k, M); this._inst[m].instanceMatrix.needsUpdate = true; this._inst[m].boundingSphere = null; } }); }
+  }
+  /** Tìm món đồ từ kết quả bắn tia. */
+  itemOf(hit) { const k = this._inst.indexOf(hit.object); return k >= 0 ? this.items.find(i => i.inst === (k < 2 ? hit.instanceId : hit.instanceId >> 1)) : hit.object.userData.item ?? null; }
   setChairSlide(v) { this.chair.position.z = this.chairZ + v; }
-  _shelf() {
+  _shelf() { this._item('shelf', 'Kệ sách', -2.75, ROOM.minZ + 0.2, 2.35, 0.37, () => this._shelfGeo(), { place: 'shelf' }); }
+  _shelfGeo() {
     const x = -2.75, z = ROOM.minZ + 0.2, W = 2.3, H = 0.92, d = 0.32, w = [box(0.025, H, d, x - W / 2, H / 2, z), box(0.025, H, d, x + W / 2, H / 2, z), box(0.025, H, d, x - W / 6, H / 2, z), box(0.025, H, d, x + W / 6, H / 2, z), box(W + 0.05, 0.028, d + 0.02, x, H + 0.014, z), box(W, H, 0.012, x, H / 2, z - d / 2 + 0.01)]; for (const y of [0.07, 0.5]) w.push(box(W, 0.024, d, x, y, z));
     this.add(planarUV(merge(w), 0.9), this.m.wood); const bg = new RoundedBoxGeometry(1, 1, 1, 1, 0.04), list = []; const pal = ['#2f4a6b', '#8c3b33', '#d9c69a', '#5d7f6b', '#e8e2d4', '#40555e', '#b9784a', '#7a8fa6', '#efe9dc', '#3a3f55'];
     for (const y of [0.082, 0.512]) { let bx = x - W / 2 + 0.04; while (bx < x + W / 2 - 0.09) { if (rnd() < 0.08) { bx += 0.09 + rnd() * 0.08; continue; } const t = 0.018 + rnd() * 0.032, h = 0.2 + rnd() * 0.1; list.push([bx + t / 2, y + h / 2, z + 0.03 - rnd() * 0.02, t, h, 0.17 + rnd() * 0.05, pal[(rnd() * pal.length) | 0], rnd() < 0.07 ? 0.14 : 0]); bx += t + 0.0015; } }
-    this._books(bg, list); this.nav.addBox(x, z, W, d + 0.05);
+    this._books(bg, list);
   }
   _books(geo, list) { const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.7 }), list.length), M = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler(); list.forEach((b, i) => { M.compose(new THREE.Vector3(b[0], b[1], b[2]), q.setFromEuler(e.set(0, b[8] || 0, b[7])), new THREE.Vector3(b[3], b[4], b[5])); im.setMatrixAt(i, M); im.setColorAt(i, c.set(b[6])); }); im.castShadow = im.receiveShadow = true; this.group.add(im); }
   _plants() {
     const leaf = (L, W, bend) => { const g = new THREE.PlaneGeometry(W, L, 4, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + L / 2) / L, s = Math.max(0, Math.sin(Math.min(1, t * 1.02) * Math.PI)) ** 0.75, x = p.getX(i) * s; p.setXYZ(i, x, t * L * (1 - bend * 0.25 * t), bend * L * t * t + Math.abs(x) * 0.35); } g.computeVertexNormals(); return g; };
     const place = (geo, n, x, y, z, f) => { const im = new THREE.InstancedMesh(geo, this.m.leaf, n), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < n; i++) { f(o, i); o.position.x += x; o.position.y += y; o.position.z += z; o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(0.29 + rnd() * 0.05, 0.36 + rnd() * 0.18, 0.62 + rnd() * 0.3)); } im.castShadow = im.receiveShadow = true; this.group.add(im); };
     const pot = (r, h, x, y, z) => { const pts = [[0, 0], [r * 0.72, 0], [r * 0.78, 0.01], [r, h - 0.02], [r * 1.02, h], [r * 0.93, h], [r * 0.9, h - 0.03], [0, h - 0.03]].map(a => new THREE.Vector2(...a)); this.add(new THREE.LatheGeometry(pts.slice(0, 7), 40).translate(x, y, z), this.m.pot); this.add(new THREE.CircleGeometry(r * 0.92, 24).rotateX(-Math.PI / 2).translate(x, y + h - 0.03, z), this.m.soil, { cast: false }); };
-    const big = (x, z, n = 46, s = 1) => { pot(0.2 * s, 0.38 * s, x, 0, z); place(leaf(0.62 * s, 0.13 * s, 0.75), n, x, 0.34 * s, z, (o, i) => { const k = i / n, a = i * 2.399; o.position.set(Math.cos(a) * 0.05, rnd() * 0.05 + k * 0.32 * s, Math.sin(a) * 0.05); o.rotation.set(0, 0, 0); o.rotation.order = 'YXZ'; o.rotation.y = -a + Math.PI / 2; o.rotation.x = 0.12 + (1 - k) * 0.75 + rnd() * 0.15; o.scale.setScalar(0.72 + rnd() * 0.5); }); this.nav.addBox(x, z, 0.42 * s, 0.42 * s); };
-    big(-4.2, -1.55, 50, 1.05); big(4.2, -2.5, 46, 1.05);
+    const big = (x, z, n = 46, s = 1) => { pot(0.2 * s, 0.38 * s, x, 0, z); place(leaf(0.62 * s, 0.13 * s, 0.75), n, x, 0.34 * s, z, (o, i) => { const k = i / n, a = i * 2.399; o.position.set(Math.cos(a) * 0.05, rnd() * 0.05 + k * 0.32 * s, Math.sin(a) * 0.05); o.rotation.set(0, 0, 0); o.rotation.order = 'YXZ'; o.rotation.y = -a + Math.PI / 2; o.rotation.x = 0.12 + (1 - k) * 0.75 + rnd() * 0.15; o.scale.setScalar(0.72 + rnd() * 0.5); }); }; this._plantGeo = big;
+    this._item('plant', 'Cây xanh', -4.2, -1.55, 0.44, 0.44, () => big(-4.2, -1.55, 50, 1.05), { place: 'plant' }); this._item('plant', 'Cây xanh', 4.2, -2.5, 0.44, 0.44, () => big(4.2, -2.5, 46, 1.05));
     const small = (x, y, z, s = 1) => { pot(0.07 * s, 0.11 * s, x, y, z); place(leaf(0.17 * s, 0.045 * s, 0.6), 24, x, y + 0.09 * s, z, (o, i) => { const a = i * 2.399, k = i / 24; o.position.set(0, k * 0.05, 0); o.rotation.order = 'YXZ'; o.rotation.set(0.1 + (1 - k) * 0.9, a, 0); o.scale.setScalar(0.7 + rnd() * 0.5); }); };
-    small(-4.52, 0.93, 0.9, 1.1); small(-4.52, 0.93, 0.2); small(-4.52, 0.93, 3.3, 1.2); small(-4.52, 0.93, -2.2, 1.1); small(-1.95, 0.95, ROOM.minZ + 0.22, 2.3); small(-3.5, 0.95, ROOM.minZ + 0.22, 1.5);
+    small(-4.52, 0.93, 0.9, 1.1); small(-4.52, 0.93, 0.2); small(-4.52, 0.93, 3.3, 1.2); small(-4.52, 0.93, -2.2, 1.1); const sh = this.items.find(i => i.kind === 'shelf'), g0 = this.group; this.group = sh.root.children[0]; small(-1.95, 0.95, ROOM.minZ + 0.22, 2.3); small(-3.5, 0.95, ROOM.minZ + 0.22, 1.5); sh.root.traverse(m => { m.userData.item = sh; }); this.group = g0;
   }
   _deskProps() {
     const y = 0.741, g = new RoundedBoxGeometry(1, 1, 1, 1, 0.03), dz = SEAT.deskZ + 0.27, X = SEAT.x;
-    this._books(g, [[X + 0.42, y + 0.016, dz + 0.03, 0.17, 0.03, 0.235, '#2f4a6b', 0, 0.12], [X + 0.415, y + 0.044, dz + 0.025, 0.16, 0.025, 0.22, '#e8e2d4', 0, -0.1], [X + 0.42, y + 0.066, dz + 0.03, 0.145, 0.018, 0.205, '#b9784a', 0, 0.2], [-2.75, y + 0.012, -1.0, 0.21, 0.022, 0.28, '#5d7f6b', 0, 0.3], [1.3, y + 0.012, -1.05, 0.2, 0.022, 0.27, '#8c3b33', 0, -0.2], [2.8, y + 0.01, 2.2, 0.21, 0.018, 0.29, '#efe9dc', 0, 0.1], [3.1, y + 0.018, -3.75, 0.21, 0.034, 0.28, '#40555e', 0, 0.1], [3.1, y + 0.045, -3.75, 0.19, 0.02, 0.26, '#d9c69a', 0, -0.1], [-0.6, y + 0.012, -1.0, 0.2, 0.022, 0.27, '#7a8fa6', 0, 0.2]]);
+    const books = [[X + 0.42, y + 0.016, dz + 0.03, 0.17, 0.03, 0.235, '#2f4a6b', 0, 0.12], [X + 0.415, y + 0.044, dz + 0.025, 0.16, 0.025, 0.22, '#e8e2d4', 0, -0.1], [X + 0.42, y + 0.066, dz + 0.03, 0.145, 0.018, 0.205, '#b9784a', 0, 0.2], [-2.75, y + 0.012, -1.0, 0.21, 0.022, 0.28, '#5d7f6b', 0, 0.3], [1.3, y + 0.012, -1.05, 0.2, 0.022, 0.27, '#8c3b33', 0, -0.2], [2.8, y + 0.01, 2.2, 0.21, 0.018, 0.29, '#efe9dc', 0, 0.1], [3.1, y + 0.018, -3.75, 0.21, 0.034, 0.28, '#40555e', 0, 0.1], [3.1, y + 0.045, -3.75, 0.19, 0.02, 0.26, '#d9c69a', 0, -0.1], [-0.6, y + 0.012, -1.0, 0.2, 0.022, 0.27, '#7a8fa6', 0, 0.2]], mine = new Map(); for (const b of books) { const it = this.items.find(t => ['set', 'teacher'].includes(t.kind) && Math.abs(b[0] - t.x) < t.w / 2 && Math.abs(b[2] - t.z) < 0.36); (mine.get(it) ?? mine.set(it, []).get(it)).push(b); }
+    for (const [it, l] of mine) { const g0 = this.group; if (it) this.group = it.root.children[0]; this._books(g, l); this.group = g0; it?.root.traverse(m => { m.userData.item = it; }); }
     this.add(new THREE.LatheGeometry([[0, 0], [0.031, 0], [0.033, 0.004], [0.033, 0.15], [0.029, 0.163], [0.027, 0.165]].map(a => new THREE.Vector2(...a)), 32).translate(X - 0.46, y, dz + 0.06), new THREE.MeshPhysicalMaterial({ color: '#e7a9a4', roughness: 0.35, clearcoat: 0.5 }));
     this.add(new THREE.CylinderGeometry(0.0275, 0.0275, 0.045, 32).translate(X - 0.46, y + 0.187, dz + 0.06), this.m.steel);
     this.add(new THREE.CylinderGeometry(0.004, 0.004, 0.145, 8).rotateZ(Math.PI / 2).rotateY(0.5).translate(X + 0.24, y + 0.005, dz + 0.15), this.m.plasticD);

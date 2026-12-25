@@ -53,3 +53,11 @@
 - Gemini: đổi sang `responseFormat`, bỏ `temperature`; bị chê định dạng thì dùng dạng tối giản, lỗi mô hình thì đổi mô hình; hiện mã lỗi thật; kiểm tra khóa bằng một câu thật.
 - Trí nhớ dài hạn (`src/ai/Memory.js`): lưu trên máy, xem và xóa được, không lưu thông tin bí mật.
 - Sửa camera chĩa vào thân khi nhân vật đứng lên lúc đang tự xoay hình.
+
+## 0.7.0 (25/12/2026)
+
+- Tủ đồ: 3 kiểu tóc, 5 màu tóc; sơ mi, áo len gi-lê, áo khoác; váy xếp ly, váy dài, quần dài; 2 kiểu kính; 2 kiểu giày; có hoặc bỏ nơ; đổi màu. Lưu trên máy. Món ngoài bộ mặc định nằm trong `tu-do.glb` (1,3 MB), chỉ tải khi cần.
+- Đổi đồ bằng lời: "đeo kính vuông", "mặc áo len", "buộc tóc đuôi ngựa".
+- Sắp xếp phòng: nhìn từ trên xuống, kéo để dời, xoay, cất, thêm 10 loại đồ (tối đa 24 món), hoàn tác, về mặc định. Vùng va chạm, đường đi và bản đồ nhỏ cập nhật theo.
+- Không đặt được đồ đè lên nhau, lên nhân vật hoặc chắn chỗ ngồi chính. Bàn chính cố định vì tư thế ngồi khớp với nó.
+- Còn hạn chế: cổ sơ mi hơi răng cưa ở mép áo khoác; vài nét đen mảnh ở cổ tay khi nhìn sát.

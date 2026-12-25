@@ -18,6 +18,12 @@ export class CameraRig {
     this.bounds = bounds; this.view = 'hero'; this.tween = null; this.follow = V(0, 0, 0); this.pad = { l: 0, r: 0, t: 0, b: 0 };
     this.custom = false; this.wasSeated = false; c.addEventListener('start', () => { this.tween = null; this.custom = true; });
   }
+  /** Góc nhìn từ trên xuống để sắp xếp phòng: kéo chỗ trống để dời khung hình, chụm để phóng to. */
+  plan(on, ch) {
+    const c = this.controls; this.editing = on; this.tween = null; c.enableRotate = !on; c.enablePan = on; c.minPolarAngle = on ? 0 : 0.5; c.minDistance = on ? 5 : 0.7; c.maxDistance = on ? 60 : 6.5; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; if (!on) { this.setView(this.view, ch, true); return; }
+    const b = this.bounds, f = 34, t = Math.tan(f * Math.PI / 360), fw = this.w - this.pad.l - this.pad.r, fh = this.h - this.pad.t - this.pad.b, d = 1.08 * Math.max((b.maxZ - b.minZ) / 2 / t / (fh / this.h), (b.maxX - b.minX) / 2 / (t * this.w / this.h) / (fw / this.w)), z = (b.minZ + b.maxZ) / 2;
+    this.camera.fov = f; c.target.set(0, 0, z); this.camera.position.set(0, d, z + d * 0.12); this.camera.updateProjectionMatrix(); c.update();
+  }
   resize(w, h, pad = this.pad) {
     this.w = w; this.h = h; this.pad = pad; const c = this.camera; c.aspect = w / h;
     // dời tâm khung hình vào vùng không bị bảng điều khiển che
@@ -43,6 +49,7 @@ export class CameraRig {
     if (k < 1) p.copy(target).addScaledVector(d, Math.max(0.12, k));
   }
   update(dt, ch) {
+    if (this.editing) { const c = this.controls, T = c.target, x = Math.max(-4, Math.min(4, T.x)), z = Math.max(-4, Math.min(5, T.z)); this.camera.position.x += x - T.x; this.camera.position.z += z - T.z; T.set(x, 0, z); c.update(dt); this.follow.copy(ch.bodyPosition()); this.wasSeated = ch.seated; return; }
     if (ch.seated !== this.wasSeated) { this.wasSeated = ch.seated; if (!this.custom) this.setView(this.view, ch); else { const v = VIEWS[this.view], d = ch.seated ? v.sitAt - v.at : v.at - v.sitAt; this.tween = { t: 0, p0: this.camera.position.clone(), q0: this.controls.target.clone(), p1: this.camera.position.clone().add(V(0, d * 0.8, 0)), q1: this.controls.target.clone().add(V(0, d, 0)), f0: this.camera.fov, f1: this.camera.fov }; } } // ngồi hay đứng thì lấy lại khung hình
     const b = ch.bodyPosition(), dx = (b.x - this.follow.x), dz = (b.z - this.follow.z); this.follow.copy(b);
     if (this.tween) {

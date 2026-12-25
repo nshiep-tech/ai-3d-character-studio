@@ -87,6 +87,7 @@ def soup(objs):
         n=len(V); V+=[v.co.copy() for v in o.data.vertices]; F+=[tuple(n+i for i in p.vertices) for p in o.data.polygons]
     return BVHTree.FromPolygons(V,F)
 hipS=soup([shirt])          # thân + quần của mẫu, dùng làm khuôn đo cho váy
+pants=shirt.copy(); pants.data=shirt.data.copy(); bpy.context.collection.objects.link(pants)      # quần dài của lưới gốc, dùng cho tủ đồ
 cutf(shirt,lambda c,u: c.z<WAIST-.05 and abs(c.x)<.3)
 cutf(legs,lambda c,u: not(c.z<KN+.12 and c.z>AN-.02 and min(v for _,v in u)>.768 and not .30<sum(x for x,_ in u)/len(u)<.70))
 cutf(shoes,lambda c,u: c.z>AN+.06 or not(min(v for _,v in u)<.34 and .1<min(x for x,_ in u) and max(x for x,_ in u)<.9))
@@ -431,6 +432,12 @@ for sx in(-1,1):
             for s_ in(-1,1):
                 L_=[c+Vector((s_*.022*math.sin(t*math.pi)*(.5+.5*t),-.012*math.sin(t*2*math.pi)-.004*t,.004+.004*math.sin(t*math.pi))) for t in[j/10 for j in range(11)]]; tube(L_,.0014,wt,5)
 sole=mkmesh('Sole',V,F,UV,W)
+LACE=[]                                                                       # đánh dấu mặt thuộc dây giày: ống 5 hoặc 6 cạnh, nằm cao hơn đế
+for p in sole.data.polygons:
+    if min(sole.data.vertices[i].co.z for i in p.vertices)>.034: LACE.append(p.index)
+lace=sole.copy(); lace.data=sole.data.copy(); lace.name='Laces'; bpy.context.collection.objects.link(lace)
+for o_,keep in((sole,False),(lace,True)):
+    bm=bmesh.new(); bm.from_mesh(o_.data); bm.faces.ensure_lookup_table(); L_=set(LACE); bmesh.ops.delete(bm,geom=[f for f in bm.faces if (f.index in L_)!=keep],context='FACES'); bm.to_mesh(o_.data); bm.free()
 # ---------- GẤU TAY áo may gọn, phủ gấu gập của lưới gốc
 V=[];F=[];UV=[];W=[]; sT=soup([shirt]); M=36
 for sd in('L','R'):
@@ -448,7 +455,7 @@ for sd in('L','R'):
     for r in range(8):
         for i in range(M): F.append((b+r*M+i,b+r*M+(i+1)%M,b+(r+1)*M+(i+1)%M,b+(r+1)*M+i))
 cuff=mkmesh('Cuff',V,F,UV,W)
-for o_ in(sole,cuff): bm=bmesh.new(); bm.from_mesh(o_.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o_.data); bm.free()
+for o_ in(sole,lace,cuff): bm=bmesh.new(); bm.from_mesh(o_.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o_.data); bm.free()
 T2=CSW+'tx2/'
 def img(p,cs): i=bpy.data.images.load(p,check_existing=True); i.colorspace_settings.name=cs; return i
 def mat(o,n,alpha=False,orm=None,nrm=None,rough=.6,solid=None,name=None):
@@ -463,11 +470,162 @@ def mat(o,n,alpha=False,orm=None,nrm=None,rough=.6,solid=None,name=None):
         t=nt.nodes.new('ShaderNodeTexImage'); t.image=img(T2+nrm+'.png','Non-Color'); q=nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0],q.inputs['Color']); nt.links.new(q.outputs[0],b.inputs['Normal'])
     o.data.materials.clear(); o.data.materials.append(m)
 mat(head,'head',orm='head_orm',nrm='head_n'); mat(shirt,'shirt_p',orm='shirt_orm',nrm='shirt_pn',name='shirt'); mat(legs,'legs',orm='legs_orm'); mat(shoes,'shoes',orm='shoes_orm',nrm='shoes_n'); mat(lash,'lash',True); mat(lng,'long',True)
-mat(skirt,'plaid2',rough=.85,name='plaid'); mat(bow,'plaid',rough=.7,name='bow'); mat(brace,'',solid=(.8,.8,.82,1),rough=.25,name='metal'); mat(sock,'',solid=(.86,.86,.85,1),rough=.9,name='sock'); mat(vest,'',solid=(.8,.8,.8,1),rough=.8,name='vest'); mat(badge,'badge',True,rough=.6); mat(sole,'',solid=(.9,.9,.89,1),rough=.7,name='sole'); mat(cuff,'',solid=(.8,.8,.8,1),rough=.8,name='cuff')
-ALL=(brace,head,lash,shirt,legs,shoes,skirt,bow,sock,vest,badge,lng,sole,cuff)
+mat(skirt,'plaid2',rough=.85,name='plaid'); mat(bow,'plaid',rough=.7,name='bow'); mat(brace,'',solid=(.8,.8,.82,1),rough=.25,name='metal'); mat(sock,'',solid=(.86,.86,.85,1),rough=.9,name='sock'); mat(vest,'',solid=(.8,.8,.8,1),rough=.8,name='vest'); mat(badge,'badge',True,rough=.6); mat(sole,'',solid=(.9,.9,.89,1),rough=.7,name='sole'); mat(lace,'',solid=(.9,.9,.89,1),rough=.8,name='lace'); mat(cuff,'',solid=(.8,.8,.8,1),rough=.8,name='cuff')
+ALL=(brace,head,lash,shirt,legs,shoes,skirt,bow,sock,vest,badge,lng,sole,lace,cuff)
 for o in ALL:
     for p in o.data.polygons: p.use_smooth=True
 hair=body=None
+if os.environ.get('WARD'):                                                       # chạy riêng: WARD=1 chỉ dựng tủ đồ rồi thoát
+    # ================= TỦ ĐỒ: file riêng, chỉ tải khi cần =================
+    for pb in arm.pose.bones: pb.rotation_quaternion=(1,0,0,0); pb.location=(0,0,0)
+    bpy.context.view_layer.update(); random.seed(9); WR=[]
+    def reset():
+        global V,F,UV,W,HZ
+        V=[];F=[];UV=[];W=[];HZ=[]
+    def hairmesh(name,push=False):
+        global W
+        W=[]
+        for i,p in enumerate(V):
+            if push and p.z<neck.z+.045 and abs(p.x)<.17:
+                yb_=surf(p.x,p.z,1)
+                if yb_ is not None and p.y<yb_+.006: p.y=yb_+.008+.004*random.random()
+            a=ss(neck.z-.055,neck.z+.075,HZ[i]); d={k:v*(1-a) for k,v in bw.w(p,6,True).items()}; d['Bip01 Head']=d.get('Bip01 Head',0)+a; W.append(d)
+        o=mkmesh(name,V,F,UV,W); mat(o,'',solid=(.1,.08,.08,1),name='hairX'); WR.append(o); return o
+    def bangs():
+        for i in range(13): x0=-.024+.004*i; sx=-1 if x0<PX else 1; bang(x0,sx,random.uniform(.060,.082),random.uniform(.008,.013),(4,5)[i%2],random.uniform(.004,.016))
+        for sx in(-1,1):
+            for i in range(11): bang(PX+sx*(.008+.0044*i),sx,.080+.0050*i+random.uniform(-.008,.010),random.uniform(.010,.017),(4,3,4,4)[i%4],.056-.0016*i+random.uniform(-.005,.005))
+    # --- tóc ngắn ngang cằm
+    reset(); BB=MC.z-.050
+    for layer,(n,off,cm,wd) in enumerate([(32,.003,0,.040),(30,.0055,1,.036),(26,.0085,2,.032),(18,.012,3,.028)]):
+        for sx in(-1,1):
+            for j in range(n//2):
+                u=(j+.5)/(n//2); az=sx*(6+u*(104 if sx<0 else 76)+random.uniform(-3,3)); y0=.055-u*.12+random.uniform(-.006,.006); long(y0,az,BB+random.uniform(-.010,.012)+layer*.004,wd*random.uniform(.85,1.15),off+random.uniform(0,.002),cm,.003,1)
+    for off,cm in((.004,0),(.007,1)):
+        for az in(-16,-5,5,16): long(.05,az+random.uniform(-3,3),BB+random.uniform(-.01,.01),.05,off,cm,.003,1)
+    for p in V:                                                                    # đuôi cụp nhẹ vào cổ
+        k=ss(MC.z+.01,BB,p.z) if False else max(0,min(1,(MC.z+.015-p.z)/.065)); p.x*=1-.13*k; p.y=C.y+(p.y-C.y)*(1-.13*k)
+    bangs(); hairmesh('HairBob')
+    # --- tóc buộc đuôi ngựa
+    reset(); GD=Vector((0,.93,.30)).normalized(); GP=hsurf(C,GD,.016)
+    def slerp(a,b,t):
+        w_=math.acos(max(-1,min(1,a.dot(b)))); return a if w_<1e-4 else (a*math.sin((1-t)*w_)+b*math.sin(t*w_))/math.sin(w_)
+    for off,cm,wd,n in((.0025,0,.036,46),(.005,1,.030,40),(.0075,2,.022,30)):
+        for i in range(n):
+            a=360*(i+.5)/n+random.uniform(-3,3); a=(a+180)%360-180; el=np.interp(abs(a),[0,35,70,95,130,180],[37,34,19,3,-22,-34])+random.uniform(-2,2); d0=Vector((math.sin(math.radians(a))*math.cos(math.radians(el)),-math.cos(math.radians(a))*math.cos(math.radians(el)),math.sin(math.radians(el))))
+            pts=[hsurf(C,slerp(d0,GD,t),off*(.2+.8*min(1,t*4))+.012*t**6) for t in[k/11 for k in range(12)]]; emit(pts,wd,cm,.0008,random.uniform(0,6),radial,.25)
+    for i in range(44):                                                            # đuôi tóc
+        a=2*math.pi*i/44+random.uniform(-.1,.1); r=random.uniform(.004,.034); L=random.uniform(.30,.40); pts=[]
+        for k in range(17):
+            t=k/16; sp=min(1,t*3.2); q=GP+Vector((math.cos(a)*r*sp,.012+.052*math.sin(min(1,t*2.2)*math.pi*.5)+math.sin(a)*r*.6*sp,.020*math.sin(min(1,t*4)*math.pi)-L*max(0,t-.10)**1.05)); pts.append(q)
+        emit(pts,random.uniform(.016,.028),(0,1,2,3)[i%4],.010,a*.5+random.gauss(0,.3),lambda q,T:(lambda o:(o-T*o.dot(T)).normalized())(Vector((q.x-GP.x,q.y-GP.y+.02,0))),.5)
+    bangs(); hairmesh('HairPony',True)
+    reset(); ring_=[GP+Vector((math.cos(2*math.pi*k/20)*.019,.010,math.sin(2*math.pi*k/20)*.019)) for k in range(20)]; tube(ring_,.0055,lambda p:{'Bip01 Head':1},8,True,up=Vector((0,1,0))); o=mkmesh('HairTie',V,F,UV,W); mat(o,'',solid=(.1,.1,.2,1),name='tie'); WR.append(o)
+    # --- áo: vỏ quanh thân sơ mi; UV = khoảng cách tới mép cổ và mép tay/gấu (m), shader cắt mép mượt
+    def shell(name,offs,zv,slope,arm_t,hem,closed=True):
+        o=shirt.copy(); o.data=shirt.data.copy(); o.name=name; bpy.context.collection.objects.link(o); me=o.data
+        for sd in('L','R'):
+            A=B(sd+' UpperArm'); ax=B(sd+' Forearm')-A; Ln=ax.length; cutf(o,lambda c,u,A=A,ax=ax,Ln=Ln:(c-A).dot(ax)/Ln**2>arm_t+.22 and c.x*A.x>0 and (c-A-ax*((c-A).dot(ax)/Ln**2)).length<.10)
+        bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if (abs(f.calc_center_median().x)<.05 and f.calc_center_median().z>neck.z+.02) or abs(f.calc_center_median().x)>.235],context='FACES'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0025); [setattr(v.co,'z',WAIST-.085) for v in bm.verts if v.is_boundary and v.co.z<WAIST+.005]; bmesh.ops.subdivide_edges(bm,edges=bm.edges,cuts=1,use_grid_fill=True); bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+        for _ in range(3): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+        bm.normal_update(); bm.to_mesh(me); bm.free(); me.update(); nn=[v.normal.copy() for v in me.vertices]
+        for v,n in zip(me.vertices,nn):
+            v.co+=n*offs; d=Vector((v.co.x,v.co.y-CY,0))
+            if v.co.z<WAIST+.075 and abs(v.co.x)<.2:
+                th=math.atan2(d.x,-d.y)%(2*math.pi); t_=max(0,(WAIST-v.co.z)/(WAIST-HEM)); R1=prof[min(NR,int(t_*NR)+1)][int(th/(2*math.pi)*72)%72]+.016+.012*t_/.2; k=ss(WAIST+.075,WAIST+.03,v.co.z) if False else max(0,min(1,(WAIST+.075-v.co.z)/.04)); L=d.length; d=d.normalized()*(L+(max(L,R1)-L)*k); v.co.x=d.x; v.co.y=CY+d.y
+        uv=me.uv_layers.active.data
+        for l in me.loops:
+            c=me.vertices[l.vertex_index].co; dn=10.
+            if c.y<.02: dn=(abs(c.x)-max(0,(c.z-zv))*slope)*.86 if c.z>zv else math.hypot(c.x,c.z-zv)
+            nb=math.hypot(c.x,(c.y-neck.y)*.9)-.079
+            if c.z>neck.z-.03: dn=min(dn,nb)
+            da=10.
+            for sd in('L','R'):
+                A=B(sd+' UpperArm'); ax=B(sd+' Forearm')-A; Ln=ax.length
+                if c.x*A.x>0: t_=(c-A).dot(ax)/Ln**2; da=min(da,max((arm_t-t_)*Ln,((c-A-ax*t_).length-.078)*1.2))
+            uv[l.index].uv=(dn+.5,1-(min(da,c.z-hem)+.5))
+        return o
+    v_=shell('Vest',.0075,BZ-.105,.62,.10,WAIST-.050); mat(v_,'',solid=(.2,.22,.3,1),name='knit'); WR.append(v_)
+    j_=shell('Jacket',.0105,BZ-.135,.55,.24,WAIST-.078); mat(j_,'',solid=(.2,.22,.3,1),name='jacket'); WR.append(j_)
+    reset(); M=26                                                                 # tay áo khoác dài tới cổ tay
+    for sd in('L','R'):
+        A=B(sd+' UpperArm'); E_=B(sd+' Forearm'); H_=B(sd+' Hand'); a1=(E_-A); a2=(H_-E_); l1,l2=a1.length,a2.length; rows=[]
+        for n_ in np.r_[np.linspace(.04,.72,9),np.linspace(.80,1.20,9),np.linspace(1.3,1.97,8)]:
+            c=A+a1*n_ if n_<=1 else E_+a2*(n_-1); ax=(a1.normalized().lerp(a2.normalized(),max(0,min(1,(n_-.85)/.3)))).normalized(); rows.append((n_,c,ax))
+        b=len(V)
+        for n_,c,ax in rows+[(1.965,rows[-1][1],rows[-1][2])]:
+            e1=ax.cross(Vector((0,1,0))).normalized(); e2=ax.cross(e1); r=np.interp(n_,[.04,.14,.3,.7,1,1.4,1.97],[.050,.060,.066,.066,.057,.050,.044]); r*=.86 if len(V)-b>=len(rows)*M else 1
+            fw=max(0,min(1,(n_-.82)/.36)); fw=fw*fw*(3-2*fw); hw=max(0,min(.35,(n_-1.85)*2))
+            for i in range(M):
+                a=2*math.pi*i/M; p=c+(e1*math.cos(a)+e2*math.sin(a))*r*(1+.018*math.sin(3*a+n_*9)); V.append(p); UV.append((9.,1-(min(.4,(1.97-n_)*l2)+.5))); w={f'Bip01 {sd} UpperArm':1-fw,f'Bip01 {sd} Forearm':fw*(1-hw),f'Bip01 {sd} Hand':fw*hw}
+                if n_<.32: k=(.32-n_)/.22*.45; w={x:y*(1-k) for x,y in w.items()}; w[f'Bip01 {sd} Clavicle']=k
+                W.append(w)
+        for r in range(len(rows)):
+            for i in range(M): F.append((b+r*M+i,b+r*M+(i+1)%M,b+(r+1)*M+(i+1)%M,b+(r+1)*M+i))
+    o=mkmesh('JacketSleeve',V,F,UV,W); mat(o,'',solid=(.2,.22,.3,1),name='jacket'); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); WR.append(o)
+    reset()                                                                        # cúc áo khoác
+    jt=soup([j_])
+    for z in(BZ-.165,BZ-.215,BZ-.265):
+        h=jt.ray_cast(Vector((.010,-.6,z)),Vector((0,1,0)),.9)
+        if h[0]: b=len(V); c=h[0]+Vector((0,-.0015,0)); wb=shW.w(c,5,True); V+=[c+Vector((math.cos(2*math.pi*k/14)*.0065,0,math.sin(2*math.pi*k/14)*.0065)) for k in range(14)]+[c+Vector((0,-.002,0))]; UV+=[(0,0)]*15; W+=[wb]*15; F+=[(b+k,b+(k+1)%14,b+14) for k in range(14)]
+    if V: o=mkmesh('JacketButton',V,F,UV,W); mat(o,'',solid=(.6,.5,.3,1),name='metalB'); WR.append(o)
+    # --- quần dài: lưới quần gốc
+    ZC=min(HP-.03,WAIST-.150); print('quần: nối ở',ZC,'hông',HP,'eo',WAIST)
+    cutf(pants,lambda c,u: c.z>ZC or c.z<AN-.03 or abs(c.x)>.24); bm=bmesh.new(); bm.from_mesh(pants.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0025); bmesh.ops.subdivide_edges(bm,edges=bm.edges,cuts=1,use_grid_fill=True)
+    for _ in range(3): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+    bm.normal_update(); bm.to_mesh(pants.data); bm.free(); nn=[v.normal.copy() for v in pants.data.vertices]
+    for v,n in zip(pants.data.vertices,nn): k=max(0,min(1,(KN-v.co.z)/(KN-AN))); v.co+=n*(.007+.013*k)
+    for l in pants.data.loops: c=pants.data.vertices[l.vertex_index].co; pants.data.uv_layers.active.data[l.index].uv=(9.,1-(min(.4,c.z-(AN+.004))+.5))
+    reset(); pS=soup([pants]); hp_=[]                                              # phần hông và cạp: loft từ eo xuống nối vào ống quần
+    for i_ in range(72):
+        th=2*math.pi*i_/72; d=Vector((math.sin(th),-math.cos(th),0)); h=pS.ray_cast(Vector((0,CY,ZC-.012))+d*.3,-d,.3); hp_.append(Vector((h[0].x,h[0].y-CY,0)).length if h[0] else .13)
+    for _ in range(4): hp_=[(hp_[k-1]+hp_[k]*2+hp_[(k+1)%72])/4 for k in range(72)]
+    RW=[WAIST+.041,WAIST+.040,WAIST+.004,WAIST+.001]+list(np.linspace(WAIST-.004,ZC-.014,12))
+    for r_,z in enumerate(RW):
+        t=max(0,(WAIST-z)/(WAIST-ZC+.014)); e=t*t*(3-2*t)*.35+min(1,t*1.55)**.8*.65
+        for i_ in range(73):
+            th=2*math.pi*i_/72; R1=(prof[0][i_%72]+.0010)*(1-e)+(hp_[i_%72]+.0022)*e+(.0022 if r_ in(1,2) else 0); V.append(Vector((math.sin(th)*R1,CY-math.cos(th)*R1,z))); UV.append((9.,.1)); s_=max(0,min(1,.5+math.sin(th)*R1/.17)); s_=s_*s_*(3-2*s_); k=.62*max(0,min(1,(t-.25)/.75)); W.append({'Bip01 Pelvis':(1-k)*(1-.5*max(0,1-t*5)),'Bip01 Spine':(1-k)*.5*max(0,1-t*5),'Bip01 L Thigh':k*s_,'Bip01 R Thigh':k*(1-s_)})
+    for r_ in range(len(RW)-1):
+        for i_ in range(72): a=r_*73+i_; F.append((a,a+73,a+74,a+1))
+    o=mkmesh('PantsTop',V,F,UV,W); mat(o,'',solid=(.2,.2,.3,1),name='pants'); WR.append(o)
+    pants.name='Pants'; print('quần',len(pants.data.polygons),min(v.co.z for v in pants.data.vertices)); mat(pants,'',solid=(.2,.2,.3,1),name='pants'); WR.append(pants)
+    # --- váy dài: kéo dài từ váy hiện có
+    ls=skirt.copy(); ls.data=skirt.data.copy(); ls.name='SkirtLong'; bpy.context.collection.objects.link(ls); H2=AN+.13; fz=(WAIST-H2)/(WAIST-HEM)
+    for v in ls.data.vertices:
+        if v.co.z<WAIST-.004:
+            t=(WAIST-v.co.z)/(WAIST-HEM); v.co.z=WAIST-(WAIST-v.co.z)*fz; d=Vector((v.co.x,v.co.y-CY,0)); d*=1+.10*t; v.co.x=d.x; v.co.y=CY+d.y; kc=max(0,min(1,(KN+.05-v.co.z)/.16))
+            if kc>0:
+                for sd in('L','R'):
+                    g=ls.vertex_groups[f'Bip01 {sd} Thigh']; w=next((x.weight for x in v.groups if x.group==g.index),0)
+                    if w>0: g.add([v.index],w*(1-kc*.92),'REPLACE'); (ls.vertex_groups.get(f'Bip01 {sd} Calf') or ls.vertex_groups.new(name=f'Bip01 {sd} Calf')).add([v.index],w*kc*.92,'REPLACE')
+    for l in ls.data.loops:
+        c=ls.data.uv_layers.active.data[l.index].uv
+        if c.y<8: c.y*=fz
+    mat(ls,'',solid=(.2,.2,.3,1),name='plaid'); WR.append(ls)
+    # --- kính
+    def specs(name,shape,thick):
+        reset(); ht=soup([head]); hd=lambda p:{'Bip01 Head':1}; ez=(LE.z+RE.z)/2-.003; fy=min((ht.ray_cast(Vector((s_*x_,-.6,ez-.006)),Vector((0,1,0)),.8)[0] or Vector((0,-.05,0))).y for s_ in(-1,1) for x_ in(.018,.028,.036))-.009; cxs=[]
+        LV=[];LF=[]
+        for e in(LE,RE):
+            s_=1 if e.x>0 else -1; cx=e.x*1.02; cxs.append(cx); P_=[]
+            for k in range(36):
+                a=2*math.pi*k/36; n_=2 if shape=='round' else 4.2; ca,sa=math.cos(a),math.sin(a); rr=(abs(ca)**n_+abs(sa)**n_)**(-1/n_); x=rr*ca*(.0255 if shape=='round' else .0275); z=rr*sa*(.0240 if shape=='round' else .0195); P_.append(Vector((cx+x,fy+abs(cx+x)**2*1.9,ez+z)))
+            tube(P_,thick,hd,6,True,up=Vector((0,1,0))); b=len(LV); LV+=P_+[sum(P_,Vector())/36]; LF+=[(b+k,b+(k+1)%36,b+36) for k in range(36)]
+            ox=cx+s_*(.0255 if shape=='round' else .0275); st=Vector((ox,fy+ox**2*1.9,ez+.006)); hx=[ht.ray_cast(Vector((s_*.2,y_,ez+.006)),Vector((-s_,0,0)),.2) for y_ in(.0,.03,.055)]; xs=[abs(h[0].x)+.003 if h[0] else .078 for h in hx]
+            tube([st,Vector((s_*max(abs(ox)+.006,xs[0]*.99),fy+.022,ez+.007)),Vector((s_*xs[0],.0,ez+.007)),Vector((s_*xs[1],.03,ez+.005)),Vector((s_*xs[2],.055,ez-.001)),Vector((s_*xs[2],.072,ez-.018))],thick*.8,hd,6)
+        i0,i1=sorted(abs(c) for c in cxs); w_=.0255 if shape=='round' else .0275; g=i0-w_; tube([Vector((x,fy+x*x*1.9-.0015,ez+.007+.003*(1-(x/g)**2))) for x in np.linspace(-g,g,7)],thick,hd,6)
+        o=mkmesh(name,V,F,UV,W); mat(o,'',solid=(.05,.05,.06,1),name='frame'); WR.append(o)
+        o=mkmesh(name+'Lens',LV,LF,[(0,0)]*len(LV),[{'Bip01 Head':1}]*len(LV)); mat(o,'',solid=(1,1,1,1),name='lens'); WR.append(o)
+    specs('GlassRound','round',.0011); specs('GlassSquare','square',.0017)
+    for o in bpy.data.objects: o.select_set(o in WR or o is arm)
+    for o in WR:
+        if o.parent is not arm: o.parent=arm
+        for p in o.data.polygons: p.use_smooth=True
+    bpy.ops.export_scene.gltf(filepath=CSW+'raw_w.glb',export_format='GLB',use_selection=True,export_animations=False,export_skins=True,export_yup=True,export_rest_position_armature=True,export_influence_nb=4)
+    print('tủ đồ',[(o.name,sum(len(p.vertices)-2 for p in o.data.polygons)) for o in WR])
+
+    raise SystemExit
+bpy.data.objects.remove(pants,do_unlink=True)
 # --- hoạt ảnh gốc (cùng khung xương Biped): chép hướng xương thế giới
 CL=[('Idle','f_idle_breathe_01',0),('IdleLong','f_idle_neutral_01',0),('Walk','f_walk_neutral_01',1),('Run','f_run_slow_01',1),('SitDown','f_sit_down_chair_01',0),('Sit','f_sit_chair_breathe_01',0),
 ('SitDesk','f_sit_table_idle_neutral_01',0),('Chin','f_sit_table_idle_neutral_01',0),('StandUp','f_sit_stand_up_chair_01',0),('Wave','f_wave_01',0),('Look','f_idle_look_around_01',0),('Talk','f_gestic_talk_neutral_01',0),
@@ -556,7 +714,7 @@ def feet(frames,hip,half=.058):                                               # 
                 if k in fr: fr[k]=q3@fr[k]
 for name,clip,loco in CL:
     before=set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=CSD+f'anims/{clip}.fbx',automatic_bone_orientation=False)
+    bpy.ops.import_scene.fbx(filepath=fCSD+'anims/{clip}.fbx',automatic_bone_orientation=False)
     new=[o for o in bpy.data.objects if o not in before]; src=next(o for o in new if o.type=='ARMATURE')
     s,e=map(int,src.animation_data.action.frame_range); n=e-s+1
     frames=[]; hip=[]
@@ -617,3 +775,4 @@ for name,clip,loco in CL:
 json.dump(info,open(CSW+'loco.json','w')); print(info)
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='AUTO',export_animation_mode='NLA_TRACKS',export_morph=True,export_morph_normal=True,export_skins=True,export_yup=True,export_force_sampling=False,export_optimize_animation_size=True,export_influence_nb=4)
 print('tris',sum(len(p.vertices)-2 for o in ALL for p in o.data.polygons))
+

@@ -68,7 +68,7 @@ export class CharacterController {
   }
   async goto(place, signal, run, camera) {
     if (place === 'seat' && this.seated) return; if (place === 'camera') { const c = camera.position, d = Math.hypot(c.x - this.pos.x, c.z - this.pos.z), a = Math.atan2(c.x - this.pos.x, c.z - this.pos.z), r = Math.max(0, d - 1.5); if (r > 0.2) await this.walkTo(this.pos.x + Math.sin(a) * r, this.pos.z + Math.cos(a) * r, signal, { run }); return; }
-    const p = PLACES[place]; await this.walkTo(p.x, p.z, signal, { run, final: p.h });
+    const p = PLACES[place]; if (p.gone) throw new Error(`Trong phòng không còn ${p.name}`); await this.walkTo(p.x, p.z, signal, { run, final: p.h });
   }
   async sit(signal, chin = false) {
     if (this.state === 'seated') { if (chin) this.anim.play('Chin', { fade: 0.8 }); else this.anim.play('SitDesk', { fade: 0.8 }); return; }

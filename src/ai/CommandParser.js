@@ -14,12 +14,23 @@ const amount = (t, unit) => {
 };
 const dist = t => { const m = amount(t, 'met|m\\b'); if (m != null) return Math.min(m, 8); const b = amount(t, 'buoc'); return b != null ? Math.min(b * 0.72, 8) : null; };
 
+/** Câu bảo thay đồ: "đeo kính vuông", "mặc áo len", "buộc tóc đuôi ngựa", "cởi áo khoác". */
+export function parseWear(raw) {
+  const t = strip(raw), h = r => r.test(t), w = {}; if (/\?/.test(raw) || h(/\b(khong|chua|co nen|tai sao|vi sao|the nao|thich)\b/)) return null; const on = h(/\b(deo|mang|mac|di|xo|thay|doi|chuyen|de|buoc|cot|xoa|cat|dung)\b/), off = h(/\b(bo|thao|coi|cat)\b/); if (!on && !off) return null;
+  if (h(/\bkinh\b/) && !h(/\bcua kinh\b/)) w.glasses = off ? 'none' : h(/\bvuong\b/) ? 'square' : 'round';
+  if (h(/\btoc\b|\bduoi ngua\b/)) { const v = h(/\b(duoi ngua|buoc|cot)\b/) ? 'pony' : h(/\bngan\b/) ? 'bob' : h(/\b(dai|xoa)\b/) ? 'long' : null; if (v) w.hair = v; }
+  if (h(/\bao (len|gi le)\b/)) w.top = off ? 'shirt' : 'vest'; else if (h(/\bao khoac\b/)) w.top = off ? 'shirt' : 'jacket'; else if (on && h(/\bso mi\b/)) w.top = 'shirt';
+  if (on && /quần/i.test(raw.normalize('NFC')) || on && h(/\bquan (dai|tay)\b/)) w.bottom = 'pants'; else if (on && h(/\bvay\b/) && !h(/\bvay tay\b/)) w.bottom = h(/\bvay dai\b/) ? 'longskirt' : 'skirt';
+  if (on && h(/\bgiay\b/)) { if (h(/\bgiay (luoi|da|tay)\b/)) w.shoes = 'loafer'; else if (h(/\bgiay (the thao|trang)\b/)) w.shoes = 'sneaker'; } if (/(^|\s)nơ(\s|$)/i.test(raw.normalize('NFC'))) w.bow = off ? 'off' : 'on';
+  return Object.keys(w).length ? w : null;
+}
 export function parseOne(raw) {
   const t = strip(raw); if (!t) return null;
   const has = r => r.test(t), I = (type, p = {}) => ({ type, ...p, text: raw.trim() });
   if (has(/\b(dung lai|dung ngay|dung di|dung yen|ngung|stop|khoan|thoi)\b/) || t === 'dung' && /ừ/i.test(raw.normalize('NFC'))) return I('stop');
   if (has(/\b(tiep tuc|lam tiep)\b/)) return I('resume');
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
+  const wear = parseWear(raw); if (wear) return I('wear', { wear });
   if (has(/\b(chong cam|chong tay|tua cam)\b/)) return I('chin');
   if (has(/\b(dung len|dung day|dung thang)\b/) || t === 'dung') return I('stand');
   if (has(/\b(cui chao|cui dau|cui nguoi)\b/)) return I('bow');

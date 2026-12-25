@@ -30,9 +30,9 @@ export class Wardrobe {
       const g = await new GLTFLoader().loadAsync(this.url), hair = this.parts.long[0], soft = this.parts['long-soft'][0], host = hair.parent, plaid = this.parts.plaid[0].material, B = {}; hair.skeleton.bones.forEach(b => { B[b.name] = b; });
       const list = []; g.scene.traverse(o => { if (o.isSkinnedMesh) list.push(o); });
       for (const o of list) {
-        const n = o.material.name, bones = o.skeleton.bones.map(b => B[b.name]); if (bones.some(b => !b)) throw new Error('Tủ đồ không khớp khung xương');
+        const n = o.material.name.replace(/[._]\d+$/, ''), bones = o.skeleton.bones.map(b => B[b.name]); if (bones.some(b => !b)) throw new Error('Tủ đồ không khớp khung xương');
         const sk = new THREE.Skeleton(bones, o.skeleton.boneInverses), mats = n === 'hairX' ? [hair.material, soft.material] : [n === 'plaid' ? plaid : this._mat(n)];
-        for (const m of mats) { const c = new THREE.SkinnedMesh(o.geometry, m); c.bind(sk, o.bindMatrix); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.frustumCulled = false; c.castShadow = !/soft|lens/.test(m.name); c.receiveShadow = !/long|lens|frame/.test(m.name); if (m === soft.material) c.renderOrder = 5; c.visible = false; host.add(c); (this.extra[o.name.replace(/[._]\d+$/, '')] ??= []).push(c); }
+        for (const m of mats) { const c = new THREE.SkinnedMesh(o.geometry, m); c.bind(sk, o.bindMatrix); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.frustumCulled = false; c.castShadow = !/soft|lens/.test(m.name); c.receiveShadow = !/long|lens|frame/.test(m.name); if (m === soft.material) c.renderOrder = 5; c.visible = false; host.add(c); (this.extra[o.name.replace(/[._]?\d+$/, '')] ??= []).push(c); }
       }
     })().catch(e => { this.loading = null; throw e; });
   }
@@ -43,7 +43,7 @@ export class Wardrobe {
     if (n === 'metalB') return P({ color: '#c9a765', roughness: 0.3, metalness: 0.9 });
     if (n === 'tie') { const m = P({ roughness: 0.8 }); m.color = this.a.outfit.cSkirt.value; return m; }
     // vải may: UV = khoảng cách (m) tới mép cổ và mép tay/gấu, cắt mép mượt trong shader, viền bo gân
-    const knit = n === 'knit', m = P({ roughness: 0.92, side: THREE.DoubleSide, sheen: 0.35, sheenRoughness: 0.7, specularIntensity: 0.25 }); m.color = n === 'pants' ? this.a.outfit.cSkirt.value : u.top.value; m.sheenColor.set('#8f8f99'); m.defines = { USE_UV: '' };
+    const knit = n === 'knit', m = P({ roughness: 0.92, side: THREE.DoubleSide, sheen: 0.35, sheenRoughness: 0.7, specularIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }); m.color = n === 'pants' ? this.a.outfit.cSkirt.value : u.top.value; m.sheenColor.set('#8f8f99'); m.defines = { USE_UV: '' };
     m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP = position;'); s.fragmentShader = 'varying vec3 vP;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float dN = vUv.x - .5, dE = vUv.y - .5, dM = min(dN, dE); if (dM < 0.) discard; float edge = 1. - smoothstep(.0, .0015, abs(dM - ${knit ? '.022' : '.014'})), rib = ${knit ? '(dM < .022 ? .86 + .14 * step(.5, fract((abs(dN - dM) < 1e-5 ? vP.y : vP.x + vP.z) * 260.)) : .93 + .07 * sin(vP.x * 1500. + vP.z * 1500.) * sin(vP.y * 1300.))' : '.96 + .04 * sin((vP.x + vP.y + vP.z) * 2600.)'};
       diffuseColor.rgb *= rib * (1. - .28 * edge); ${knit ? 'if (dM > .007 && dM < .012) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .78), .85);' : ''} if (!gl_FrontFacing) diffuseColor.rgb *= .45;`); }; m.customProgramCacheKey = () => 'cloth-' + n; return m;
@@ -55,7 +55,8 @@ export class Wardrobe {
     const { tint: t } = this.a; t.hair.value.set(w.hairC); t.hairK.value = w.hairC === DEFAULT.hairC ? 0 : 1; t.top.value.set(w.topC); t.frame.value.set(w.frameC); const lo = w.shoes === 'loafer'; t.shoe.value.set(lo && w.shoeC === '#ffffff' ? '#3a2a24' : w.shoeC); t.sole.value.set(lo ? '#2a2322' : '#eceae8'); t.shoeR.value = lo ? 0.42 : 1;
     this._vis(['long', 'long-soft'], w.hair === 'long'); this._vis(['HairBob'], w.hair === 'bob', this.extra); this._vis(['HairPony', 'HairTie'], w.hair === 'pony', this.extra);
     this._vis(['Vest'], w.top === 'vest', this.extra); this._vis(['Jacket', 'JacketSleeve', 'JacketButton'], w.top === 'jacket', this.extra); this._vis(['cuff'], w.top !== 'jacket');
-    this._vis(['plaid'], w.bottom === 'skirt'); this._vis(['SkirtLong'], w.bottom === 'longskirt', this.extra); this._vis(['Pants'], w.bottom === 'pants', this.extra); this._vis(['legs'], w.bottom !== 'pants');
+    const over = w.top !== 'shirt'; t.over.value = over ? (w.top === 'vest' ? 1 : 2) : 0; for (const [n, u] of [['shirt', 1800], ['plaid', 4500]]) for (const o of [...(this.parts[n] ?? []), ...(n === 'plaid' ? this.extra.SkirtLong ?? [] : [])]) { const m = o.material; m.polygonOffset = over; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = over ? u : 0; } // lớp trong lùi nhẹ về sau để không lộ qua áo ngoài
+    this._vis(['plaid'], w.bottom === 'skirt'); this._vis(['SkirtLong'], w.bottom === 'longskirt', this.extra); this._vis(['Pants', 'PantsTop'], w.bottom === 'pants', this.extra); this._vis(['legs'], w.bottom !== 'pants');
     this._vis(['GlassRound', 'GlassRoundLens'], w.glasses === 'round', this.extra); this._vis(['GlassSquare', 'GlassSquareLens'], w.glasses === 'square', this.extra); this._vis(['lace'], !lo); this._vis(['bow'], w.bow === 'on'); this.now = w; return ok;
   }
 }

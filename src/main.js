@@ -1,7 +1,7 @@
 import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/be-vietnam-pro/700.css'; import '@fontsource/patrick-hand';
 import * as THREE from 'three';
 import { RendererManager } from './core/Renderer.js'; import { CameraRig } from './core/CameraRig.js'; import { LightingManager } from './core/Lighting.js';
-import { Classroom, ROOM, PLACES } from './environment/Classroom.js'; import { loadCharacter } from './character/CharacterLoader.js'; import { Wardrobe, WEAR, COLORS, DEFAULT, validWear } from './character/Wardrobe.js'; import { CharacterController } from './character/CharacterController.js';
+import { Classroom, ROOM, PLACES } from './environment/Classroom.js'; import { RoomEditor } from './environment/RoomEditor.js'; import { loadCharacter } from './character/CharacterLoader.js'; import { Wardrobe, WEAR, COLORS, DEFAULT, validWear } from './character/Wardrobe.js'; import { CharacterController } from './character/CharacterController.js';
 import { parseCommand } from './ai/CommandParser.js'; import { Brain, SCENES } from './ai/Brain.js'; import { Memory } from './ai/Memory.js'; import { Gemini, VOICES } from './ai/Gemini.js'; import { MiniMap, whereAmI } from './ui/MiniMap.js'; import { Voice } from './ai/Voice.js'; import { ActionQueue } from './ai/ActionQueue.js'; import { ControlOwnership } from './hybrid/ControlOwnership.js'; import { ManualInput } from './controls/ManualInput.js'; import { UI, SHIRTS, SKIRTS, THUMBS } from './ui/UI.js';
 
 const canvas = document.getElementById('view'); let act = {}; const ui = new UI(new Proxy({}, { get: (_, k) => (...a) => act[k]?.(...a) }));
@@ -20,13 +20,17 @@ async function start() {
   const ch = new CharacterController(asset, room), cam = new CameraRig(canvas, ROOM), light = new LightingManager(scene, room); R.attach(scene, cam.camera);
 
   const save = (k, v) => { try { localStorage.setItem('a3cs-' + k, v); } catch { /* bỏ qua */ } }, read = k => { try { return localStorage.getItem('a3cs-' + k); } catch { return null; } };
-  const ward = new Wardrobe(asset, url('models/tu-do.glb')); let wear = { ...DEFAULT };
+  const ward = new Wardrobe(asset, url('models/tu-do.glb')); const J = k => { try { return JSON.parse(read(k)) ?? {}; } catch { return {}; } }; let wear = validWear(J('wear'));
+  // ---- thay đồ: đổi ngay, tự lưu; món ngoài bộ mặc định tải thêm khoảng 1,3 MB ở lần đầu
+  const showWear = () => { for (const k in WEAR) ui.press(k, wear[k]); for (const k in COLORS) ui.press(k, wear[k]); };
+  const setWear = async (p, keep = true) => { wear = validWear({ ...wear, ...p }); showWear(); const slow = setTimeout(() => ui.wearHint('Đang lấy đồ từ tủ…'), 250), ok = await ward.apply(wear); clearTimeout(slow); if (!ok) { wear = { ...ward.now }; showWear(); } ui.wearHint(ok ? '' : 'Chưa tải được tủ đồ. Bạn kiểm tra mạng rồi chọn lại nhé.'); if (keep && ok) saveWear(); return ok; }, saveWear = () => save('wear', JSON.stringify({ ...wear, shirt: outfit[0], skirt: outfit[1] }));
   // ---- hàng đợi AI và quyền điều khiển
   const GEST = { nod: ['Nod', 'gật đầu'], shake: ['Shake', 'lắc đầu'], bow: ['Bow', 'cúi chào'], clap: ['Clap', 'vỗ tay'], laugh: ['Laugh', 'cười'], think: ['Think', 'suy nghĩ'], shrug: ['Shrug', 'nhún vai'], present: ['Present', 'trình bày'], stretch: ['Stretch', 'vươn vai'], cheer: ['Cheer', 'reo mừng'], listen: ['Listen', 'lắng nghe'], talk2: ['Talk2', 'trò chuyện'], talk3: ['Talk3', 'trò chuyện'] };
-  const LABEL = i => GEST[i.type]?.[1] ?? ({ goto: `đi đến ${PLACES[i.place]?.name ?? 'chỗ bạn'}`, sit: 'ngồi vào bàn', chin: 'chống cằm', stand: 'đứng lên', wave: 'vẫy tay', talk: 'trò chuyện', lookAround: 'nhìn quanh', move: 'di chuyển', turn: 'xoay người', look: 'quay đầu', face: 'đổi biểu cảm', point: 'đi tới điểm đã chọn', say: 'nói', faceCam: 'quay về phía bạn', faceRoom: 'quay xuống lớp', sitThink: 'suy nghĩ' }[i.type]);
+  const LABEL = i => i.type === 'wear' ? 'thay đồ' : GEST[i.type]?.[1] ?? ({ goto: `đi đến ${PLACES[i.place]?.name ?? 'chỗ bạn'}`, sit: 'ngồi vào bàn', chin: 'chống cằm', stand: 'đứng lên', wave: 'vẫy tay', talk: 'trò chuyện', lookAround: 'nhìn quanh', move: 'di chuyển', turn: 'xoay người', look: 'quay đầu', face: 'đổi biểu cảm', point: 'đi tới điểm đã chọn', say: 'nói', faceCam: 'quay về phía bạn', faceRoom: 'quay xuống lớp', sitThink: 'suy nghĩ' }[i.type]);
   const run = async (i, s) => {
     if (GEST[i.type]) { if (ch.state === 'seated') { if (i.type === 'think') return ch.deskGesture('SitThink', s); if (i.type === 'shrug') return ch.deskGesture('SitShrug', s); if (i.soft) { if (i.type === 'nod' || i.type === 'shake') return ch.face.gesture(i.type, d => ch.wait(d, s)); return; } } return ch.gesture(GEST[i.type][0], s); }
     switch (i.type) {
+      case 'wear': if (!await setWear(i.wear)) throw new Error('Chưa tải được tủ đồ'); return ch.wait(0.5, s);
       case 'say': return new Promise(r => { speech(i.text); const t = setInterval(() => { if (s.aborted) voice.hush(); if (s.aborted || !voice.speaking) { clearInterval(t); r(); } }, 60); });
       case 'faceCam': return ch.turnTo(Math.atan2(cam.camera.position.x - ch.pos.x, cam.camera.position.z - ch.pos.z), s); case 'faceRoom': await ch.turnTo(0, s); if (!s.aborted) cam.setView(cam.view, ch); return; case 'sitThink': if (ch.state !== 'seated') await ch.sit(s); return s.aborted ? undefined : ch.deskGesture('SitThink', s);
       case 'goto': return ch.goto(i.place, s, i.run, cam.camera); case 'point': return ch.walkTo(i.x, i.z, s); case 'sit': return ch.sit(s); case 'chin': return ch.sit(s, true); case 'stand': return ch.stand(s);
@@ -40,7 +44,7 @@ async function start() {
     else if (q.state === 'paused') { ui.status(`Tạm dừng: ${LABEL(q.items[0])}`, 'pause'); ui.task([['Tiếp tục', () => act.cmd('tiếp tục')], ['Hủy', () => act.cmd('hủy')]]); } else { ui.status('Sẵn sàng'); ui.task([]); }
   });
   const own = new ControlOwnership(q, o => { ui.mode(o.mode); if (o.owner === 'human') ui.status('Bạn đang điều khiển', 'run'); else if (q.state === 'idle') ui.status('Sẵn sàng'); else if (q.state === 'paused') q.onChange(q); });
-  const setFace = m => { ch.face.mood = m; ui.press('face', m); }; let outfit = [SHIRTS[0][0], SKIRTS[0][0]]; const dress = () => { ch.setOutfit(...outfit); ui.press('shirt', outfit[0]); ui.press('skirt', outfit[1]); };
+  const setFace = m => { ch.face.mood = m; ui.press('face', m); }; const w0 = J('wear'), pick = (l, v) => (l.some(x => x[0] === v) ? v : l[0][0]); let outfit = [pick(SHIRTS, w0.shirt), pick(SKIRTS, w0.skirt)]; const dress = () => { ch.setOutfit(...outfit); ui.press('shirt', outfit[0]); ui.press('skirt', outfit[1]); };
   const submit = list => { if (q.state === 'paused') q.cancel(true); if (q.state === 'running') q.replace(list); else q.push(list); }; // lệnh mới thay lệnh cũ, không chạy hai lệnh xung đột
   const direct = i => { if (own.mode === 'human') { q.cancel(true); q.push([i]); } else submit([i]); };
   // ---- giọng nói và bộ não: nghe → hiểu → nói + hành động, tất cả trong trình duyệt
@@ -73,7 +77,7 @@ async function start() {
   };
   // khi rảnh, nhân vật tự có cử chỉ nhỏ; dừng ngay khi người dùng tương tác
   const idleLife = dt => {
-    if (!auto || own.mode === 'human' || own.owner === 'human' || q.state !== 'idle' || voice.speaking || voice.listening) { calm = 0; return; } calm += dt; if (calm < idleLife.next) return; calm = 0; idleLife.next = 14 + Math.random() * 14;
+    if (edit.active || !auto || own.mode === 'human' || own.owner === 'human' || q.state !== 'idle' || voice.speaking || voice.listening) { calm = 0; return; } calm += dt; if (calm < idleLife.next) return; calm = 0; idleLife.next = 14 + Math.random() * 14;
     const a = ch.state === 'seated' ? ['chin', 'sit', 'sitThink', 'lookAround'] : ch.state === 'stand' ? ['lookAround', 'stretch', 'think', 'listen'] : []; const list = a.filter(x => x !== idleLife.last); if (list.length) q.push([{ type: idleLife.last = list[Math.floor(Math.random() * list.length)] }]);
   }; idleLife.next = 16;
   act = {
@@ -90,16 +94,22 @@ async function start() {
       if (ctl === 'stop') return act.stop(); if (ctl === 'resume') { if (!q.resume()) ui.status('Không có việc nào đang tạm dừng'); return; } if (ctl === 'cancel') { voice.hush(); q.cancel(); return; } converse(text); },
     stop: () => { turn++; voice.hush(); if (q.current?.auto) q.cancel(true); q.pause() || q.cancel(true); ch.face.talk = 0; if (q.state !== 'paused') ui.status('Đã dừng'); },
     anim: a => direct({ idle: { type: 'stand' }, stand: { type: 'stand' }, walk: { type: 'move', dir: 'forward', d: 2.4 }, run: { type: 'move', dir: 'forward', d: 3.5, run: true }, sit: { type: 'sit' }, wave: { type: 'wave' }, look: { type: 'lookAround' }, talk: { type: 'talk' } }[a]),
-    view: v => { cam.setView(v, ch); ui.press('view', v); }, face: setFace, shirt: c => { outfit[0] = c; dress(); }, skirt: c => { outfit[1] = c; dress(); },
+    view: v => { cam.setView(v, ch); ui.press('view', v); }, face: setFace, shirt: c => { outfit[0] = c; dress(); saveWear(); }, skirt: c => { outfit[1] = c; dress(); saveWear(); },
+    ...Object.fromEntries([...Object.keys(WEAR), ...Object.keys(COLORS)].map(k => [k, v => setWear({ [k]: v })])), wearreset: () => { outfit = [SHIRTS[0][0], SKIRTS[0][0]]; dress(); setWear(DEFAULT); },
+    arrange: v => { const on = v === '1'; if (on === edit.active) return; if (on) { voice.hush(); voice.setHands(false); q.cancel(true); ch.driveStop(); } ui.arrange(on); R.renderer.clippingPlanes = on ? [[0, -1, 0, 1.95], [1, 0, 0, 4.85], [0, 0, 1, 4.85]].map(p => new THREE.Plane(new THREE.Vector3(p[0], p[1], p[2]), p[3])) : []; R.plan(on); if (on) { edit.start(canvas, cam); cam.plan(true, ch); } else { edit.stop(); cam.plan(false, ch); layout(true); } },
+    edit: k => { if (k === 'left' || k === 'right') { if (!edit.rotate(k === 'left' ? 45 : -45)) ui.note('Chỗ này chật, chưa xoay được. Dời món đồ ra xa hơn nhé.'); } else if (k === 'remove') edit.remove(); else if (k === 'undo') edit.back(); else edit.reset(); },
+    additem: k => { const r = edit.add(k); if (r === 'full') ui.note('Đã thêm đủ 24 món. Cất bớt rồi thêm tiếp nhé.'); else if (r === 'space') ui.note('Phòng hết chỗ trống cho món này. Cất bớt đồ rồi thử lại nhé.'); },
     mood: m => { light.setMood(m, R.renderer); ui.press('mood', m); save('mood', m); }, quality: l => { R.setQuality(l, light.shadowLights); ui.press('quality', l); save('q', l); }, layout: () => layout(true),
   };
-  const input = new ManualInput(canvas, document.getElementById('stick'), cam.camera, room.floorHit, p => { if (own.mode !== 'human' && own.mode !== 'hybrid') return; q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); });
-  const layout = refit => { R.resize(innerWidth, innerHeight); cam.resize(innerWidth, innerHeight, ui.padding()); if (refit) cam.setView(cam.view, ch); }; addEventListener('resize', () => layout(true));
+  const edit = new RoomEditor(room, ch, { select: n => ui.selected(n, edit?.undo.length), change: o => save('room', JSON.stringify(o)) }); edit.load(J('room'));
+  const input = new ManualInput(canvas, document.getElementById('stick'), cam.camera, room.floorHit, p => { if (edit.active) return; if (own.mode !== 'human' && own.mode !== 'hybrid') return; q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); });
+  const layout = refit => { R.resize(innerWidth, innerHeight); cam.resize(innerWidth, innerHeight, ui.padding()); if (cam.editing) cam.plan(true, ch); else if (refit) cam.setView(cam.view, ch); }; addEventListener('resize', () => layout(true));
   const map = new MiniMap(document.getElementById('map'), room, p => { q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); }), showMap = v => { map.on = v; document.body.classList.toggle('nomap', !v); ui.toggle('map', v); }; showMap(read('map') !== '0');
   ui.gemini(gem.on ? 'Đang dùng Gemini để trò chuyện tự do.' : 'Chưa có khóa: đang dùng bộ não có sẵn.', gem.on, gem.kept);
   showVoice(); const hint = () => ui.voiceHint(gem.on && gv.on && voice.sound && voice.canListen ? 'Đang dùng giọng Gemini. Hết lượt miễn phí thì tự chuyển về giọng của máy.' : !voice.canListen ? 'Trình duyệt này không nghe được giọng nói. Bạn vẫn gõ câu được. Nên dùng Chrome, Edge hoặc Safari.' : voice.sound && !voice.voice ? 'Máy này chưa có giọng đọc tiếng Việt nên chỉ hiện phụ đề. Có thể cài thêm trong phần Chuyển văn bản thành giọng nói của máy.' : 'Bấm micro rồi nói. Trình duyệt có thể gửi tiếng nói tới dịch vụ nhận dạng của hãng.');
   voice.sound = read('sound') !== '0'; auto = read('auto') !== '0'; ui.toggle('sound', voice.sound); ui.toggle('auto', auto); ui.toggle('hands', false); hint(); setTimeout(() => { voice.find(); hint(); }, 1500); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!voice.ac || voice.ac.state !== 'running' || !voice.primed) voice.unlock(); }, { passive: true, capture: true }); if (read('menu') === '1') ui.menu(true);
   own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(R.weak ? 'low' : ['low', 'medium', 'high'].includes(read('q')) ? read('q') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
+  if (JSON.stringify(wear) !== JSON.stringify(DEFAULT)) await setWear({}, false); else showWear();
   ch.startSeated(); const v0 = 'hero'; ui.press('view', v0); cam.setView(v0, ch, true);
   // ---- ba ảnh xem trước: vẽ thật từ camera phụ, mỗi lần một ảnh để nhẹ máy
   const tcam = new THREE.PerspectiveCamera(34, 0.94, 0.05, 40); let ti = 0, tt = 0;
@@ -109,12 +119,12 @@ async function start() {
   // ---- vòng lặp chính
   let stride = 0, driving = false, last = performance.now(), slow = 0, frames = 0, acc = 0;
   const step = dt => {
-    const d = input.read(); if (d && own.humanInput()) { driving = true; ch.drive(dt, d.x, d.z, d.run); } else if (driving) { driving = false; ch.driveStop(); own.humanRelease(); }
+    const d = edit.active ? null : input.read(); if (d && own.humanInput()) { driving = true; ch.drive(dt, d.x, d.z, d.run); } else if (driving) { driving = false; ch.driveStop(); own.humanRelease(); }
     if (d) touch(); idleLife(dt); if (ch.state === 'loco' && ch.speed > 0.4) { stride += dt * (ch.speed > 1.7 ? 2.9 : 1.72); if (stride > 1) { stride = 0; voice.step(ch.speed > 1.7); } }
-    ch.face.level = voice.level(); ch.update(dt, cam.camera); cam.update(dt, ch); light.update(dt, ch, cam.camera); const t = q.current; map.update(dt, ch, cam.camera, t?.type === 'point' ? t : t?.type === 'goto' ? PLACES[t.place] : null);
+    ch.face.level = voice.level(); ch.update(dt, cam.camera); cam.update(dt, ch); edit.clearView(cam.camera.position, ch.bodyPosition()); light.update(dt, ch, cam.camera); const t = q.current; map.update(dt, ch, cam.camera, t?.type === 'point' ? t : t?.type === 'goto' ? PLACES[t.place] : null);
   };
-  const loop = now => { const raw = (now - last) / 1000; last = now; step(Math.min(raw, 0.05)); if (!ui.mobile && (tt += raw) > (R.level === 'low' ? 1.2 : 0.35)) { tt = 0; thumb(ti = (ti + 1) % 3); } draw();
+  const loop = now => { const raw = (now - last) / 1000; last = now; step(Math.min(raw, 0.05)); if (!edit.active && !ui.mobile && (tt += raw) > (R.level === 'low' ? 1.2 : 0.35)) { tt = 0; thumb(ti = (ti + 1) % 3); } draw();
     acc += raw; if (++frames === 60) { const fps = 60 / acc; frames = acc = 0; slow = fps < 24 ? slow + 1 : 0; if (slow >= 3 && R.level !== 'low' && !document.hidden) { slow = 0; act.quality(R.level === 'high' ? 'medium' : 'low'); ui.status('Đã tự giảm đồ họa để chạy mượt hơn'); } } };
   step(0.016); draw(); if (!ui.mobile) for (const i of [0, 1, 2]) thumb(i); draw(); ui.progress(1); clearTimeout(slowLoad); ui.ready(); const test = new URLSearchParams(location.search).has('test'); if (!test) R.renderer.setAnimationLoop(loop);
-  if (test) { window.app = { ward, gem, map, voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
+  if (test) { window.app = { edit, setWear, ward, gem, map, voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
 }

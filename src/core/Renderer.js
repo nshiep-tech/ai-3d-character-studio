@@ -43,6 +43,8 @@ export class RendererManager {
     if (this.composer) { this.composer.setPixelRatio(d); this.composer.setSize(w, h); }
   }
   /** Lấy nét vào khuôn mặt; nền mờ rõ khi quay gần, gần như tắt khi quay xa. */
-  focus(d) { if (!this.dof) return; const u = this.dof.uniforms; u.focus.value = d; u.aperture.value = 0.0022 * Math.min(1, (1.9 / d) ** 2); u.maxblur.value = 0.009 * Math.min(1, (2.1 / d) ** 2); }
+  /** Khi sắp xếp phòng thì tắt xóa phông. */
+  plan(on) { this.flat = on; if (this.dof) this.dof.enabled = !on; }
+  focus(d) { if (!this.dof) return; this.dof.enabled = !this.flat; const u = this.dof.uniforms; u.focus.value = d; u.aperture.value = 0.0022 * Math.min(1, (1.9 / d) ** 2); u.maxblur.value = 0.009 * Math.min(1, (2.1 / d) ** 2); }
   render() { this.composer ? this.composer.render() : this.renderer.render(this.scene, this.camera); }
 }
