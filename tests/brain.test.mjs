@@ -1,0 +1,18 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Brain, calc, ohm, SCENES } from '../src/ai/Brain.js'; import { splitSpeech } from '../src/ai/Voice.js'; import { parseOne } from '../src/ai/CommandParser.js'; import { QUIZ } from '../src/ai/Knowledge.js';
+const mk = (o = {}) => { const m = new Map(); return new Brain({ store: { get: k => m.get(k), set: (k, v) => m.set(k, v) }, now: () => new Date('2026-12-25T02:05:00Z'), rnd: () => 0, ...o }); };
+test('chào và nhớ tên', () => { const b = mk(); assert.match(b.reply('Chào em').say, /Chào buổi sáng, bạn/); assert.equal(b.reply('Chào em').act[0].type, 'wave'); b.reply('Anh tên là nguyễn sỹ hiệp nhé'); assert.equal(b.name, 'Nguyễn Sỹ Hiệp'); assert.match(b.reply('em có nhớ tên anh là gì không').say, /Nguyễn Sỹ Hiệp/); b.reply('quên tên anh đi'); assert.equal(b.name, ''); });
+test('giờ theo GMT+7', () => assert.match(mk().reply('mấy giờ rồi').say, /9 giờ 5 phút/));
+test('ngày', () => assert.match(mk().reply('hôm nay là thứ mấy').say, /Thứ Sáu|thứ sáu/i));
+test('tính toán, đọc số bằng chữ, chia 0', () => { assert.equal(calc('12 + 3 x 4 bằng mấy'), 24); assert.equal(calc('hai mươi lăm nhân bốn'), 100); assert.equal(calc('10 - 4 / 2'), 8); assert.equal(calc('1,5 + 2,5'), 4); assert.ok(!Number.isFinite(calc('5 chia 0'))); assert.equal(calc('đi đến bảng'), null); });
+test('định luật Ôm có số', () => { assert.match(ohm('5 vôn với 1000 ôm thì dòng bao nhiêu'), /5 mili ampe/); assert.match(ohm('nguồn 12V dòng 2A'), /6 ôm/); assert.match(ohm('5V và 1k ohm'), /5 mili ampe/); });
+test('hỏi kiến thức', () => { const b = mk(); assert.match(b.reply('định luật Ôm là gì').say, /điện trở/); assert.match(b.reply('ESP32 là gì?').say, /Wi-Fi/); assert.match(b.reply('nhắc lại đi').say, /Wi-Fi/); });
+test('câu lệnh trong hội thoại', () => { const b = mk(); for (const [t, k] of [['đi đến bảng', 'goto'], ['cúi chào', 'bow'], ['em vỗ tay đi', 'clap'], ['vươn vai', 'stretch'], ['gật đầu', 'nod'], ['ngồi xuống', 'sit']]) { const r = b.reply(t); assert.equal(r.cmd, true, t); assert.equal(r.act[0].type, k, t); } });
+test('đố vui chấm đúng sai', () => { const b = mk(); const r = b.reply('đố vui'); assert.match(r.say, new RegExp(QUIZ[0].q.slice(0, 12))); assert.match(b.reply('là ôm').say, /Chính xác/); assert.equal(b.score, 1); b.reply('đố tiếp'); assert.match(b.reply('màu xanh').say, /Chưa đúng/); });
+test('không biết thì nói không biết', () => { assert.match(mk().reply('thủ đô của Peru').say, /chưa biết|không muốn đoán/); assert.match(mk().reply('thời tiết hôm nay ra sao').say, /không dám trả lời bừa/); });
+test('ranh giới và an toàn', () => { assert.match(mk().reply('làm người yêu anh nhé').say, /không nói chuyện theo hướng đó/); assert.match(mk().reply('mình muốn chết').say, /115/); });
+test('cử chỉ mới', () => { for (const [t, k] of [['lắc đầu', 'shake'], ['nhún vai', 'shrug'], ['reo hò', 'cheer'], ['cười to', 'laugh'], ['suy nghĩ', 'think']]) assert.equal(parseOne(t)?.type, k); });
+test('tách câu để đọc', () => assert.deepEqual(splitSpeech('Xin chào! Mình là Linh.'), ['Xin chào!', 'Mình là Linh.']));
+test('kịch bản hợp lệ', () => { for (const k in SCENES) assert.ok(SCENES[k][0] && SCENES[k][1].length > 2); });
+test('hai mét không bị hiểu thành mệt', () => { assert.equal(mk().reply('đi thẳng hai mét').act[0].type, 'move'); assert.equal(mk().reply('mình mệt quá').act[0].type, 'stretch'); });
+test('trả lời tên ngắn gọn sau khi được hỏi', () => { const b = mk(); b.reply('xin chào'); b.reply('Hiệp'); assert.equal(b.name, 'Hiệp'); const c = mk(); c.reply('xin chào'); c.reply('ngồi xuống'); assert.equal(c.name, ''); });

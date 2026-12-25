@@ -1,0 +1,36 @@
+// Kho kiến thức cục bộ của nhân vật: [mẫu nhận dạng trên câu không dấu, câu trả lời]. Thêm dòng mới là nhân vật biết thêm.
+export const FACTS = [
+  [/\b(dinh luat om|dinh luat ohm)\b/, 'Định luật Ôm nói rằng dòng điện bằng điện áp chia cho điện trở. Ví dụ nguồn 5 vôn nối với điện trở 1000 ôm thì dòng là 5 mili ampe.'],
+  [/\b(kirchhoff|kiecsop|kia sop|kirchoff)\b/, 'Có hai định luật Kirchhoff. Tổng dòng đi vào một nút bằng tổng dòng đi ra. Tổng điện áp quanh một vòng kín bằng không.'],
+  [/\bdien tro\b/, 'Điện trở cản trở dòng điện, đơn vị là ôm. Người ta hay dùng nó để hạn dòng, ví dụ mắc nối tiếp để bảo vệ đèn LED.'],
+  [/\btu dien\b/, 'Tụ điện tích trữ điện tích, đơn vị là fara. Nó cho tín hiệu xoay chiều đi qua và chặn một chiều, nên hay dùng để lọc nguồn.'],
+  [/\b(cuon cam|cuon day)\b/, 'Cuộn cảm tích trữ năng lượng trong từ trường và chống lại sự thay đổi của dòng điện. Đơn vị là henry.'],
+  [/\b(den led|led)\b/, 'LED là đi ốt phát quang. Khi dùng cần nhớ hai điều: cắm đúng cực, và mắc thêm điện trở hạn dòng, thường từ 220 đến 1000 ôm với nguồn 5 vôn.'],
+  [/\b(diode|di ot|diot)\b/, 'Đi ốt chỉ cho dòng điện đi theo một chiều. Ứng dụng quen thuộc nhất là chỉnh lưu, đổi điện xoay chiều thành một chiều.'],
+  [/\b(transistor|tran di to|tranzito)\b/, 'Transistor vừa có thể khuếch đại, vừa làm công tắc điện tử. Một dòng nhỏ ở cực điều khiển đóng mở được dòng lớn hơn nhiều.'],
+  [/\b(esp32|esp 32)\b/, 'ESP32 là vi điều khiển có sẵn Wi-Fi và Bluetooth, giá rẻ, rất hợp để làm dự án IoT. Bạn có thể lập trình nó bằng Arduino hoặc MicroPython.'],
+  [/\barduino\b/, 'Arduino là nền tảng mạch và phần mềm mã nguồn mở, dễ bắt đầu. Bài đầu tiên thường là cho một đèn LED nhấp nháy.'],
+  [/\b(vi dieu khien|microcontroller)\b/, 'Vi điều khiển là một máy tính nhỏ trong một con chip, có bộ xử lý, bộ nhớ và chân vào ra. Nó đọc cảm biến rồi điều khiển thiết bị.'],
+  [/\bcam bien\b/, 'Cảm biến đổi một đại lượng vật lý, như nhiệt độ hay ánh sáng, thành tín hiệu điện để mạch đọc được.'],
+  [/\badc\b/, 'ADC đổi tín hiệu tương tự thành số. ADC 10 bit chia thang đo thành 1024 mức, nên với 5 vôn, mỗi mức khoảng 4,9 mili vôn.'],
+  [/\b(pwm|bam xung)\b/, 'PWM là điều chế độ rộng xung: bật tắt rất nhanh và thay đổi tỉ lệ thời gian bật. Nhờ vậy ta chỉnh được độ sáng đèn hay tốc độ động cơ.'],
+  [/\b(i2c|uart|spi)\b/, 'Đó là các chuẩn để chip nói chuyện với nhau. UART dùng hai dây truyền và nhận, I2C dùng hai dây cho nhiều thiết bị, SPI nhanh hơn nhưng tốn dây hơn.'],
+  [/\b(fourier|fft)\b/, 'Biến đổi Fourier tách một tín hiệu thành các sóng sin có tần số khác nhau. FFT là cách tính nhanh, giúp ta thấy tín hiệu gồm những tần số nào.'],
+  [/\b(nyquist|lay mau)\b/, 'Muốn lấy mẫu mà không mất thông tin, tần số lấy mẫu phải lớn hơn hai lần tần số cao nhất của tín hiệu. Đó là định lý lấy mẫu Nyquist.'],
+  [/\b(bo loc|loc so|loc tin hieu)\b/, 'Bộ lọc giữ lại phần tần số ta cần và bỏ phần còn lại. Ví dụ bộ lọc thông thấp làm mượt tín hiệu, giảm nhiễu tần số cao.'],
+  [/\b(dao dong|tat dan)\b/, 'Đồ thị trên bảng là dao động tắt dần: biên độ giảm theo hàm mũ, còn phần sin tạo ra dao động. Con lắc trong không khí cũng chuyển động như thế.'],
+  [/\b(tri tue nhan tao|hoc may|machine learning|ai la gi)\b/, 'Trí tuệ nhân tạo là làm cho máy thực hiện việc cần đến trí tuệ. Học máy là một nhánh, trong đó máy rút ra quy luật từ dữ liệu thay vì được viết sẵn từng luật.'],
+  [/\b(mang no ron|mang noron|deep learning|hoc sau)\b/, 'Mạng nơ ron gồm nhiều lớp phép tính nối tiếp nhau. Khi học, nó chỉnh các trọng số để kết quả sai ít dần.'],
+  [/\b(dia chi ip|ip la gi)\b/, 'Địa chỉ IP giống như địa chỉ nhà của thiết bị trong mạng, nhờ đó gói tin biết đường đi tới.'],
+  [/\b(mo hinh osi|osi)\b/, 'Mô hình OSI chia việc truyền thông thành 7 tầng: vật lý, liên kết dữ liệu, mạng, giao vận, phiên, trình bày và ứng dụng.'],
+  [/\bcon tro\b/, 'Trong ngôn ngữ C, con trỏ là biến lưu địa chỉ của một biến khác. Dấu và lấy địa chỉ, dấu sao để đọc giá trị ở địa chỉ đó.'],
+];
+export const QUIZ = [
+  { q: 'Đơn vị của điện trở là gì?', a: /\b(om|ohm)\b/, s: 'ôm' },
+  { q: 'Nguồn 10 vôn nối với điện trở 5 ôm. Dòng điện là mấy ampe?', a: /\b(2|hai)\b/, s: '2 ampe' },
+  { q: 'Linh kiện nào chỉ cho dòng điện đi một chiều?', a: /\b(diode|di ot|diot)\b/, s: 'đi ốt' },
+  { q: 'Mô hình OSI có mấy tầng?', a: /\b(7|bay)\b/, s: '7 tầng' },
+  { q: 'Một byte có bao nhiêu bit?', a: /\b(8|tam)\b/, s: '8 bit' },
+  { q: 'Đơn vị của điện dung là gì?', a: /\b(fara|farad|pha ra)\b/, s: 'fara' },
+];
+export const JOKES = ['Vì sao điện trở luôn bình tĩnh? Vì nó biết hạn dòng cảm xúc.', 'Có 10 loại người: loại hiểu hệ nhị phân và loại không hiểu.', 'Lập trình viên đi siêu thị, vợ dặn mua một hộp sữa, nếu có trứng thì mua sáu. Anh ấy về với sáu hộp sữa, vì có trứng.'];

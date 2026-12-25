@@ -82,8 +82,10 @@ export class CharacterController {
     this.state = 'rising'; const o = this.anim.once('StandUp', { fade: 0.3, early: 0.3, speed: 1.2 }); while (!o.done) await this.tick(); this.idle(0.35); void signal;
   }
   async gesture(name, signal) {
-    if (this.seated || this.state === 'rising') await this.stand(signal); if (signal?.aborted) return; this.state = 'gesture'; const o = this.anim.once(name, { fade: 0.35, early: 0.4 }); if (name === 'Talk') this.face.talk = 1;
+    if (this.seated || this.state === 'rising') await this.stand(signal); if (signal?.aborted) return; this.state = 'gesture'; const o = this.anim.once(name, { fade: 0.35, early: 0.4 }); if (name === 'Talk' && !this.face.speech) this.face.talk = 1;
     while (!o.done) { await this.tick(); if (signal?.aborted || this.state !== 'gesture') { this.face.talk = 0; if (this.state === 'gesture') this.idle(); return; } } this.face.talk = 0; this.idle(0.45);
   }
+  /** Cử chỉ khi đang ngồi bàn: phát rồi trở lại tư thế ngồi. */
+  async deskGesture(name, signal) { const o = this.anim.once(name, { fade: 0.4, early: 0.4 }); while (!o.done && !signal?.aborted && this.state === 'seated') await this.tick(); if (this.state === 'seated') this.anim.play('SitDesk', { fade: 0.6 }); }
   async wait(s, signal) { while (s > 0 && !signal?.aborted) s -= await this.tick(); }
 }

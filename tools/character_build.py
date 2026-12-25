@@ -470,8 +470,10 @@ for o in ALL:
 hair=body=None
 # --- hoạt ảnh gốc (cùng khung xương Biped): chép hướng xương thế giới
 CL=[('Idle','f_idle_breathe_01',0),('IdleLong','f_idle_neutral_01',0),('Walk','f_walk_neutral_01',1),('Run','f_run_slow_01',1),('SitDown','f_sit_down_chair_01',0),('Sit','f_sit_chair_breathe_01',0),
-('SitDesk','f_sit_table_idle_neutral_01',0),('Chin','f_sit_table_idle_neutral_01',0),('StandUp','f_sit_stand_up_chair_01',0),('Wave','f_wave_01',0),('Look','f_idle_look_around_01',0),('Talk','f_gestic_talk_neutral_01',0)]
-SITY=.45; LIM={'Chin':300,'IdleLong':467,'SitDesk':400,'Sit':300,'Talk':300}
+('SitDesk','f_sit_table_idle_neutral_01',0),('Chin','f_sit_table_idle_neutral_01',0),('StandUp','f_sit_stand_up_chair_01',0),('Wave','f_wave_01',0),('Look','f_idle_look_around_01',0),('Talk','f_gestic_talk_neutral_01',0),
+('Talk2','f_gestic_talk_relaxed_01',0),('Talk3','f_gestic_talk_excited_01',0),('Listen','f_gestic_listen_neutral_01',0),('Nod','f_gestic_listen_accept_01',0),('Shake','f_gestic_listen_deny_01',0),('Clap','f_claphands_01',0),('Laugh','f_gestic_laugh_low',0),
+('Present','f_gestic_presentation_left_01',0),('Think','f_gestic_thoughtful_01',0),('Shrug','f_gestic_shrug_01',0),('Stretch','f_idle_stretch_arms_01',0),('Cheer','f_cheer_01',0),('Bow','f_idle_breathe_01',0),('SitThink','f_sit_table_gestic_thoughtful',0),('SitShrug','f_sit_table_gestic_shrug_01',0)]
+SITY=.45; LIM={'Chin':300,'IdleLong':467,'SitDesk':400,'Sit':300,'Talk':300,'Talk2':240,'Talk3':240,'Listen':240,'Laugh':150,'Clap':120,'Cheer':140,'Present':200,'Think':200,'SitThink':220,'Stretch':220,'Nod':110,'Shake':110}
 bones=[b for b in sorted(arm.data.bones,key=lambda b:len(b.parent_recursive))]
 import json; info={}
 body_b=[b for b in bones if not(b.name in('Bip01 REye','Bip01 LEye') or b.name.startswith('Bip01 M') or any(k in b.name for k in('Mouth','Masseter','Caninus','Blink','lip','Cheek','brow')))]
@@ -531,6 +533,15 @@ def chin(frames,hip):
                 n=f'Bip01 R Finger{f}{sfx}'; p2=fk(fr,hip[i]); ax=(TF.col[1]).normalized(); turn(n,rq(ax,dg))
         if i==0: print('elbow',E,'cheek',cheek,'wrist',wrist,'EL',EL)
 DESK=.735
+def bow(frames,hip):                                                          # cúi chào: gập thân nhẹ rồi trở lại
+    n=78; f0=[frames[i%len(frames)] for i in range(n)]; frames[:]=[{k:v.copy() for k,v in f.items()} for f in f0]; hip[:]=[hip[0].copy() for _ in range(n)]
+    for i,fr in enumerate(frames):
+        t=i/(n-1); e=ss(.05,.36,t)*(1-ss(.56,.95,t))
+        for nm,dg in(('Bip01 Spine',14),('Bip01 Spine1',10),('Bip01 Spine2',7),('Bip01 Neck',7)):
+            q=Quaternion(Vector((1,0,0)),math.radians(dg*e))
+            for b in bones:
+                if (b.name==nm or any(p.name==nm for p in b.parent_recursive)) and not any(x in b.name for x in('Thigh','Calf','Foot','Toe')):
+                    if b.name in fr: fr[b.name]=q@fr[b.name]
 def feet(frames,hip,half=.058):                                               # đứng khép chân như ảnh mẫu
     f0=fk(frames[0],hip[0]); yy=(f0['Bip01 L Foot'].to_translation().y+f0['Bip01 R Foot'].to_translation().y)/2; px=f0['Bip01 Pelvis'].to_translation().x
     for i,fr in enumerate(frames):
@@ -568,7 +579,9 @@ for name,clip,loco in CL:
         k=SITY/abs(hip[-1].y)
         for h in hip: h.y=SITY+h.y*k
     if name=='Chin': chin(frames,hip)
-    if name in('Idle','IdleLong','Wave','Look','Talk'): feet(frames,hip)
+    if name=='Bow': bow(frames,hip); n=len(frames)
+    if name in('Idle','IdleLong','Wave','Look','Talk','Talk2','Talk3','Listen','Nod','Shake','Clap','Laugh','Present','Think','Shrug','Stretch','Cheer','Bow'): feet(frames,hip)
+
     lim=LIM.get(name)
     if lim and lim<n:   # cắt ngắn và nối vòng mượt
         B=20; 
@@ -578,8 +591,9 @@ for name,clip,loco in CL:
             hip[j]=hip[j].lerp(hip[0],a)
         frames=frames[:lim]; hip=hip[:lim]; n=lim
     act=bpy.data.actions.new(name); arm.animation_data_create(); arm.animation_data.action=act
-    prev={}
+    prev={}; ST=2 if name in('Talk2','Talk3','Listen','Nod','Shake','Clap','Laugh','Present','Think','Shrug','Stretch','Cheer','Bow','SitThink','SitShrug') else 1   # clip cử chỉ: 15 khung/giây, nội suy khi phát
     for i in range(n):
+        if i%ST and i!=n-1: continue
         pose={}
         for b in bones:
             par=b.parent; rel=(rest[par.name].inverted()@rest[b.name]) if par else rest[b.name]

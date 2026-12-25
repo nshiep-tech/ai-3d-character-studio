@@ -22,6 +22,17 @@ export function parseOne(raw) {
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
   if (has(/\b(chong cam|chong tay|tua cam)\b/)) return I('chin');
   if (has(/\b(dung len|dung day|dung thang)\b/) || t === 'dung') return I('stand');
+  if (has(/\b(cui chao|cui dau|cui nguoi)\b/)) return I('bow');
+  if (has(/\bgat dau\b/)) return I('nod');
+  if (has(/\blac dau\b/)) return I('shake');
+  if (has(/\b(vo tay|hoan ho)\b/)) return I('clap');
+  if (has(/\bnhun vai\b/)) return I('shrug');
+  if (has(/\b(suy nghi|nghi ngoi suy|tram tu)\b/)) return I('think');
+  if (has(/\b(vuon vai|duoi tay|the duc)\b/)) return I('stretch');
+  if (has(/\b(reo ho|reo mung|an mung|co vu)\b/)) return I('cheer');
+  if (has(/\b(cuoi to|cuoi lon|cuoi thanh tieng)\b/)) return I('laugh');
+  if (has(/\b(trinh bay|thuyet trinh)\b/)) return I('present');
+  if (has(/\blang nghe\b/)) return I('listen');
   if (has(/\b(vay tay|gio tay|chao)\b/)) return I('wave');
   if (has(/\b(nhin quanh|nhin xung quanh|ngo quanh)\b/)) return I('lookAround');
   if (has(/\b(nhin toi|nhin camera|nhin thang|nhin vao toi|nhin em|nhin anh)\b/)) return I('look', { dir: 'camera' });

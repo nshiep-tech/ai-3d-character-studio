@@ -22,3 +22,11 @@
 - Tóc mỏng và sát đầu hơn; cạp váy ôm sát, váy bớt xòe, tay không chạm váy.
 - Giày thêm đế dày và dây buộc; gấu tay áo may gọn; ánh sáng ban ngày dịu hơn.
 - Độ dài váy và số đo cơ thể không đổi.
+
+## 0.4.0 (25/12/2026)
+
+- Bảng điều khiển ẩn/hiện được; nút con mắt ẩn toàn bộ giao diện.
+- Nghe tiếng Việt bằng Web Speech API, đọc trả lời bằng giọng có sẵn của máy, cử động môi, phụ đề, tiếng bước chân.
+- Bộ hội thoại chạy trong trình duyệt (`src/ai/Brain.js`), kiến thức ở `src/ai/Knowledge.js`: nhớ tên, tính toán, định luật Ôm, giờ, đố vui. Đây là luật viết sẵn, không phải mô hình ngôn ngữ.
+- 15 hoạt ảnh mới, 6 kịch bản, tự có cử chỉ khi rảnh. Nén quaternion int16.
+- Chưa thử micro và giọng đọc trên máy thật.
