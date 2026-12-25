@@ -3,6 +3,7 @@ export const strip = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 
 const NUM = { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10, nua: 0.5 };
 const PLACES = [
+  ['bed', /\bgiuong\b/], ['wardrobe', /\b(tu (quan )?ao|tu do)\b/], ['mirror', /\bguong\b/], ['door', /\b(cua ra vao|cua phong|cua chinh)\b/],
   ['seat', /\b(ghe|cho ngoi|ban hoc|cai ban|chiec ban|den ban|toi ban|ra ban)\b/],
   ['board', /\b(bang|bang den|bang xanh)\b/], ['window', /\bcua so\b/],
   ['shelf', /\b(ke sach|gia sach|tu sach|ke)\b/], ['plant', /\b(cay|chau cay|cay xanh)\b/],
@@ -35,6 +36,10 @@ export function parseOne(raw) {
   if (has(/\b(dung lai|dung ngay|dung di|dung yen|ngung|stop)\b/) || /^(khoan|thoi)( da| nhe| di| em| nao| du roi)*$/.test(t) && !/thời|khoản/i.test(raw.normalize('NFC')) || t === 'dung' && /ừ/i.test(raw.normalize('NFC'))) return I('stop');
   if (has(/\b(tiep tuc|lam tiep)\b/)) return I('resume');
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
+  { // công tắc trong phòng: đèn, đèn LED, máy tính, cửa, ngày đêm
+    const on = has(/\b(bat|mo|thap)\b/), off = has(/\b(tat|dong|khep)\b/); if (on !== off) { const w = has(/\bled\b/) ? 'led' : has(/\b(den|den ngu|den ban)\b/) && !/(^|\s)đến(\s|$)/i.test(raw.normalize('NFC')) ? 'lamp' : has(/\b(may tinh|man hinh)\b/) ? 'pc' : has(/\bcua\b/) && !has(/\bcua so\b/) ? 'door' : null; if (w) return I('switch', { what: w, on }); }
+    if (has(/\b(chuyen|doi|sang|bat)\b/) && has(/\bban (dem|ngay)\b/)) return I('mood', { mood: has(/\bban dem\b/) ? 'night' : 'day' });
+  }
   const wear = parseWear(raw); if (wear) return I('wear', { wear });
   if (has(/\b(chong cam|chong tay|tua cam)\b/)) return I('chin');
   if (has(/\b(dung len|dung day|dung thang)\b/) || t === 'dung') return I('stand');
@@ -61,10 +66,12 @@ export function parseOne(raw) {
   if (has(/\bngac nhien\b/)) return I('face', { mood: 'surprise' });
   if (has(/\b(nghiem tuc|nghiem nghi)\b/)) return I('face', { mood: 'serious' });
   if (has(/\b(noi chuyen|gioi thieu|thuyet trinh|giang bai|noi di)\b/)) return I('talk');
+  if (has(/\bngoi\b/) && has(/\bgiuong\b/)) return I('sit', { at: 'bed' });
+  if (has(/\bsoi guong\b/)) return I('goto', { place: 'mirror' });
   const run = has(/\bchay\b/);
   const go = has(/\b(di|den|toi|ra|lai|ve|chay|buoc|tien|qua)\b/);
   if (go) for (const [place, r] of PLACES) if (r.test(t)) return I('goto', { place, run });
-  if (has(/\bngoi\b/)) return I('sit');
+  if (has(/\bngoi\b/)) return I('sit', has(/\bban\b/) && /bàn|(^|\s)ban(\s|$)/i.test(raw.normalize('NFC')) && !/(^|\s)bạn/i.test(raw.normalize('NFC')) ? { at: 'desk' } : {});
   if (has(/\b(quay|xoay)\b/)) {
     const deg = amount(t, 'do\\b');
     if (has(/\b(lai|nguoc|dang sau|phia sau|ra sau)\b/) && !has(/\b(trai|phai)\b/)) return I('turn', { deg: 180 });

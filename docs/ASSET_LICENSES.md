@@ -25,3 +25,12 @@ Các ảnh mẫu do chủ dự án tạo bằng ChatGPT, không phải ảnh ch�
 | Tô bóng MToon, xương lò xo | @pixiv/three-vrm | MIT |
 
 Không dùng HY-Motion: giấy phép không cho trình chiếu kết quả ở EU, Anh và Hàn Quốc.
+
+## Phòng ngủ (0.10.0)
+
+| Thành phần | Nguồn | Giấy phép |
+|---|---|---|
+| Toàn bộ hình khối, texture, tranh treo, ánh sáng tính sẵn | Tự dựng cho dự án bằng Blender và Python; tranh Linh chụp từ nhân vật VRoid CC0 ở trên | Của dự án |
+| Giải nén lưới meshopt, gương Reflector | three.js | MIT |
+
+Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dựng, không nằm trong trang web.

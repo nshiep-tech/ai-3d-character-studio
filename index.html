@@ -9,11 +9,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%23fff'/%3E%3Cpath d='M7 26c1-6 5-8 9-8s8 2 9 8z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
-<canvas id="view" aria-label="Khung nhìn 3D: nhân vật trong lớp học"></canvas>
+<canvas id="view" aria-label="Khung nhìn 3D: nhân vật trong phòng"></canvas>
 <div id="load"><div class="lb"><h2>Đang chuẩn bị lớp học</h2><div class="bar"><i id="bar"></i></div><p id="loadmsg">Đang tải nhân vật…</p></div></div>
 <div id="lost" hidden><p>Máy hết bộ nhớ đồ họa nên phần 3D bị dừng. Đồ họa đã chuyển sang mức Nhẹ.</p><button onclick="location.reload()">Tải lại</button></div>
 <header class="glass"><div class="ttl"><h1>AI 3D Character Studio</h1><p><b>NGUYỄN SỸ HIỆP</b><span class="lg">Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span><span class="sm">Trường ĐH CNTT&amp;TT, ĐH Thái Nguyên</span></p></div><button id="hide" class="ib" aria-label="Ẩn toàn bộ giao diện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="full" class="ib" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
-<div id="map" class="mp"><canvas aria-label="Bản đồ lớp học, chạm để chỉ chỗ đi tới"></canvas><span aria-live="polite"></span></div>
+<div id="map" class="mp"><canvas aria-label="Bản đồ căn phòng, chạm để chỉ chỗ đi tới"></canvas><span aria-live="polite"></span></div>
 <div id="thumbs" aria-label="Các góc nhìn trực tiếp"></div>
 <aside id="panel" class="glass" aria-label="Bảng tùy chỉnh"><nav id="tabs"></nav><div id="pages"></div></aside>
 <div id="cap" aria-live="polite"><p id="you" hidden></p><p id="me" hidden></p></div>
@@ -22,6 +22,8 @@
 <section id="dock" class="glass"><button type="button" id="gear" class="ib" aria-label="Mở bảng tùy chỉnh" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M4 7h10M18 7h2M4 17h2M10 17h10"/><g class="o"><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></g><path class="x" d="M6 6l12 12M18 6L6 18"/></svg></button>
   <form id="cmd"><input id="cmdin" type="text" autocomplete="off" enterkeyhint="send" placeholder="Nói chuyện hoặc ra lệnh" aria-label="Nói chuyện hoặc ra lệnh bằng tiếng Việt"><button type="button" id="stop" class="ib dang" aria-label="Dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button><button type="button" id="mic" class="ib" aria-label="Nói bằng giọng nói" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="ib pri" id="send" aria-label="Gửi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button></form>
 </section>
+<div id="obj" class="glass" hidden><div><b id="objn"></b><p id="objd" aria-live="polite"></p></div><button type="button" id="objz">Xem gần</button><button type="button" id="objx" class="ib" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="tip" hidden></div>
 <section id="edit" class="glass" aria-label="Sắp xếp phòng"></section>
 <div id="stick" aria-label="Cần điều khiển"><i></i></div>
 <script type="module" src="/src/main.js"></script>

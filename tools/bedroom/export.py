@@ -1,0 +1,92 @@
+# Gộp kết quả tính sáng thành GLB nhẹ và ảnh bản đồ sáng
+import numpy as np, json, struct, os, sys, ctypes
+from PIL import Image
+O=os.environ.get('O','/root/w/br/out/'); P='/root/proj/ai-3d-character-studio/public/'; TX=P+'textures/phong-ngu/'; os.makedirs(TX,exist_ok=True); meta=json.load(open(O+'meta.json')); KEYS=meta['keys']; G=('day','night','lamp','led'); RNG=dict(day=4.,night=.5,lamp=3.,led=3.)
+W3=np.array([.2126,.7152,.0722]); enc=lambda x,r:np.sqrt(np.clip(x/r,0,1))
+def tint(a): s=a.reshape(-1,3); s=s[s.sum(1)>.01]; m=np.median(s/(s@W3)[:,None],0); m=m/(m@W3); m=m*.66+.34; return (m/(m@W3)).round(3).tolist() # bớt cam cho tường trắng hồng còn ra màu
+enc4=lambda x,r:np.clip(x/r,0,1)**.25; ATL=dict(night=.35,lamp=1.6,led=1.8)
+def fill(a): # lấp vùng trống giữa các mảnh để viền không lẫn màu đen
+    w=(a.sum(-1)>1e-5).astype('f4'); P=[(a*w[...,None],w)]
+    while P[-1][1].shape[0]>2: c,q=P[-1]; h=c.shape[0]//2; P.append((c.reshape(h,2,h,2,3).sum((1,3)),q.reshape(h,2,h,2).sum((1,3))))
+    o=P[-1][0]/np.maximum(P[-1][1],1e-6)[...,None]
+    for c,q in P[-2::-1]: u=cv2.resize(o.astype('f4'),(c.shape[1],c.shape[0]),interpolation=cv2.INTER_LINEAR); k=np.minimum(q,1)[...,None]; o=c/np.maximum(q,1e-6)[...,None]*k+u*(1-k)
+    return o.astype('f4')
+# ---- khử nhiễu bản đồ sáng
+def oidn_run(img):
+    try:
+        ctypes.CDLL('/usr/local/lib/libtbb.so.12',mode=ctypes.RTLD_GLOBAL); import oidn
+        d=oidn.NewDevice(); oidn.CommitDevice(d); f=oidn.NewFilter(d,'RTLightmap'); r=np.zeros_like(img); oidn.SetSharedFilterImage(f,'color',img,oidn.FORMAT_FLOAT3,img.shape[1],img.shape[0]); oidn.SetSharedFilterImage(f,'output',r,oidn.FORMAT_FLOAT3,img.shape[1],img.shape[0]); oidn.CommitFilter(f); oidn.ExecuteFilter(f); e=oidn.GetDeviceError(d); print('oidn',e,float(r.mean()),float(img.mean())); assert r.mean()>0; return r
+    except Exception as e: print('không dùng được OIDN:',e); return None
+import cv2
+L={}
+SKIP=set()
+def labels(N=2048):
+    d=np.load(O+'A.npz'); uv=d['UV1'][d['tri']]*N; m=np.zeros((N,N),'u1')
+    for t in uv: cv2.fillConvexPoly(m,np.round((t-.5)*16).astype(int),255,cv2.LINE_8,4)
+    n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8); wide=cv2.morphologyEx(m,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13)),borderType=cv2.BORDER_CONSTANT,borderValue=0); core=cv2.erode(m,np.ones((5,5),'u1'),borderType=cv2.BORDER_CONSTANT,borderValue=0); P_=d['pos'][d['tri']].mean(1); b=(P_[:,0]<-1.55)&(abs(P_[:,2]+.55)<.95)&(P_[:,1]>.53)&(P_[:,1]<1.12); c=uv.mean(1)[b].astype(int); SKIP.update(l[c[:,1].clip(0,N-1),c[:,0].clip(0,N-1)].tolist()); SKIP.discard(0); print('mảnh',n); return l,st,(m>0)&((wide==0)|(core==0)),m>0
+LB_=labels()
+def calm(a): # làm mịn dải hẹp và mép mảnh, chỉ lấy điểm trong cùng một mảnh
+    l,st,thin,cov=LB_; o=a.copy()
+    for i in range(1,len(st)):
+        x,y,w,h,_=st[i]; q=(slice(y,y+h),slice(x,x+w)); k=l[q]==i; t=thin[q]&k
+        if i in SKIP or not t.any(): continue
+        c=a[q]; v=np.minimum(c,np.median(c[k],0)*6+1e-3) if k.sum()<4000 else c; W=cv2.GaussianBlur(k.astype('f4'),(0,0),4.5,borderType=cv2.BORDER_CONSTANT); b=cv2.GaussianBlur((v*k[...,None]).astype('f4'),(0,0),4.5,borderType=cv2.BORDER_CONSTANT)/np.maximum(W,1e-6)[...,None]; o[q][t]=b[t]
+    o[~cov]=0; return fill(o)
+for g in G:
+    a=np.load(O+f'a_{g}.npy')[...,:3].astype('f4').copy(); a=calm(np.nan_to_num(a)); r=oidn_run(np.ascontiguousarray(a)); 
+    if r is None: r=cv2.bilateralFilter(np.sqrt(a),7,.12,2.5)**2
+    L[g]=calm(r)
+t=dict(lamp=tint(np.load(O+'v_lamp.npy')),led=tint(np.load(O+'v_led.npy'))); print('sắc',t)
+def save(a,n,q=90,ll=False): Image.fromarray((np.clip(a,0,1)[::-1]*255+.5).astype('u1')).save(TX+n+'.webp',quality=q,method=6,lossless=ll); print(n,os.path.getsize(TX+n+'.webp')//1024,'KB')
+save(enc(L['day'],RNG['day']),'sang-ngay',92); save(enc4(L['night'],ATL['night']),'sang-dem',95); z=np.stack([enc4(L['lamp']@W3,ATL['lamp']),enc4(L['led']@W3,ATL['led']),np.zeros(L['day'].shape[:2])],-1); save(z,'sang-den',90,True)
+for n,q,s in(('oak',86,None),('floor',86,None),('duvet',88,None),('rug',80,None),('art',88,None),('screen',88,None),('sky_d',86,None),('sky_n',88,None)):
+    i=Image.open(f'/root/w/br/tex/{n}.png').convert('RGB')
+    if n=='sky_d': a=np.array(i).astype(float); k=np.interp(np.arange(len(a)),[540,600,800],[0,.30,.12])[:,None,None]; i=Image.fromarray((a*(1-k)+np.array([222,236,238])*k).astype('u1'))
+    i.save(TX+n+'.webp',quality=q,method=6); print(n,os.path.getsize(TX+n+'.webp')//1024,'KB')
+# ---- lưới
+buf=bytearray(); acc=[]; bv=[]; meshes=[]; nodes=[]; tri=0; vt=0
+def put(a,typ,ct,norm=False,mm=None,target=34962):
+    while len(buf)%4: buf.append(0)
+    o=len(buf); st=None
+    if target==34962:
+        w=a.shape[1]*a.itemsize; p=(4-w%4)%4
+        if p: b=np.zeros((len(a),w+p),'u1'); b[:,:w]=np.frombuffer(np.ascontiguousarray(a).tobytes(),'u1').reshape(len(a),w); d=b.tobytes()
+        else: d=np.ascontiguousarray(a).tobytes()
+        st=w+p
+    else: d=a.tobytes()
+    buf.extend(d); v=dict(buffer=0,byteOffset=o,byteLength=len(d),target=target); 
+    if st: v['byteStride']=st
+    bv.append(v); A=dict(bufferView=len(bv)-1,componentType=ct,count=len(a),type=typ)
+    if norm: A['normalized']=True
+    if mm: A['min'],A['max']=mm
+    acc.append(A); return len(acc)-1
+for mode in 'AV':
+    d=np.load(O+mode+'.npz'); d={k:d[k] for k in d.files}
+    if mode=='V':
+        LA=np.concatenate([enc(np.load(O+'v_day.npy'),RNG['day']),enc(np.load(O+'v_lamp.npy')@W3,RNG['lamp'])[:,None]],1); LB=np.concatenate([enc(np.load(O+'v_night.npy'),RNG['night']),enc(np.load(O+'v_led.npy')@W3,RNG['led'])[:,None]],1)
+        k=np.concatenate([d['vi'][:,None],np.round(d['nor']*20).astype(int)],1); _,inv=np.unique(k,axis=0,return_inverse=True); inv=inv.ravel(); c=np.bincount(inv)[:,None]
+        for q in(LA,LB): q[:]=np.stack([np.bincount(inv,q[:,i]) for i in range(4)],1)[inv]/c[inv]
+    if mode=='V': # tranh nhỏ: góc bị khung che nên lấy ánh sáng của mặt khung và đồ quanh đó
+        from scipy.spatial import cKDTree
+        kk=np.zeros(len(d['pos']),int); kk[d['tri'].ravel()]=np.repeat(d['key'],3); ar=np.isin(kk,[i for i,k in enumerate(KEYS) if k[0]=='t_art']); src=np.where(~ar&(LA.sum(1)>.05))[0]; tr=cKDTree(d['pos'][src])
+        for i in np.where(ar)[0]: q=src[tr.query(d['pos'][i],60)[1]]; q=q[(d['nor'][q]*d['nor'][i]).sum(1)>.6]; q=q if len(q)>4 else src[tr.query(d['pos'][i],60)[1]]; LA[i]=np.percentile(LA[q],80,0); LB[i]=np.percentile(LB[q],80,0)
+    for ki,(m,node) in enumerate(KEYS):
+        T=d['tri'][d['key']==ki]
+        if not len(T): continue
+        if m=='t_duvet': T=T[d['pos'][T][...,1].min(1)>.21]
+        l,ix=np.unique(T.ravel(),return_inverse=True); ix=ix.ravel(); p=d['pos'][l].copy(); n=d['nor'][l]; al=enc(d['alb'][l],1.)
+        if m=='t_rug': p[:,1]=np.where(p[:,1]>.003,.003+(p[:,1]-.003)*.35,p[:,1])
+        if node=='chair' and mode=='A': # vuốt phẳng hai góc trên của lưng ghế
+            for i in np.where(p[:,1]>1.17)[0]: nb=np.abs(p[:,1]-p[i,1])<.012; wz=np.abs(p[nb,2]+1.74).max()+1e-6; u=abs(p[i,2]+1.74)/wz; f=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a)))); al[i]=al[i]; p[i,0]-=.045*f(.55,.95,u)*f(1.17,1.255,p[i,1])
+        c=(p.min(0)+p.max(0))/2; s=float((p.max(0)-p.min(0)).max()/2)+1e-6; cols=[np.round((p-c)/s*32767).astype('i2'),np.round(n*127).astype('i1'),np.round(al*255).astype('u1')]; names=['POSITION','NORMAL','_ALB']; ty=[('VEC3',5122,True),('VEC3',5120,True),('VEC3',5121,True)]
+        if m.startswith('t_') or m=='screen': cols.append(d['UV0'][l].astype('f4')); names.append('TEXCOORD_0'); ty.append(('VEC2',5126,False))
+        if mode=='A': cols.append(np.round(np.clip(d['UV1'][l],0,1)*65535).astype('u2')); names.append('TEXCOORD_1'); ty.append(('VEC2',5123,True))
+        else:
+            for nm,q in(('_LA',LA),('_LB',LB)): cols.append(np.round(q[l]*255).astype('u1')); names.append(nm); ty.append(('VEC4',5121,True))
+        raw=np.concatenate([np.frombuffer(np.ascontiguousarray(x).tobytes(),'u1').reshape(len(x),-1) for x in cols],1); _,fi,iv=np.unique(np.ascontiguousarray(raw).view(np.dtype((np.void,raw.shape[1]))).ravel(),return_index=True,return_inverse=True); iv=iv.ravel(); order=np.full(len(fi),-1); seq=iv[ix]; u,first=np.unique(seq,return_index=True); rk=np.argsort(first); order[u[rk]]=np.arange(len(u)); idx=order[seq]; sel=fi[u[rk]]
+        F=idx.reshape(-1,3); F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; at={}
+        for x,nm,(t_,ct,no) in zip(cols,names,ty): x=x[sel]; at[nm]=put(x,t_,ct,no,(x.min(0).tolist(),x.max(0).tolist()) if nm=='POSITION' else None)
+        i=F.ravel(); i=i.astype('u2') if len(sel)<65536 else i.astype('u4'); ii=put(i.reshape(-1),'SCALAR',5123 if i.dtype=='u2' else 5125,target=34963); meshes.append(dict(primitives=[dict(attributes=at,indices=ii)])); nodes.append(dict(mesh=len(meshes)-1,name=f'{m}|{node}|{mode}',translation=c.tolist(),scale=[s]*3)); tri+=len(F); vt+=len(sel)
+while len(buf)%4: buf.append(0)
+g=dict(asset=dict(version='2.0',generator='AI 3D Character Studio'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=list(range(len(nodes))),extras=dict(range=RNG,atlas=ATL,tint=t,lamps=meta['lamps']))],nodes=nodes,meshes=meshes,accessors=acc,bufferViews=bv,buffers=[dict(byteLength=len(buf))])
+j=json.dumps(g,separators=(',',':')).encode(); j+=b' '*((4-len(j)%4)%4); f=P+'models/phong-ngu.glb'; open(f,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf)); print('lưới',len(nodes),'tam giác',tri,'đỉnh',vt,os.path.getsize(f)//1024,'KB'); print([n['name'] for n in nodes])

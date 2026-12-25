@@ -2,7 +2,7 @@
 
 NGUYỄN SỸ HIỆP, Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên
 
-Nhân vật 3D trong lớp học đại học, chạy hoàn toàn trên trình duyệt, điều khiển bằng tay hoặc câu lệnh tiếng Việt.
+Nhân vật 3D trong lớp học đại học hoặc phòng ngủ, chạy hoàn toàn trên trình duyệt, điều khiển bằng tay hoặc câu lệnh tiếng Việt.
 
 ![Ảnh ứng dụng](docs/screenshots/man-hinh-chinh.jpg)
 

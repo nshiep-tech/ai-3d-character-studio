@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Navigation } from './Navigation.js';
+import { RoomBase } from './RoomBase.js';
 
 export const ROOM = { minX: -4.6, maxX: 4.6, minZ: -4.6, maxZ: 5.4, height: 3.2 };
 /** Chỗ ngồi chính: nhân vật đứng ở stand rồi hạ người lùi 0,45 m để ngồi; sau đó kéo ghế vào bàn (slide). */
-export const SEAT = { x: 0.55, standZ: 0.9, back: 0.45, slide: 0.43, heading: 0, deskZ: 1.11 };
+export const SEAT = { x: 0.55, standZ: 0.9, back: 0.45, slide: 0.43, heading: 0, deskZ: 1.11, text: 'Ngồi ở bàn học' };
 export const PLACES = {
   seat: { x: SEAT.x, z: SEAT.standZ, h: 0, name: 'bàn học' }, board: { x: 1.2, z: -3.8, h: Math.PI, name: 'bảng' }, window: { x: -3.95, z: 0.45, h: -Math.PI / 2, name: 'cửa sổ' },
   shelf: { x: -2.3, z: -3.75, h: Math.PI, name: 'kệ sách' }, plant: { x: -3.45, z: -2.0, h: -2.3, name: 'cây xanh' }, center: { x: -1.0, z: 1.75, h: 0, name: 'giữa phòng' },
@@ -17,9 +17,9 @@ const planarUV = (g, s = 1, turn = false) => { const p = g.attributes.position, 
 const merge = l => mergeGeometries(l, false);
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(20261);
 
-export class Classroom {
+export class Classroom extends RoomBase {
   constructor(tex) {
-    this.group = new THREE.Group(); this.group.name = 'room'; this.nav = new Navigation({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: ROOM.minZ + 0.35, maxZ: ROOM.maxZ }); this.floorHit = null;
+    super({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: ROOM.minZ + 0.35, maxZ: ROOM.maxZ }, PLACES);
     const S = (o) => new THREE.MeshStandardMaterial(o);
     tex.floor.repeat.set(5, 5.4); tex.floorR.repeat.copy(tex.floor.repeat);
     this.m = {
@@ -29,15 +29,9 @@ export class Classroom {
       lamp: new THREE.MeshBasicMaterial({ color: '#fffaf0' }), glass: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.05, transparent: true, opacity: 0.09, envMapIntensity: 1.5, depthWrite: false }),
       out: new THREE.MeshBasicMaterial({ map: tex.garden, toneMapped: true }), curtain: S({ color: '#f3eee3', roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }),
     };
-    this.items = []; this._shell(); this._windows(); this._board(tex); this._desks(); this._shelf(); this._plants(); this._deskProps(tex);
+    this._shell(); this._windows(); this._board(tex); this._desks(); this._shelf(); this._plants(); this._deskProps(tex);
     this.fixed = this.nav.boxes.slice(); this.refreshNav();
   }
-  /** Gom những gì `build` thêm vào thành một món đồ có thể dời, xoay, cất. */
-  _item(kind, name, x, z, w, d, build, o = {}) {
-    const root = new THREE.Group(), inner = new THREE.Group(), g = this.group; root.position.set(x, 0, z); inner.position.set(-x, 0, -z); root.add(inner); g.add(root); this.group = inner; build(); this.group = g;
-    const it = { id: o.id ?? `b${this.items.length}`, kind, name, root, x, z, r: 0, w, d, gone: false, home: [x, z, 0], solid: o.solid !== false, place: o.place, added: !!o.added }; root.userData.item = it; root.traverse(m => { m.userData.item = it; }); this.items.push(it); return it;
-  }
-  add(geo, mat, { cast = true, recv = true, parent = this.group } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m; }
   setOutside(k, tint) { this.m.out.color.set(tint).multiplyScalar(k); }
   _shell() {
     const R = ROOM, W = R.maxX - R.minX, D = R.maxZ - R.minZ, H = R.height, cz = (R.minZ + R.maxZ) / 2, { m } = this;
@@ -113,16 +107,13 @@ export class Classroom {
     // bục giảng
     const B = this._deskGeo(1.5, 0.62); this._item('teacher', 'Bàn giáo viên', 3.4, -3.8, 1.5, 0.62, () => { for (const [g, m] of [[B.wood, this.m.wood], [B.steel, this.m.steelW]]) this.add(g, m).position.set(3.4, 0, -3.8); this.add(planarUV(box(1.36, 0.5, 0.018, 3.4, 0.45, -3.52), 0.9, false), this.m.wood); });
   }
-  /** Dựng lại vùng va chạm theo vị trí hiện tại của đồ đạc. */
-  refreshNav() { const b = this.nav.boxes; b.length = 0; b.push(...this.fixed); for (const it of this.items) if (!it.gone && it.solid) b.push(this.boxOf(it)); this.nav.grid = null; for (const it of this.items) if (it.place) { const p = PLACES[it.place], h = this._home ??= {}, o = h[it.place] ??= { dx: p.x - it.home[0], dz: p.z - it.home[1], h: p.h }, c = Math.cos(it.r), s = Math.sin(it.r); p.x = it.x + o.dx * c + o.dz * s; p.z = it.z - o.dx * s + o.dz * c; p.h = o.h + it.r; p.gone = it.gone; } }
-  boxOf(it, x = it.x, z = it.z, r = it.r) { const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)), w = (it.w * c + it.d * s) / 2, d = (it.w * s + it.d * c) / 2, ox = (it.off ?? 0) * Math.sin(r), oz = (it.off ?? 0) * Math.cos(r); return { x0: x + ox - w, x1: x + ox + w, z0: z + oz - d, z1: z + oz + d, kind: it.kind }; }
   /** Đặt món đồ. */
   put(it, x, z, r = it.r, gone = it.gone) {
-    Object.assign(it, { x, z, r, gone }); it.root.position.set(x, 0, z); it.root.rotation.y = r; it.root.visible = !gone;
+    super.put(it, x, z, r, gone);
     if (it.inst !== undefined) { const M = new THREE.Matrix4(), P = new THREE.Matrix4().makeRotationY(r).setPosition(x, gone ? -50 : 0, z), i = it.inst, [hx, hz] = it.home; for (const m of [0, 1]) { this._inst[m].setMatrixAt(i, P); this._inst[m].instanceMatrix.needsUpdate = true; this._inst[m].boundingSphere = null; } it.chairs.forEach(([cx, cz, cr], k) => { M.makeRotationY(cr).setPosition(cx - hx, 0, cz - hz).premultiply(P); for (const m of [2, 3]) { this._inst[m].setMatrixAt(2 * i + k, M); this._inst[m].instanceMatrix.needsUpdate = true; this._inst[m].boundingSphere = null; } }); }
   }
   /** Tìm món đồ từ kết quả bắn tia. */
-  itemOf(hit) { const k = this._inst.indexOf(hit.object); return k >= 0 ? this.items.find(i => i.inst === (k < 2 ? hit.instanceId : hit.instanceId >> 1)) : hit.object.userData.item ?? null; }
+  itemOf(hit) { const k = this._inst.indexOf(hit.object); return k >= 0 ? this.items.find(i => i.inst === (k < 2 ? hit.instanceId : hit.instanceId >> 1)) : super.itemOf(hit); }
   setChairSlide(v) { this.chair.position.z = this.chairZ + v; }
   _shelf() { this._item('shelf', 'Kệ sách', -2.75, ROOM.minZ + 0.2, 2.35, 0.37, () => this._shelfGeo(), { place: 'shelf' }); }
   _shelfGeo() {

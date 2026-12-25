@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { ROOM, SEAT } from './Classroom.js';
+import { ROOM, SEAT, BED, seatAt } from './Space.js';
 const M = (c, r = 0.6, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o }), cyl = (a, b, h, y, x = 0, z = 0, n = 24) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 /** Đồ có thể thêm: mã, tên, rộng, sâu, cách dựng, có chắn đường không. */
-export const CATALOG = {
+const ALL = {
   set: ['Bộ bàn ghế', 1.2, 1.04, R => { for (const [g, m] of [[R._deskG.wood, R.m.wood], [R._deskG.steel, R.m.steelW]]) R.add(g, m); for (const x of [-0.29, 0.29]) for (const [g, m] of [[R._chairG.wood, R.m.wood], [R._chairG.steel, R.m.steel]]) { const c = R.add(g, m); c.position.set(x, 0, 0.45); c.rotation.y = Math.PI; } }],
   chair: ['Ghế', 0.46, 0.5, R => { R.add(R._chairG.wood, R.m.wood); R.add(R._chairG.steel, R.m.steel); }],
   plant: ['Cây xanh', 0.44, 0.44, R => R._plantGeo(0, 0, 46, 1)],
@@ -14,6 +14,8 @@ export const CATALOG = {
   robot: ['Robot nhỏ', 0.44, 0.4, R => { const a = M('#f1f3f5', 0.35), b = M('#3a4656', 0.4), e = M('#7fd6ff', 0.3, { emissive: '#4fc3ff', emissiveIntensity: 1.2 }); R.add(bx(0.3, 0.34, 0.24, 0, 0.34, 0), a); R.add(bx(0.26, 0.2, 0.22, 0, 0.64, 0), a); R.add(bx(0.2, 0.1, 0.01, 0, 0.65, 0.112), b); for (const s of [-1, 1]) { R.add(new THREE.SphereGeometry(0.018, 16, 10).translate(s * 0.05, 0.655, 0.118), e); R.add(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 28).rotateZ(Math.PI / 2).translate(s * 0.18, 0.09, 0), b); R.add(cyl(0.022, 0.022, 0.24, 0.36, s * 0.18, 0), b); } R.add(cyl(0.006, 0.006, 0.12, 0.8), b); R.add(new THREE.SphereGeometry(0.018, 16, 10).translate(0, 0.87, 0), M('#f0803c', 0.4)); }],
   rug: ['Thảm tròn', 1.7, 1.7, R => { [[0.85, '#8fa3bf'], [0.72, '#e9e2d6'], [0.62, '#8fa3bf'], [0.3, '#e9e2d6']].forEach(([r, c], i) => R.add(new THREE.CircleGeometry(r, 56).rotateX(-Math.PI / 2).translate(0, 0.006 + i * 0.0016, 0), M(c, 1), { cast: false })); }, false],
 };
+/** Phòng ngủ chỉ dùng những món không cần khuôn mẫu của lớp học. */
+export const CATALOG = BED ? Object.fromEntries(['beanbag', 'lamp', 'rug', 'robot', 'globe'].map(k => [k, ALL[k]])) : ALL;
 const MAX = 24, TALL = ['plant', 'lamp', 'bookcase', 'whiteboard', 'globe'];
 /** Sắp xếp phòng: chạm để chọn, kéo để dời, xoay, cất, thêm; tự lưu và hoàn tác. */
 export class RoomEditor {
@@ -22,7 +24,8 @@ export class RoomEditor {
   ok(it, x, z, r, gap = 0) {
     const b = this.room.boxOf(it, x, z, r), g = gap, e = 0.01; if (b.x0 < ROOM.minX + e || b.x1 > ROOM.maxX - e || b.z0 < ROOM.minZ + e || b.z1 > ROOM.maxZ - e) return false; if (!it.solid) return true;
     const p = this.ch.pos, dx = p.x - Math.max(b.x0, Math.min(p.x, b.x1)), dz = p.z - Math.max(b.z0, Math.min(p.z, b.z1)); if (Math.hypot(dx, dz) < 0.24) return false;
-    if (b.x0 < SEAT.x + 0.62 && b.x1 > SEAT.x - 0.62 && b.z0 < SEAT.deskZ + 0.55 && b.z1 > SEAT.standZ - 0.85) return false; // bàn chính và lối vào ghế
+    { const p = seatAt(SEAT, 0.76), q = seatAt(SEAT, -0.85), e = 0.62 * Math.abs(Math.cos(SEAT.heading)), f = 0.62 * Math.abs(Math.sin(SEAT.heading)); if (b.x0 < Math.max(p.x, q.x) + e && b.x1 > Math.min(p.x, q.x) - e && b.z0 < Math.max(p.z, q.z) + f && b.z1 > Math.min(p.z, q.z) - f) return false; } // bàn chính và lối vào ghế
+    if (BED && this.room.fixed.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.z0 < q.z1 && b.z1 > q.z0)) return false;
     return !this.room.items.some(o => o !== it && !o.gone && o.solid && (q => b.x0 < q.x1 - 0.01 + g && b.x1 > q.x0 + 0.01 - g && b.z0 < q.z1 - 0.01 + g && b.z1 > q.z0 + 0.01 - g)(this.room.boxOf(o)));
   }
   _snap() { this.undo.push(this.save()); if (this.undo.length > 30) this.undo.shift(); }
@@ -35,7 +38,7 @@ export class RoomEditor {
   select(it) { this.sel = it; this._mark(); }
   add(kind) {
     const c = CATALOG[kind]; if (!c) return null; if (this.room.items.filter(i => i.added && !i.gone).length >= MAX) return 'full'; const it = this._make(kind); let best = null;
-    for (const gap of [0.5, 0.25, 0]) if (!best) for (let z = ROOM.maxZ - 0.3; z > ROOM.minZ; z -= 0.2) for (let x = ROOM.minX + 0.3; x < ROOM.maxX; x += 0.2) if (this.ok(it, x, z, 0, gap)) { const d = Math.hypot(x + 0.9, z - 2.4); if (!best || d < best[0]) best = [d, x, z]; }
+    for (const gap of [0.5, 0.25, 0]) if (!best) for (let z = ROOM.maxZ - 0.3; z > ROOM.minZ; z -= 0.2) for (let x = ROOM.minX + 0.3; x < ROOM.maxX; x += 0.2) if (this.ok(it, x, z, 0, gap)) { const d = BED ? Math.hypot(x - 0.6, z - 1.2) : Math.hypot(x + 0.9, z - 2.4); if (!best || d < best[0]) best = [d, x, z]; }
     if (!best) { this._drop(it); return 'space'; } this._snap(); this.room.put(it, best[1], best[2], 0, false); this.sel = it; this._done(); return it;
   }
   _make(kind) { const [name, w, d, build, solid] = CATALOG[kind], it = this.room._item(kind, name, 0, 0, w, d, () => build(this.room), { id: `a${this.seq++}`, added: true, solid }); if (kind === 'set') it.off = 0.24; this.room.put(it, 0, 0, 0, true); return it; }

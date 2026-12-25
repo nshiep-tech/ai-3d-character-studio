@@ -1,14 +1,15 @@
 // Cây hành vi: quyết định nhân vật tự làm gì, xét ưu tiên từ trên xuống. Chạy hoàn toàn trên máy, không gọi Gemini.
 import { BehaviourTree, State } from 'mistreevous';
+import { BED } from '../environment/Space.js';
 /** Các nhánh theo thứ tự ưu tiên, dùng để hiện trong mục Cài đặt. */
-export const BRANCHES = [['yield', 'Nhường khi bạn điều khiển hoặc ra lệnh'], ['attend', 'Chú ý bạn khi đang trò chuyện'], ['home', 'Đứng lâu thì về bàn ngồi'], ['break', 'Ngồi lâu thì đứng dậy đi lại'], ['small', 'Rảnh thì làm việc nhỏ hợp với chỗ đang ở']];
+export const BRANCHES = [['yield', 'Nhường khi bạn điều khiển hoặc ra lệnh'], ['attend', 'Chú ý bạn khi đang trò chuyện'], ['home', 'Đứng lâu thì tìm chỗ ngồi'], ['break', 'Ngồi lâu thì đứng dậy đi lại'], ['small', 'Rảnh thì làm việc nhỏ hợp với chỗ đang ở']];
 export const TREE = `
 root {
   selector {
     sequence { condition [Occupied] action [Yield] }
     sequence { condition [Engaged] action [Attend] }
     selector while(AtLeisure) {
-      sequence { condition [StoodLong] action [Because, "home", "đứng lâu nên về bàn ngồi"] action [Do, "sit"] }
+      sequence { condition [StoodLong] action [Because, "home", "đứng lâu nên tìm chỗ ngồi"] action [Do, "sit"] }
       sequence { condition [SatLong] action [Because, "break", "ngồi lâu nên đứng dậy vươn vai"] action [Do, "stand"] action [Do, "stretch"] branch [Stroll] }
       sequence { condition [Seated] branch [AtDesk] wait [5000, 11000] }
       sequence { condition [Standing] branch [OnFeet] wait [4000, 9000] }
@@ -24,7 +25,7 @@ root [AtDesk] {
       sequence { action [Because, "small", "chống cằm nghỉ một chút"] action [Do, "chin"] }
       sequence { action [Because, "small", "nhìn ra cửa sổ"] action [Gaze, "left", 3] action [Do, "sit"] }
       sequence { action [Because, "small", "vuốt lại tóc"] action [Do, "SitHair"] }
-      sequence { action [Because, "small", "nhìn quanh lớp"] action [Do, "SitLook"] }
+      sequence { action [Because, "small", "nhìn quanh phòng"] action [Do, "SitLook"] }
     }
     wait [500]
   }
@@ -35,7 +36,7 @@ root [OnFeet] {
     sequence { condition [Chance, 0.4] branch [Stroll] }
     lotto [3, 3, 2, 2, 2] {
       sequence { action [Because, "small", "vuốt lại tóc"] action [Do, "TouchHair"] }
-      sequence { action [Because, "small", "nhìn quanh lớp"] action [Do, "Look2"] }
+      sequence { action [Because, "small", "nhìn quanh phòng"] action [Do, "Look2"] }
       sequence { action [Because, "small", "xoay cổ cho đỡ mỏi"] action [Do, "RollHead"] }
       sequence { action [Because, "small", "thả lỏng tay"] action [Do, "ShakeArms"] }
       sequence { action [Because, "small", "đứng chờ bạn"] action [Do, "Wait2"] }
@@ -48,16 +49,19 @@ root [Stroll] {
     action [PickPlace]
     action [Go]
     selector {
-      sequence { condition [At, "window"] action [Because, "small", "đứng ngắm sân trường"] action [Away, 5] action [Do, "stretch"] }
+      sequence { condition [At, "window"] action [Because, "small", "đứng ngắm cảnh ngoài cửa sổ"] action [Away, 5] action [Do, "stretch"] }
       sequence { condition [At, "shelf"] action [Because, "small", "đang chọn sách"] action [Away, 3] action [Do, "think"] action [Do, "nod"] }
       sequence { condition [At, "board"] action [Because, "small", "xem lại bài trên bảng"] action [Away, 3] action [Do, "present"] }
       sequence { condition [At, "plant"] action [Because, "small", "ngắm cây xanh"] action [Gaze, "down", 3] action [Mood, "joy"] }
+      sequence { condition [At, "mirror"] action [Because, "small", "soi gương, sửa lại tóc"] action [Away, 2] action [Do, "TouchHair"] action [Mood, "joy"] }
+      sequence { condition [At, "wardrobe"] action [Because, "small", "đang chọn đồ"] action [Away, 3] action [Do, "think"] }
+      sequence { condition [At, "bed"] action [Because, "small", "ngồi giường nghỉ một chút"] action [Do, "sit"] }
       wait [800]
     }
     action [Do, "faceCam"]
   }
 }`;
-const NAME = { window: 'ra cửa sổ', shelf: 'tới kệ sách', board: 'lên bảng', plant: 'tới chậu cây', center: 'ra giữa phòng' };
+const NAME = BED ? { window: 'ra cửa sổ', shelf: 'tới kệ sách', mirror: 'tới gương', wardrobe: 'tới tủ áo', bed: 'về giường', plant: 'tới chậu cây', center: 'ra giữa phòng' } : { window: 'ra cửa sổ', shelf: 'tới kệ sách', board: 'lên bảng', plant: 'tới chậu cây', center: 'ra giữa phòng' };
 /**
  * world cung cấp: free() (được tự hoạt động), occupied() (người đang điều khiển, đang có lệnh, đang sắp phòng),
  * state() ('seated' | 'stand' | khác), start(list) giao việc, job() ('run' | 'done' | 'fail'), drop() bỏ việc đang tự làm,

@@ -89,3 +89,12 @@
 - Thứ tự ưu tiên: nhường người dùng, chú ý khi trò chuyện, đứng lâu về bàn, ngồi lâu đi lại, việc nhỏ hợp với chỗ đang ở.
 - Việc tự làm bị bỏ ngay khi có lệnh, khi điều khiển tay hoặc khi sắp xếp phòng. Không gọi Gemini.
 - Mục Cài đặt hiện nhánh đang chạy và lý do.
+
+## 0.10.0 (26/12/2026)
+
+- Thêm căn phòng thứ hai: phòng ngủ 5 x 6 x 2,9 m dựng theo ảnh mẫu, chọn ở Góc nhìn, Căn phòng. Lớp học giữ nguyên và vẫn là phòng mặc định.
+- Hình khối tự dựng bằng Blender (`tools/bedroom`), khoảng 190 nghìn tam giác, nén còn 2,4 MB. Không dùng ảnh mẫu làm hình nền hay texture.
+- Ánh sáng tính sẵn theo bốn nhóm (ngày, đêm, đèn vàng, đèn LED) rồi cộng theo trọng số, nên đổi ngày đêm và bật tắt đèn mượt.
+- Tám góc phòng (phím 1 đến 8), bấm vào đèn, máy tính, cửa để bật tắt, bấm vào đồ vật để xem tên và nhìn gần, gương phản chiếu thật.
+- Nhân vật ngồi được ở giường và bàn học; thêm câu lệnh về giường, gương, tủ áo, đèn, máy tính, cửa, ngày đêm; cây hành vi có thêm việc trong phòng ngủ.
+- Hạn chế: đồ lớn trong phòng ngủ cố định vì ánh sáng đã tính sẵn, chỉ thêm và dời được đồ mới; ánh sáng căn phòng không đổi khi đẩy ghế hay mở cửa; rèm chưa kéo được; mức đồ họa Nhẹ tắt gương phản chiếu.
