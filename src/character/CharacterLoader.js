@@ -24,10 +24,16 @@ function upgrade(src, outfit, hair) {
   if (n === 'lash') return P({ map: src.map, side: THREE.DoubleSide, transparent: true, alphaTest: 0.08, depthWrite: false, roughness: 0.8, specularIntensity: 0.2 });
   if (n === 'badge') return P({ map: src.map, transparent: true, alphaTest: 0.3, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
   if (n === 'long') {
-    const m = P({ map: src.map, side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.68, specularIntensity: 0.16, envMapIntensity: 0.5, sheen: 0.1, sheenRoughness: 0.4, sheenColor: '#7a6a62', color: '#c4c0c6' }); src.map.anisotropy = 8;
+    const m = P({ map: src.map, side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.68, specularIntensity: 0.16, envMapIntensity: 0.5, sheen: 0.1, sheenRoughness: 0.4, sheenColor: '#7a6a62', color: '#dcd6d6' }); src.map.anisotropy = 8;
     m.onBeforeCompile = s => { Object.assign(s.uniforms, hair); // ngọn tóc đung đưa theo quán tính của đầu
       s.vertexShader = 'uniform vec3 uSway; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        float ht = uv.y * uv.y; transformed += uSway * ht; transformed.x += sin(uTime * 1.3 + position.x * 40.) * .0022 * ht; transformed.z += cos(uTime * 1.1 + position.x * 31.) * .0018 * ht;`); };
+        float ht = uv.y * uv.y; transformed += uSway * ht; transformed.x += sin(uTime * 1.3 + position.x * 40.) * .0022 * ht; transformed.z += cos(uTime * 1.1 + position.x * 31.) * .0018 * ht;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float a = dFdx(vMapUv.x), b = dFdy(vMapUv.x); vec3 T = px * b - py * a; float tl = length(T);
+          if (tl > 1e-9) { T /= tl; vec3 V = normalize(vViewPosition), L = normalize(vec3(-.35, .85, .55)), H = normalize(L + V); float g = dot(diffuseColor.rgb, vec3(.33)), sh = (g - .012) * 6.;
+            float t1 = dot(T, H) + sh * .25 - .06, t2 = dot(T, H) + sh * .4 + .10; float s1 = pow(max(0., 1. - t1 * t1), 90.), s2 = pow(max(0., 1. - t2 * t2), 22.);
+            totalEmissiveRadiance += (vec3(.055, .052, .052) * s1 + vec3(.040, .029, .022) * s2) * clamp(g * 28., .15, 1.6); } }`); // ánh sợi tóc kiểu Kajiya-Kay
+    };
     m.customProgramCacheKey = () => 'long-hair'; return m;
   }
   if (n === 'plaid' || n === 'bow') { const t = src.map; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true;

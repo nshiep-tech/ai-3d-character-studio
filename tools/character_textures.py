@@ -1,5 +1,6 @@
+import os; CST=os.path.dirname(os.path.abspath(__file__))+'/'; CSW=os.environ.get('CS_WORK',CST+'work')+'/'; CSD=os.environ.get('CS_SRC',CST+'src')+'/'; CSR=os.environ.get('CS_REF',CST+'ref')+'/'
 import numpy as np, cv2; from PIL import Image
-R='/home/claude/dl/rbx/'; O='/root/w/tx2/'; rng=np.random.default_rng(5); S=2048
+R=CSD+'rbx/'; O=CSW+'tx2/'; rng=np.random.default_rng(5); S=2048
 L=lambda p: np.array(Image.open(R+p+'.tga').convert('RGB'))
 lab=lambda a:cv2.cvtColor(a.astype(np.float32)/255,cv2.COLOR_RGB2LAB)
 rgb=lambda a:(np.clip(cv2.cvtColor(a.astype(np.float32),cv2.COLOR_LAB2RGB),0,1)*255+.5).astype(np.uint8)

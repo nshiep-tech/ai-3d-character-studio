@@ -1,7 +1,9 @@
+import os; CST=os.path.dirname(os.path.abspath(__file__))+'/'; CSW=os.environ.get('CS_WORK',CST+'work')+'/'; CSD=os.environ.get('CS_SRC',CST+'src')+'/'; CSR=os.environ.get('CS_REF',CST+'ref')+'/'
+import os
 import bpy, math, sys, numpy as np
 from mathutils import Matrix, Quaternion, Vector
-R='/home/claude/dl/rbx/'; T='/root/w/tex/'
-OUT='/root/w/raw2.glb'
+R=CSD+'rbx/'; T=CSW+'tex/'
+OUT=CSW+'raw2.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.fps=30
 def load(a):
@@ -44,7 +46,7 @@ def cutf(o,kill):
 shirt=PA['body']; adopt(shirt,arm1); legs=P2['body']; adopt(legs,arm2); shoes=PS['body']; adopt(shoes,arm)
 # tay áo rút lên giữa bắp tay như ảnh mẫu; da cánh tay kéo dài theo
 from PIL import Image as _I
-_mk=np.array(_I.open('/root/w/tx2/shirt_mask.png').convert('RGB'))[...,0]; uvS=shirt.data.uv_layers.active.data; wh={}
+_mk=np.array(_I.open(CSW+'tx2/shirt_mask.png').convert('RGB'))[...,0]; uvS=shirt.data.uv_layers.active.data; wh={}
 for p in shirt.data.polygons:
     us=[uvS[l].uv for l in p.loop_indices]; cu=sum((u.x for u in us))/len(us); cv=1-sum((u.y for u in us))/len(us); w=_mk[min(1023,max(0,int(cv*1024))),min(1023,max(0,int(cu*1024)))]
     for i in p.vertices: wh.setdefault(i,[]).append(w>90)
@@ -106,7 +108,7 @@ LE,RE=B('LEye'),B('REye'); MC=(B('LMouthCorner')+B('RMouthCorner'))/2; NT=B('MNo
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(max(0,min(1,(x-a)/(b-a))))
 # ---------- KHÓA KHUÔN MẶT: kéo lưới theo 468 điểm mốc đo từ ảnh mẫu
 from scipy.interpolate import RBFInterpolator
-ML=np.load('/root/w/model_lm.npy'); MS=np.load('/root/w/model_shape.npy'); RS=np.load('/root/w/ref_shape.npy'); import glob
+ML=np.load(CSW+'model_lm.npy'); MS=np.load(CSW+'model_shape.npy'); RS=np.load(CSW+'ref_shape.npy'); import glob
 bmT=BVHTree.FromPolygons([v.co.copy() for v in head.data.vertices],[tuple(p.vertices) for p in head.data.polygons])
 IOD=abs(ML[263,0]-ML[33,0])*1.03; EZ=(ML[33,1]+ML[263,1])/2; src=[];dst=[]
 Dz=(RS[:,2]-RS[[33,263],2].mean())-(MS[:,2]-MS[[33,263],2].mean())
@@ -121,7 +123,7 @@ for v in head.data.vertices:
 src=np.array(src); dst=np.array(dst); print('điểm mốc dùng',nl,'neo',len(src)-nl,'dịch tb mm',np.abs(dst[:nl]).mean(0)*1000)
 rb0=RBFInterpolator(src,dst,kernel='thin_plate_spline',smoothing=8e-6,neighbors=140); STG=[rb0]
 hb_=[np.array(v.co) for v in head.data.vertices]
-for fn in sorted(glob.glob('/root/w/fit_*.npy')):                              # sai số đo lại trên ảnh render của chính mô hình
+for fn in sorted(glob.glob(CSW+'fit_*.npy')):                              # sai số đo lại trên ảnh render của chính mô hình
     M2=np.load(fn); cur=np.array(hb_)
     for r in STG: cur=cur+r(cur)
     tb=BVHTree.FromPolygons([Vector(c) for c in cur],[tuple(p.vertices) for p in head.data.polygons]); s2=[];d2=[]
@@ -137,7 +139,11 @@ def rbf(p):
     for r in STG: q=q+r(q)
     for c in EYC:                                                             # mở mi mắt đúng độ mở trong ảnh mẫu
         k=np.exp(-(((q[:,0]-c[0])/.021)**2+((q[:,2]-c[2])/.0125)**2)**1.7)*(q[:,1]<0); q[:,0]+=(q[:,0]-c[0])*.05*k; q[:,2]+=(q[:,2]-c[2])*np.where(q[:,2]>c[2],.22,.02)*k
+    if PROF is not None:                                                      # góc nghiêng: chỉ chỉnh chiều sâu theo viền ảnh mẫu
+        zz,dy,wx=PROF; d=np.interp(q[:,2],zz,dy,left=0,right=0); s_=np.interp(q[:,2],zz,wx); f=np.interp(q[:,2],zz,PY); k=np.exp(-(np.abs(q[:,0])/s_)**2.2)*np.clip(1-(q[:,1]-f-.012)/.03,0,1); q[:,1]+=d*k
     return q-p0
+PROF=None
+if os.path.exists(CSW+'prof_fit.npz') and not os.environ.get('NOPROF'): _p=np.load(CSW+'prof_fit.npz'); PROF=(_p['z'],_p['dy'],_p['w']); PY=_p['y']
 uvl=head.data.uv_layers.active.data; eyeV=set()
 for p in head.data.polygons:
     us=[uvl[l].uv for l in p.loop_indices]
@@ -157,8 +163,8 @@ bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.act
 for n,k in(('Bip01 LEye',True),('Bip01 REye',False)): e=arm.data.edit_bones[n]; e.head+=EC[k]; e.tail+=EC[k]
 bpy.ops.object.mode_set(mode='OBJECT'); LE,RE=B('LEye'),B('REye')
 head.data.calc_loop_triangles(); tr=head.data.loop_triangles; vn=[v.normal for v in head.data.vertices]
-np.savez('/root/w/head_uv.npz',uv=np.array([[(uvl[l].uv.x,1-uvl[l].uv.y) for l in t.loops] for t in tr]),pos=np.array([[tuple(head.data.vertices[i].co) for i in t.vertices] for t in tr]),ny=np.array([[vn[i].y for i in t.vertices] for t in tr]),meta=np.array([EZ,IOD]))
-import subprocess; print(subprocess.run(['python3','/root/w/face_tex.py'],capture_output=True,text=True))
+np.savez(CSW+'head_uv.npz',uv=np.array([[(uvl[l].uv.x,1-uvl[l].uv.y) for l in t.loops] for t in tr]),pos=np.array([[tuple(head.data.vertices[i].co) for i in t.vertices] for t in tr]),ny=np.array([[vn[i].y for i in t.vertices] for t in tr]),meta=np.array([EZ,IOD]))
+import subprocess; print(subprocess.run(['python3',CST+'face_tex.py'],capture_output=True,text=True))
 # ---------- tỷ lệ đầu/vai theo ảnh mẫu: đầu lớn hơn 10%
 J=Vector((0,.045,neck.z+.01)); HS=.10
 def hsc(p): return J+(p-J)*(1+HS*ss(neck.z+.005,neck.z+.085,p.z))
@@ -193,8 +199,8 @@ def mkmesh(name,V,F,UV,W):
     print(name,len(F)); return o
 shW=NN(shirt)
 shirt.data.update(); shirt.data.calc_loop_triangles(); ul_=shirt.data.uv_layers.active.data; vnS=[v.normal.copy() for v in shirt.data.vertices]
-np.savez('/root/w/shirt_uv.npz',uv=np.array([[(ul_[l].uv.x,1-ul_[l].uv.y) for l in t.loops] for t in shirt.data.loop_triangles]),pos=np.array([[tuple(shirt.data.vertices[i].co) for i in t.vertices] for t in shirt.data.loop_triangles]),ny=np.array([[vnS[i].y for i in t.vertices] for t in shirt.data.loop_triangles]),meta=np.array([WAIST,neck.z-.070]))
-print(subprocess.run(['python3','/root/w/shirt_tex.py'],capture_output=True,text=True).stderr[-400:])
+np.savez(CSW+'shirt_uv.npz',uv=np.array([[(ul_[l].uv.x,1-ul_[l].uv.y) for l in t.loops] for t in shirt.data.loop_triangles]),pos=np.array([[tuple(shirt.data.vertices[i].co) for i in t.vertices] for t in shirt.data.loop_triangles]),ny=np.array([[vnS[i].y for i in t.vertices] for t in shirt.data.loop_triangles]),meta=np.array([WAIST,neck.z-.070]))
+print(subprocess.run(['python3',CST+'shirt_tex.py'],capture_output=True,text=True).stderr[-400:])
 # ---------- VÁY xếp ly ca-rô, dài ngang gối
 CY=(B('L Thigh').y+B('Pelvis').y)/2; NP=20; PER=6; NA=NP*PER; NR=16; V=[];F=[];UV=[];W=[]
 def rad(th,z):
@@ -300,9 +306,9 @@ def emit(pts,width,colm,wave,ph,out_fn,taper=.55,v0=0.):
     b=len(V); N=len(pts)-1; Ls=[0]
     for i in range(N): Ls.append(Ls[-1]+(pts[i+1]-pts[i]).length)
     for i,q in enumerate(pts):
-        t=Ls[i]/Ls[-1]; T=(pts[min(N,i+1)]-pts[max(0,i-1)]).normalized(); out=out_fn(q,T); sd=T.cross(out).normalized(); am=wave*2.1*ss(.25,.7,t)
-        q=q+sd*math.sin(Ls[i]*27+ph)*am+out*(math.cos(Ls[i]*27+ph)*am*.45+am*.6); w=width*(.55+.45*min(1,t*5))*(1-taper*t**2.2)
-        roll=.5*math.sin(Ls[i]*27+ph+1)*ss(.4,.9,t); s2=(sd*math.cos(roll)+out*math.sin(roll))
+        t=Ls[i]/Ls[-1]; T=(pts[min(N,i+1)]-pts[max(0,i-1)]).normalized(); out=out_fn(q,T); sd=T.cross(out).normalized(); am=wave*1.75*ss(.28,.85,t)
+        q=q+sd*math.sin(Ls[i]*(30+4*math.sin(ph*3.1))+ph)*am+out*(math.cos(Ls[i]*30+ph)*am*.55+am*.7); w=width*(.55+.45*min(1,t*5))*(1-taper*t**2.2)
+        roll=.35*math.sin(Ls[i]*30+ph+1)*ss(.4,.9,t); s2=(sd*math.cos(roll)+out*math.sin(roll))
         for k in(-1,0,1): V.append(q+s2*k*w/2-out*(.12*w if k else 0)); UV.append(((colm+.5+k*.47)/CO,1-(v0+t*(.985-v0)))); HZ.append(q.z)
     for i in range(N):
         for k in(0,1): F.append((b+i*3+k,b+i*3+k+1,b+i*3+4+k,b+i*3+3+k))
@@ -313,7 +319,7 @@ def long(y0,az,tip,width,off,colm,wave,jit=0):
     a=math.radians(az); sx=1 if math.sin(a)>0 else -1; H=Vector((math.sin(a),math.cos(a),0)); c=Vector((0,C.y+y0*.55,C.z)); up=Vector((PX*3,y0*4.2,1)).normalized(); pts=[]
     for i in range(8):
         f=i/7*math.pi/2; d=(up*math.cos(f)+H*math.sin(f)); d=(d+Vector((sx*.05*min(1,abs(az)/50),0,0))).normalized(); lift=off*(.25+.75*min(1,i/3))+.006*math.sin(f*2); pts.append(hsurf(c,d,lift))
-    front=(az<-62); p=pts[-1].copy(); lim=random.uniform(.066,.112) if front else random.uniform(.0,.125); n=17; st=(p.z-tip)/n; zj=MC.z-.02
+    front=(az<-62); p=pts[-1].copy(); lim=random.uniform(.066,.112) if front else random.uniform(.0,.125); n=23; st=(p.z-tip)/n; zj=MC.z-(.02 if front else -.015)
     for i in range(n):
         q=p+Vector((0,0,-st))
         if q.z>zj+.01:
@@ -324,18 +330,18 @@ def long(y0,az,tip,width,off,colm,wave,jit=0):
             if abs(q.x)>max(lim,.03): q.x+=(sx*max(lim,.03)-q.x)*.22
             sg=-1 if front else 1; y=surf(q.x,q.z,sg)
             if y is not None:
-                tg=y+sg*(off+(.007 if front else .002)); q.y=p.y+(max(-.034,min(.012,min(q.y+.006,tg)-p.y)) if front else max(-.012,min(.03,max(q.y-.007,tg)-p.y)))
+                tg=y+sg*(off+(.007 if front else .002)); q.y=p.y+(max(-.034,min(.012,min(q.y+.006,tg)-p.y)) if front else max(-.012,min(.05,max(q.y-.007,tg)-p.y)))
         p=q; pts.append(p.copy())
     if sx>0:                                                                 # bên trái vén sau tai, lộ tai
         for q in pts:
             q.y=max(q.y,-1+1.064*1 if q.z<LE.z+.012 else q.y)
     if abs(az)>60:                                                           # chừa khoảng trống cho mắt và má
         for q in pts:
-            if q.y<.045 and q.z<LE.z+.062: q.y=max(q.y,.012*ss(LE.z+.05,LE.z+.01,q.z)*ss(MC.z-.07,MC.z-.03,q.z)-.05*(1-ss(LE.z+.05,LE.z+.01,q.z)*ss(MC.z-.07,MC.z-.03,q.z))); q.x=sx*max(abs(q.x),.064+.030*ss(LE.z+.062,LE.z+.02,q.z))
+            if q.y<.045 and q.z<LE.z+.062: q.y=max(q.y,.034*ss(LE.z+.05,LE.z+.01,q.z)*ss(MC.z-.07,MC.z-.03,q.z)-.05*(1-ss(LE.z+.05,LE.z+.01,q.z)*ss(MC.z-.07,MC.z-.03,q.z))); q.x=sx*max(abs(q.x),.064+.030*ss(LE.z+.062,LE.z+.02,q.z))
     for _ in range(2): pts=[pts[0]]+[(pts[i-1]+pts[i]*2+pts[i+1])/4 for i in range(1,len(pts)-1)]+[pts[-1]]
     def out(q,T):
         k=max(0,min(1,(MC.z+.03-q.z)/.1)); r=radial(q,T); fl=Vector((q.x*.6,-.1 if front else .1,0)).normalized(); o=r*(1-k)+fl*k; return (o-T*o.dot(T)).normalized()
-    emit(pts,width,colm,wave,random.uniform(0,6.28) if jit else (sx*1.2+az*.02),out)
+    emit(pts,width,colm,wave,sx*1.2+az*.045+y0*9+random.gauss(0,.45),out)
 BT=WZ+.05; FT=WZ+.07
 for layer,(n,off,cm,wd,wv) in enumerate([(30,.005,0,.046,.010),(30,.009,1,.042,.013),(26,.013,2,.038,.015),(22,.018,3,.032,.017),(12,.016,4,.034,.019)]):
     for sx in(-1,1):
@@ -356,11 +362,11 @@ def bang(x0,sx,L,width,colm,sweep):
 for i in range(13):                                                           # mái thưa giữa trán: sợi mảnh
     x0=-.024+.004*i; sx=-1 if x0<PX else 1; bang(x0,sx,random.uniform(.060,.082),random.uniform(.008,.013),(4,5)[i%2],random.uniform(.004,.016))
 for sx in(-1,1):                                                              # mái bay hai bên: dày ở chân, tơi ở ngọn, ôm xuống gò má
-    for i in range(16): bang(PX+sx*(.012+.0030*i),sx,.088+.0036*i+random.uniform(-.008,.010),random.uniform(.016,.024),(4,3,4,2)[i%4],.050-.0009*i+random.uniform(-.005,.005))
+    for i in range(11): bang(PX+sx*(.008+.0044*i),sx,.080+.0050*i+random.uniform(-.008,.010),random.uniform(.010,.017),(4,3,4,4)[i%4],.056-.0016*i+random.uniform(-.005,.005))
 for i in range(12): long(random.uniform(-.06,.05),random.choice([-1,1])*random.uniform(20,130),MC.z-random.uniform(-.02,.22),.034,random.uniform(.010,.019),5,.018,1)
 npush=0
 for i,p in enumerate(V):                                                      # không cho sợi tóc nào chui vào trong áo
-    if p.z<neck.z-.005 and abs(p.x)<.17:
+    if p.z<neck.z+.045 and abs(p.x)<.17:
         yf_=surf(p.x,p.z,-1); yb_=surf(p.x,p.z,1)
         if yf_ is None or yb_ is None: continue
         if yf_-.005<p.y<yb_+.005:
@@ -373,7 +379,7 @@ for i,z in enumerate(HZ):
     a=ss(neck.z-.055,neck.z+.075,z); d={k:v*(1-a) for k,v in bw.w(V[i],6,True).items()}; d['Bip01 Head']=d.get('Bip01 Head',0)+a; W.append(d)
 bad=[i for i,p in enumerate(V) if abs(p.x)>.3 or abs(p.y)>.35 or not W[i] or sum(W[i].values())<.5]; print('đỉnh tóc lỗi',len(bad),[tuple(V[i]) for i in bad[:3]],[W[i] for i in bad[:3]])
 lng=mkmesh('LongHair',V,F,UV,W)
-T2='/root/w/tx2/'
+T2=CSW+'tx2/'
 def img(p,cs): i=bpy.data.images.load(p,check_existing=True); i.colorspace_settings.name=cs; return i
 def mat(o,n,alpha=False,orm=None,nrm=None,rough=.6,solid=None,name=None):
     m=bpy.data.materials.new(name or n); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); out=nt.nodes.new('ShaderNodeOutputMaterial'); b=nt.nodes.new('ShaderNodeBsdfPrincipled'); nt.links.new(b.outputs[0],out.inputs[0]); b.inputs['Roughness'].default_value=rough
@@ -469,7 +475,7 @@ def feet(frames,hip,half=.058):                                               # 
                 if k in fr: fr[k]=q3@fr[k]
 for name,clip,loco in CL:
     before=set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=f'/home/claude/dl/anims/{clip}.fbx',automatic_bone_orientation=False)
+    bpy.ops.import_scene.fbx(filepath=CSD+f'anims/{clip}.fbx',automatic_bone_orientation=False)
     new=[o for o in bpy.data.objects if o not in before]; src=next(o for o in new if o.type=='ARMATURE')
     s,e=map(int,src.animation_data.action.frame_range); n=e-s+1
     frames=[]; hip=[]
@@ -524,6 +530,6 @@ for name,clip,loco in CL:
     for o in new: bpy.data.objects.remove(o,do_unlink=True)
     for pb in arm.pose.bones: pb.rotation_quaternion=(1,0,0,0); pb.location=(0,0,0)
     print('clip',name,n,flush=True)
-json.dump(info,open('/root/w/loco.json','w')); print(info)
+json.dump(info,open(CSW+'loco.json','w')); print(info)
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_image_format='AUTO',export_animation_mode='NLA_TRACKS',export_morph=True,export_morph_normal=True,export_skins=True,export_yup=True,export_force_sampling=False,export_optimize_animation_size=True,export_influence_nb=4)
 print('tris',sum(len(p.vertices)-2 for o in ALL for p in o.data.polygons))

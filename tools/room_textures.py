@@ -1,5 +1,6 @@
+import os; CST=os.path.dirname(os.path.abspath(__file__))+'/'; CSW=os.environ.get('CS_WORK',CST+'work')+'/'; CSD=os.environ.get('CS_SRC',CST+'src')+'/'; CSR=os.environ.get('CS_REF',CST+'ref')+'/'
 import numpy as np, cv2; from PIL import Image
-rng=np.random.default_rng(3); O='/root/proj/ai-3d-character-studio/public/textures/'
+rng=np.random.default_rng(3); O=CST+'../public/textures/'
 def noise(h,w,sy,sx):
     n=rng.normal(0,1,(h,w)).astype(np.float32); n=np.tile(n,(3,3)); n=cv2.GaussianBlur(n,(0,0),sigmaX=sx,sigmaY=sy)[h:2*h,w:2*w]; return (n-n.mean())/n.std()
 def wood(h,w,base,amp=1,rings=1):
@@ -34,4 +35,4 @@ im=cv2.GaussianBlur(im,(0,0),13)
 for i in range(170):
     x,y=int(rng.integers(0,W)),int(rng.integers(180,900)); r=int(rng.integers(12,40)); o=im.copy(); cv2.circle(o,(x,y),r,(250,250,214),-1,cv2.LINE_AA); a=rng.uniform(.08,.3); im=im*(1-a)+o*a
 im=cv2.GaussianBlur(im,(0,0),3.5); Image.fromarray(np.clip(im,0,255).astype(np.uint8)).save(O+'garden.jpg',quality=85)
-Image.open('/root/w/tex/mask.png').save(O+'outfit_mask.png')
+Image.open(CSW+'tex/mask.png').save(O+'outfit_mask.png')

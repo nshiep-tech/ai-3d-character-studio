@@ -64,7 +64,7 @@ export class Classroom {
   }
   _board() {
     const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 800; const g = cv.getContext('2d'), R = rnd;
-    g.fillStyle = '#33504a'; g.fillRect(0, 0, 2048, 800);
+    g.fillStyle = '#3a4a48'; g.fillRect(0, 0, 2048, 800);
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(225,238,228,${R() * 0.02})`; g.save(); g.translate(R() * 2048, R() * 800); g.rotate((R() - 0.5) * 0.7); g.fillRect(-190, -22, 380, 44); g.restore(); }
     const ink = a => `rgba(244,245,236,${a})`; g.fillStyle = ink(0.93); g.textBaseline = 'alphabetic'; g.font = '122px "Patrick Hand"'; g.save(); g.translate(1010, 300); g.rotate(-0.045); g.font = '170px "Patrick Hand"'; g.fillText('Dream Big -', 0, 0); g.fillText('Study Hard', 20, 190); g.lineWidth = 7; g.strokeStyle = ink(0.9); g.lineCap = 'round'; g.beginPath(); g.moveTo(800, 200); g.bezierCurveTo(690, 130, 745, 55, 800, 105); g.bezierCurveTo(855, 55, 910, 130, 800, 200); g.stroke(); g.restore();
     g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink(0.85); const ox = 190, oy = 400; g.beginPath(); g.moveTo(ox, oy - 210); g.lineTo(ox, oy + 190); g.moveTo(ox - 30, oy); g.lineTo(ox + 640, oy); g.lineTo(ox + 618, oy - 13); g.moveTo(ox + 640, oy); g.lineTo(ox + 618, oy + 13); g.moveTo(ox - 13, oy - 188); g.lineTo(ox, oy - 210); g.lineTo(ox + 13, oy - 188); g.stroke();

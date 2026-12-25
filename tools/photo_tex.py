@@ -5,7 +5,7 @@ def strip(im,ys,xl,xr,W=256,H=1024):
     return cv2.remap(im,mx,my,cv2.INTER_CUBIC)
 s1=strip(N3,[70,150,300,430,560,650,750,850,970],[420,350,325,312,290,275,262,268,300],[590,540,462,445,385,362,352,368,375]); s2=strip(N1,[140,300,450,600,750,850],[440,395,380,362,345,365],[500,455,470,465,425,415])
 L=np.array(Image.open('tx2/long.png')); cw=L.shape[1]//6
-def even(s): s=s.astype(np.float32); lo=cv2.GaussianBlur(s,(0,0),70); m=np.array([38,34,34],np.float32); d=s-lo; d=np.where(d>0,d*1.05*np.array([.92,1,1.02],np.float32),d*.7); return np.clip(m+d+(lo-lo.mean((0,1)))*.15,10,120)
+def even(s): s=s.astype(np.float32); lo=cv2.GaussianBlur(s,(0,0),70); m=np.array([42,37,36],np.float32); d=s-lo; d=np.where(d>0,d*1.05*np.array([.92,1,1.02],np.float32),d*.7); return np.clip(m+d+(lo-lo.mean((0,1)))*.15,10,120)
 c=[even(s1),even(s2),even(s1[:,::-1]),even(s2[:,::-1]),even(s1),even(s2)]
 for i in range(6): L[:,i*cw:(i+1)*cw,:3]=cv2.resize(c[i],(cw,L.shape[0])).astype(np.uint8)
 Image.fromarray(L).save('tx2/long.png')

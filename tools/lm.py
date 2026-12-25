@@ -1,8 +1,9 @@
+import os; CST=os.path.dirname(os.path.abspath(__file__))+'/'; CSW=os.environ.get('CS_WORK',CST+'work')+'/'; CSD=os.environ.get('CS_SRC',CST+'src')+'/'; CSR=os.environ.get('CS_REF',CST+'ref')+'/'
 import numpy as np, cv2
 from ai_edge_litert.interpreter import Interpreter
-D='/root/w/mpw/mediapipe/modules/face_landmark/'
+D=CSW+'mpw/mediapipe/modules/face_landmark/'
 _i=Interpreter(D+'face_landmark.tflite'); _i.allocate_tensors(); _in=_i.get_input_details()[0]; _o=_i.get_output_details()
-import sys; sys.path.insert(0,'/root/w/mpw/mediapipe/python/solutions')
+import sys; sys.path.insert(0,CSW+'mpw/mediapipe/python/solutions')
 def run(img,cx,cy,size,ang):
     """img RGB; trả 468 điểm (x,y,z) theo pixel ảnh, có tinh chỉnh mắt môi"""
     for _ in range(3):
