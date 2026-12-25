@@ -16,7 +16,7 @@ export class Online {
   async enter({ name, code, host }, say) {
     this.url = await serverUrl(); if (!this.url) return 'Phòng nhiều người chưa nối máy chủ. Hiện bạn vẫn dùng được studio một mình.'; const w = await this._wake(say); if (w) return w; say('Đang vào phòng…'); const old = store.get(), s = await this._post('/api/session', { displayName: name, ...(code && { accessCode: code }), ...(host && { hostCode: host }), ...(old && { previousToken: old }) }); if (!s.ok) return s.text;
     this.token = s.data.token; this.host = s.data.role === 'host'; store.set(this.token); this.why = null; try { await this.net.connect({ url: this.url, token: this.token, space: this.a.space, wear: () => packWear(this.a.getWear()) }); } catch (e) { return e.message; }
-    this.active = true; const me = this.net.me, ch = this.a.ch; { let d = 99, h = 0; this.net.players.forEach((p, id) => { const x = p.x - me.x, z = p.z - me.z, r = Math.hypot(x, z) / 100; if (id !== this.net.selfId && r < d) { d = r; h = Math.atan2(x, z); } }); ch.place(me.x / 100, me.z / 100, h); } // quay mặt về phía người đã ở trong phòng
+    this.active = true; const me = this.net.me, ch = this.a.ch; { let d = 99, h = 0; this.net.players.forEach((p, id) => { const x = p.x - me.x, z = p.z - me.z, r = Math.hypot(x, z) / 100; if (id !== this.net.selfId && r < d) { d = r; h = Math.atan2(x, z); } }); this.seen = this.net.layout; if (this.seen) this.a.onLayout(this.seen); else if (this.net.players.size === 1) this.layout(this.a.getLayout()); ch.place(me.x / 100, me.z / 100, h); ch.unstick(); } // quay mặt về phía người đã ở trong phòng
     this.seat = ''; ch.claim = async k => { const r = await this.net.request('seat', { seat: k }); if (r.ok) this.seat = k; return r.ok; }; await ch.claim('');
     const vo = this.voice = createVoiceClient(); this.stop = reportVoice(this.net, vo); const go = () => { if (!this.active || this.voice !== vo) return; if (this.net.players.size < 2) { setTimeout(go, 700); return; } void vo.connect(async () => { const t = await this._post('/api/voice-token', {}, this.token); if (!t.ok) throw new Error(t.text); return t.data; }); }; go(); // chỉ nối voice khi có từ hai người, để tiết kiệm phút miễn phí
     return '';
@@ -25,6 +25,11 @@ export class Online {
   chat(text) { return this.net.request('chat', { text }); }
   wear() { if (this.active) void this.net.request('wear', { wear: packWear(this.a.getWear()) }); }
   switch(k, on) { if (!this.active) return; this.pending[k] = performance.now(); void this.net.request('switch', { key: k, on }); }
+  /** Gửi cách bày đồ cho mọi người trong phòng. */
+  layout(s) { if (!this.active) return; this.seen = s; this.sentL = performance.now(); void this.net.request('layout', { layout: s }); }
+  /** Các chỗ người khác đang ngồi hoặc nằm, và nơi họ đứng. */
+  taken() { const l = []; if (this.active) this.net.players.forEach((p, id) => { if (id !== this.net.selfId && p.seat) l.push(p.seat); }); return l; }
+  spots() { return this.active ? [...this.people.values()].filter(g => g.ch).map(g => g.ch.pos) : []; }
   /** Bật hoặc tắt micro. Trả về 'on' | 'off' | 'denied' | 'no-device'. */
   async mic(on) { if (!this.voice) return 'off'; const r = await this.voice.setMic(on ? 'open' : 'off'); return r === 'ok' ? (on ? 'on' : 'off') : r; }
   get talking() { return this.voice?.voiceState === VoiceState.Open; }
@@ -43,6 +48,7 @@ export class Online {
     }
     for (const id of [...this.people.keys()]) if (!alive.has(id)) this._drop(id);
     if (this.net.status !== 'online') return; this.t += dt * 1000; if (this.t >= NET.poseMs) { this.t = 0; const s = ch.snapshot(), cm = x => Math.round(x * 100), q = { x: cm(s.x), z: cm(s.z), yaw: radToDir(s.heading), slide: Math.max(0, cm(s.slide)), clip: s.clip, seq: s.seq, once: s.once, speed: Math.max(-100, Math.min(100, Math.round(s.speed * 20))), mood: s.mood }, k = JSON.stringify(q); if (k !== this.last || performance.now() - this.sentAt > 1500) { this.last = k; this.sentAt = performance.now(); this.net.pose(q); } }
+    { const L = this.net.layout; if (L && L !== this.seen && !(performance.now() - this.sentL < 900)) { this.seen = L; this.a.onLayout(L); } }
     for (const [k, on] of this.net.switches) if (!(performance.now() - this.pending[k] < 900)) this.a.onSwitch(k, !!on);
     if (this.voice && (this.vt += dt) >= 0.1) { this.vt = 0; const m = new Map(); for (const s of seen) m.set(s.id, { x: s.x, y: 1.5, z: s.z, zone: 0, profile: s.p.voiceProfile, canSpeak: s.p.voice !== VoiceState.Off }); camera.getWorldDirection(v); this.voice.update({ x: me.x, y: 1.5, z: me.z, cameraYaw: Math.atan2(v.x, v.z), zone: 0 }, m); }
   }

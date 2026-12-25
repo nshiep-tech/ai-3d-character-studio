@@ -1,5 +1,5 @@
 /** Giao thức phòng nhiều người của studio. Rút gọn từ Interactive 3D Campus của cùng tác giả; máy chủ và trang web dùng chung file này. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const NET = { maxClients: 6, patchMs: 66, poseMs: 66, interpolationDelayMs: 170, reconnectSeconds: 30, posesPerSecond: 20, poseBurst: 12, maxSpeed: 3.2 } as const;
 export const VOICE = {
   profiles: { whisper: { ref: 0.8, rolloff: 1.5, fadeFrom: 2, max: 3 }, normal: { ref: 2, rolloff: 1, fadeFrom: 10, max: 15 }, lecture: { ref: 6, rolloff: 0.5, fadeFrom: 30, max: 40 } },
@@ -13,7 +13,7 @@ export type Role = 'guest' | 'host';
 /** Hai căn phòng: vùng đi được, chỗ xuất hiện (mỗi người một chỗ), chỗ ngồi (mỗi chỗ một người). */
 export const SPACES = {
   class: { x0: -4.6, x1: 4.6, z0: -4.6, z1: 5.4, spawn: [[-1, 1.75], [-1.7, 2.3], [0.6, 2.4], [-1.6, 0.6], [1.4, 2.6], [-0.2, 3]], seats: ['desk'] },
-  bedroom: { x0: -2.5, x1: 2.5, z0: -3, z1: 3, spawn: [[0.5, 0.2], [-0.2, 1.3], [1.2, 1], [0.6, 1.8], [-0.7, 1.9], [0.4, -1.2]], seats: ['desk', 'bed', 'bed2', 'lie'] },
+  bedroom: { x0: -2.5, x1: 2.5, z0: -3, z1: 3, spawn: [[0.5, 0.2], [-0.2, 1.3], [1.2, 1], [0.6, 1.8], [-0.7, 1.9], [0.4, -1.2]], seats: ['desk', 'g1', 'g2', 'g3', 'bed', 'bed2', 'lie'] },
 } as const;
 export type Space = keyof typeof SPACES;
 /** Công tắc dùng chung trong phòng ngủ: ai bấm thì mọi người cùng thấy. */
@@ -28,6 +28,8 @@ export function isPose(v: unknown): v is Pose {
 }
 /** Trang phục: "hair=long;topC=#2f3950;...". Chỉ nhận chữ, số và mã màu. */
 export const isWear = (v: unknown): v is string => typeof v === 'string' && v.length <= 300 && /^[a-zA-Z0-9=#;]*$/.test(v);
+/** Cách bày đồ của phòng: chuỗi JSON ngắn; trang web kiểm từng món khi nạp, máy chủ chỉ chặn chuỗi lạ. */
+export const isLayout = (v: unknown): v is string => { if (typeof v !== 'string' || v.length > 3000 || !/^[A-Za-z0-9\[\]{}:,".\-]*$/.test(v)) return false; try { const o = JSON.parse(v); return typeof o === 'object' && o !== null && Array.isArray(o.a) && typeof o.b === 'object'; } catch { return false; } };
 export const packWear = (o: Record<string, string>): string => Object.entries(o).map(([k, v]) => `${k}=${v}`).join(';');
 export const unpackWear = (s: string): Record<string, string> => Object.fromEntries(s.split(';').filter(Boolean).map((p) => p.split('=') as [string, string]).filter((p) => p.length === 2));
 export function cleanText(v: unknown, max: number): string | null {

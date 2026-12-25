@@ -12,7 +12,7 @@ export function createNet() {
   let room: Room | null = null, status: Status = 'offline', selfId = '', reqId = 0, wanted = false, opened: { url: string; token: string; space: Space; wear: () => string } | null = null, clock = new ServerClock();
   const tracks = new Map<string, Track>(), yaws = new Map<string, number>(), waiting = new Map<number, (r: Result) => void>(), statusFns = new Set<(s: Status) => void>(), handlers = new Map<string, Set<(m: any) => void>>();
   const set = (s: Status) => { if (s === status) return; status = s; if (s !== 'online') { for (const f of waiting.values()) f({ ok: false, code: 'OFFLINE' }); waiting.clear(); } for (const f of statusFns) f(s); }, emit = (k: string, m: unknown) => { for (const f of handlers.get(k) ?? []) f(m); };
-  const state = () => room?.state as unknown as { serverTimeMs: number; players?: Map<string, PlayerState>; switches?: Map<string, number> } | undefined;
+  const state = () => room?.state as unknown as { serverTimeMs: number; players?: Map<string, PlayerState>; switches?: Map<string, number>; layout?: string } | undefined;
   function onState(): void {
     const s = state(); if (!s?.players) return; clock.add(performance.now(), s.serverTimeMs); s.players.forEach((p, id) => { if (id === selfId) return; let t = tracks.get(id); if (!t) tracks.set(id, (t = new Track())); t.push({ t: s.serverTimeMs, x: p.x / 100, y: p.slide / 100, z: p.z / 100, yaw: p.yaw }); });
     for (const id of tracks.keys()) if (!s.players.has(id)) { tracks.delete(id); yaws.delete(id); }
@@ -32,7 +32,7 @@ export function createNet() {
   return {
     async connect(o: { url: string; token: string; space: Space; wear: () => string }) { opened = o; wanted = true; selfId = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(o.token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)))).sub; set('connecting'); try { await join(); } catch (e) { wanted = false; room = null; set('offline'); throw new Error(FINAL[(e as { code?: number }).code ?? 0] ?? (e as Error).message ?? 'Không vào được phòng'); } },
     async leave() { wanted = false; const r = room; room = null; tracks.clear(); yaws.clear(); set('offline'); if (r) await Promise.race([r.leave(), new Promise((k) => setTimeout(k, 1000))]); },
-    get status() { return status; }, get selfId() { return selfId; }, get me() { return state()?.players?.get(selfId) ?? null; }, get players() { return state()?.players ?? new Map<string, PlayerState>(); }, get switches() { return state()?.switches ?? new Map<string, number>(); },
+    get status() { return status; }, get selfId() { return selfId; }, get me() { return state()?.players?.get(selfId) ?? null; }, get players() { return state()?.players ?? new Map<string, PlayerState>(); }, get layout() { return state()?.layout ?? ''; }, get switches() { return state()?.switches ?? new Map<string, number>(); },
     /** Người khác ở thời điểm vẽ, đã nội suy; heading là radian. */
     others(dt: number): Seen[] { const t = clock.renderTime(performance.now()), out: Seen[] = []; state()?.players?.forEach((p, id) => { const k = tracks.get(id); if (id === selfId || !k) return; const v = k.at(t), want = dirToRad(v.yaw), h = turn(yaws.get(id) ?? want, want, 9 * dt); yaws.set(id, h); out.push({ id, x: v.x, z: v.z, slide: v.y, heading: h, p }); }); return out; },
     pose(p: Pose) { if (status === 'online') room?.send('pose', p); },

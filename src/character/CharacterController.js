@@ -26,7 +26,9 @@ export class CharacterController {
   startSeated() { const p = seatAt(SEAT, SEAT.slide); this.seat = SEAT; this.pos.set(p.x, 0, p.z); this.slide = SEAT.slide; this.room.setChairSlide(SEAT.slide); this.heading = SEAT.heading; this.state = 'seated'; this.sitK = 1; this.anim.play('Chin', { fade: 0 }); this._apply(); }
   _apply() { this.root.position.copy(this.pos); this.root.position.y += (this.seat.lift ?? 0) * (this.sitK ?? 0); this.root.rotation.y = this.heading; }
   /** Tư thế ngồi nền: có bàn thì tay để trên bàn, ngồi giường thì tay để trên đùi. */
-  get sitBase() { return this.seat.free ? 'SitBed' : 'SitDesk'; }
+  get sitBase() { return !this.seat.free ? 'SitDesk' : this.seat.lift ? 'SitBed' : 'SitChair'; }
+  get sitMore() { return this.seat.lift ? ['SitBed', 'SitBed2'] : ['SitChair', 'SitChair2']; }
+  _usable(S) { return !S.gone && this.nav.isFree(S.x, S.standZ, 0.16); }
   tick() { return new Promise(r => this.ticks.push(r)); }
   idle(fade = 0.35) { this.state = 'stand'; this.speed = 0; this.anim.play('Idle', { fade }); this.idleT = 0; }
   // ---------- cập nhật mỗi khung hình
@@ -34,7 +36,7 @@ export class CharacterController {
     const t = this.ticks; this.ticks = []; for (const r of t) r(dt);
     if (this.state === 'stand') { this.idleT += dt; if (this.idleT > (this.nextIdle ?? 6)) { this.idleT = 0; this.nextIdle = 8 + Math.random() * 6; const l = this._have(STANDING).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1 }); } }
     const ks = this.seated ? 1 : 0; this.sitK = (this.sitK ?? 0) + (ks - (this.sitK ?? 0)) * (1 - Math.exp(-dt * 2.2));
-    if (this.state === 'seated') { this.deskT = (this.deskT ?? 0) + dt; if (this.anim.name === this.sitBase || this.anim.name === 'SitBed2' || DESK.includes(this.anim.name)) { if (this.deskT > 11) { this.deskT = 0; const l = this._have(this.seat.free ? ['SitBed', 'SitBed2'] : [this.sitBase, ...DESK]).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1.1 }); } } else this.deskT = 0; }
+    if (this.state === 'seated') { this.deskT = (this.deskT ?? 0) + dt; if (this.anim.name === this.sitBase || /^Sit(Bed|Chair)/.test(this.anim.name) || DESK.includes(this.anim.name)) { if (this.deskT > 11) { this.deskT = 0; const l = this._have(this.seat.free ? this.sitMore : [this.sitBase, ...DESK]).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1.1 }); } } else this.deskT = 0; }
     this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = this.anim.name === 'Look' || CLOSED.includes(this.anim.name) || READING.includes(this.anim.name) ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt);
   }
   /** Sách, giày và mắt nhắm theo tư thế đang diễn. */
@@ -100,18 +102,22 @@ export class CharacterController {
   /** at: 'desk' hoặc 'bed'; phòng ngủ mặc định ngồi giường, chống cằm thì cần bàn. */
   async sit(signal, chin = false, at = null) {
     if (this.onBed) { await this._getUp(); if (signal?.aborted) return; }
-    let S = SEATS[at] ?? (this.state === 'seated' && !(chin && this.seat.free) ? this.seat : (!chin && SEATS.bed) || SEAT);
+    let S = SEATS[at] ?? (this.state === 'seated' && !(chin && this.seat.free) ? this.seat : (chin ? SEAT : this._nearSeat())); if (chin && S.free) chin = false; if (S.gone) throw new Error(S.lift ? 'Giường đang được cất đi' : 'Ghế đang được cất đi'); if (!(this.state === 'seated' && this.seat === S) && !this._usable(S)) throw new Error(S.lift ? 'Mép giường đang bị vướng đồ, chưa ngồi được' : 'Trước ghế đang bị vướng, dời hoặc xoay ghế ra một chút nhé');
     if (this.state === 'seated' && this.seat === S) { this.anim.play(chin ? 'Chin' : this.sitBase, { fade: 0.8 }); return; }
     if (Math.hypot(this.pos.x - S.x, this.pos.z - S.standZ) > 0.06 || Math.abs(wrap(this.heading - S.heading)) > 0.06 || this.seated) await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) return;
-    if (this.claim && !await this.claim(keyOf(S))) { const other = S === SEAT ? null : at !== 'bed2' && await this.claim('bed2') ? 'bed2' : at ? null : await this.claim('desk') ? 'desk' : null; if (!other) throw new Error('Chỗ đó đang có người'); S = SEATS[other]; await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) { this.claim(''); return; } }
+    if (this.claim && !await this.claim(keyOf(S))) { let other = null; for (const k of S.lift ? (at === 'bed2' ? [] : ['bed2', ...(at ? [] : ['desk', 'g1', 'g2', 'g3'])]) : at ? [] : ['g1', 'g2', 'g3', 'bed', 'bed2']) if (SEATS[k] && this._usable(SEATS[k]) && await this.claim(k)) { other = k; break; } if (!other) throw new Error('Chỗ đó đang có người'); S = SEATS[other]; await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) { this.claim(''); return; } }
     this.seat = S; this.pos.x = S.x; this.pos.z = S.standZ; this.heading = S.heading; this.state = 'sitting'; const o = this.anim.once('SitDown', { fade: 0.25, early: 0.45, speed: 1.35 }); while (!o.done) await this.tick();
     this.anim.play(chin ? 'Chin' : this.sitBase, { fade: chin ? 1.0 : 0.7 }); if (S.slide) await this._slideTo(S.slide, 0.95); this.state = 'seated'; // không ngắt giữa lúc ngồi để tránh tư thế dở dang
   }
-  async _slideTo(v, dur) { const a = this.slide; let t = 0; while (t < 1) { t = Math.min(1, t + (await this.tick()) / dur); const e = t * t * (3 - 2 * t); this.slide = a + (v - a) * e; const p = seatAt(this.seat, this.slide); this.pos.x = p.x; this.pos.z = p.z; this.room.setChairSlide(this.slide); } }
+  /** Phòng ngủ: chỗ ngồi gần nhất còn dùng được. */
+  _nearSeat() { if (!SEATS.bed) return SEAT; let b = null, d = 1e9; for (const k in SEATS) { const s = SEATS[k], q = Math.hypot(s.x - this.pos.x, s.standZ - this.pos.z); if (k !== 'bed2' && q < d && this._usable(s)) { d = q; b = s; } } return b ?? SEATS.bed; }
+  /** Đồ vừa đặt trúng chỗ đứng thì bước sang chỗ trống gần nhất. */
+  unstick() { if (this.seated || this.nav.isFree(this.pos.x, this.pos.z, 0.12)) return; const p = this.room.nearest(this.pos.x, this.pos.z); if (p) { [this.pos.x, this.pos.z] = p; this._apply(); this.phys?.reset(); } }
+  async _slideTo(v, dur) { const a = this.slide; let t = 0; while (t < 1) { t = Math.min(1, t + (await this.tick()) / dur); const e = t * t * (3 - 2 * t); this.slide = a + (v - a) * e; const p = seatAt(this.seat, this.slide); this.pos.x = p.x; this.pos.z = p.z; if (this.seat === SEAT) this.room.setChairSlide(this.slide); } }
   /** Lên giường: ngồi mép giường, nhấc chân lên, rồi tựa gối đọc sách hoặc nằm. */
   async lie(signal, read = false) {
-    if (!LIE) throw new Error('Phòng này không có giường'); const clip = read ? 'ReadBed' : 'Lie', at = read ? LIE.read : LIE.rest; if (this.state === 'lying' && this.anim.name === clip) return;
-    if (this.state !== 'lying') { if (this.state !== 'seated' || !this.seat.free) await this.sit(signal, false, 'bed'); if (signal?.aborted || this.state !== 'seated') return; }
+    if (!LIE) throw new Error('Phòng này không có giường'); if (LIE.gone) throw new Error('Giường đang được cất đi'); const clip = read ? 'ReadBed' : 'Lie', at = read ? LIE.read : LIE.rest; if (this.state === 'lying' && this.anim.name === clip) return;
+    if (this.state !== 'lying') { if (this.state !== 'seated' || !this.seat.lift) await this.sit(signal, false, 'bed'); if (signal?.aborted || this.state !== 'seated') return; }
     if (this.claim && !await this.claim('lie')) throw new Error('Trên giường đang có người'); const b = this.bodyPosition(), seated = this.state === 'seated'; this.state = 'turning';
     if (seated) { this.body = new THREE.Vector3(b.x, 0, b.z); await this._shift([this.pos.x, this.pos.z, this.heading], [LIE.up[0], LIE.up[1], LIE.heading], 'BedUp', 1.5); }
     await this._shift([this.pos.x, this.pos.z, this.heading], [at[0], at[1], LIE.heading], clip, 1.4); this.state = 'lying';

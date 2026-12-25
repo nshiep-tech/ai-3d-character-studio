@@ -106,3 +106,12 @@
 - Ngồi giường: dựng lại tư thế, bàn chân chạm sàn, gối khép, tay xếp trên đùi hoặc chống ra sau (trước đây hai cẳng chân bắt chéo, tay lơ lửng).
 - Thêm nằm nghỉ, tựa giường đọc sách (có sách, chăn, lật trang), mở và đóng tủ quần áo; ruột tủ có quần áo treo, đồ gấp, giày, hộp. Tư thế mới dựng bằng động học ngược trong `src/character/Poses.js`.
 - Hạn chế: chưa có nhân vật nam anime; các tư thế mới không phải mocap; hai người đi xuyên qua nhau được; mới thử hai người trên một máy với âm thanh giả lập.
+
+## 0.12.0 (26/12/2026)
+
+- Bàn tay: sửa lỗi lật ngược lòng bàn tay ở các dáng tự dựng, chia vòng xoay cổ tay cho cẳng tay, gập từng ngón riêng; cầm sách bằng ngón cái và bốn ngón đỡ bìa, trang sách quay về người đọc.
+- Phòng ngủ: 14 món đồ dời, xoay, cất, lấy lại được; thêm ghế, tủ đầu giường, cây, tủ sách... Chỗ ngồi, chỗ nằm, vùng bấm và bản đồ đi theo đồ.
+- Ghế đặt đâu ngồi đó, tối đa 4 ghế; kéo ghế về gần bàn thì tự vào chỗ học.
+- Ánh sáng phòng trống tính riêng (`shell.py`, `shellmap.py`) để xóa bóng cũ nơi đồ vừa rời đi.
+- Phòng nhiều người: cách bày dùng chung, giao thức 3; đồ đang có người dùng thì không dời được.
+- Giới hạn: quầng đèn ngủ trên tường không đi theo đèn khi dời; bóng cũ trên thảm vẫn còn.

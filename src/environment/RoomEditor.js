@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROOM, SEAT, BED, seatAt } from './Space.js';
+import { ROOM, SEAT, BED, WALL, KEEP, seatAt } from './Space.js';
 const M = (c, r = 0.6, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o }), cyl = (a, b, h, y, x = 0, z = 0, n = 24) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 /** Đồ có thể thêm: mã, tên, rộng, sâu, cách dựng, có chắn đường không. */
 const ALL = {
@@ -15,49 +15,66 @@ const ALL = {
   rug: ['Thảm tròn', 1.7, 1.7, R => { [[0.85, '#8fa3bf'], [0.72, '#e9e2d6'], [0.62, '#8fa3bf'], [0.3, '#e9e2d6']].forEach(([r, c], i) => R.add(new THREE.CircleGeometry(r, 56).rotateX(-Math.PI / 2).translate(0, 0.006 + i * 0.0016, 0), M(c, 1), { cast: false })); }, false],
 };
 /** Phòng ngủ chỉ dùng những món không cần khuôn mẫu của lớp học. */
-export const CATALOG = BED ? Object.fromEntries(['beanbag', 'lamp', 'rug', 'robot', 'globe'].map(k => [k, ALL[k]])) : ALL;
-const MAX = 24, TALL = ['plant', 'lamp', 'bookcase', 'whiteboard', 'globe'];
+const copy = (name, id, w, d) => [name, w, d, R => { const o = R.items.find(i => i.id === id), tag = v => o.inner.traverse(m => { m.userData.item = v; }); tag(undefined); const g = o.inner.clone(); tag(o); g.traverse(m => { if (m.isMesh) { m.castShadow = true; R._free(m, true); } }); if (id === 'chair') g.children[0].position.x = 0; g.position.set(-o.home[0], 0, -o.home[1]); R.group.add(g); }];
+export const CATALOG = BED ? { chair: copy('Ghế', 'chair', 0.46, 0.48), nightstand: copy('Tủ đầu giường', 'ns1', 0.47, 0.44), plant: copy('Cây lá to', 'plant1', 0.58, 0.56), plant2: copy('Chậu cây', 'plant2', 0.52, 0.5), case: copy('Tủ sách', 'case', 0.36, 0.52), ...Object.fromEntries(['beanbag', 'lamp', 'rug', 'robot', 'globe'].map(k => [k, ALL[k]])) } : ALL;
+const MAX = 24, TALL = ['plant', 'plant2', 'lamp', 'bookcase', 'whiteboard', 'globe', 'tall', 'case'], HIGH = { case: 2.4, plant: 1.6, plant2: 1.35, lamp: 1.63 }, G3 = ['g1', 'g2', 'g3'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const NEAR = []; for (let a = -12; a <= 12; a++) for (let b = -12; b <= 12; b++) NEAR.push([a / 10, b / 10]); NEAR.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
 /** Sắp xếp phòng: chạm để chọn, kéo để dời, xoay, cất, thêm; tự lưu và hoàn tác. */
 export class RoomEditor {
   constructor(room, ch, on) { this.room = room; this.ch = ch; this.on = on; this.sel = null; this.undo = []; this.seq = 0; this.active = false; this.ray = new THREE.Raycaster(); this.ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3b82f6', transparent: true, opacity: 0.32, depthWrite: false })); this.ring.position.y = 0.012; this.ring.visible = false; room.group.add(this.ring); this.floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); }
   /** Vị trí hợp lệ: trong phòng, không đè nhân vật, chỗ ngồi chính hay món khác. */
   ok(it, x, z, r, gap = 0) {
-    const b = this.room.boxOf(it, x, z, r), g = gap, e = 0.01; if (b.x0 < ROOM.minX + e || b.x1 > ROOM.maxX - e || b.z0 < ROOM.minZ + e || b.z1 > ROOM.maxZ - e) return false; if (!it.solid) return true;
+    if (BED) return this._okBed(it, x, z, r, gap); const b = this.room.boxOf(it, x, z, r), g = gap, e = 0.01; if (b.x0 < ROOM.minX + e || b.x1 > ROOM.maxX - e || b.z0 < ROOM.minZ + e || b.z1 > ROOM.maxZ - e) return false; if (!it.solid) return true;
     const p = this.ch.pos, dx = p.x - Math.max(b.x0, Math.min(p.x, b.x1)), dz = p.z - Math.max(b.z0, Math.min(p.z, b.z1)); if (Math.hypot(dx, dz) < 0.24) return false;
     { const p = seatAt(SEAT, 0.76), q = seatAt(SEAT, -0.85), e = 0.62 * Math.abs(Math.cos(SEAT.heading)), f = 0.62 * Math.abs(Math.sin(SEAT.heading)); if (b.x0 < Math.max(p.x, q.x) + e && b.x1 > Math.min(p.x, q.x) - e && b.z0 < Math.max(p.z, q.z) + f && b.z1 > Math.min(p.z, q.z) - f) return false; } // bàn chính và lối vào ghế
-    if (BED && this.room.fixed.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.z0 < q.z1 && b.z1 > q.z0)) return false;
     return !this.room.items.some(o => o !== it && !o.gone && o.solid && (q => b.x0 < q.x1 - 0.01 + g && b.x1 > q.x0 + 0.01 - g && b.z0 < q.z1 - 0.01 + g && b.z1 > q.z0 + 0.01 - g)(this.room.boxOf(o)));
+  }
+  /** Phòng ngủ: mọi món đều dời được, chỉ giữ lối ra cửa, rèm cửa sổ và đồ treo tường. */
+  _okBed(it, x, z, r, g) {
+    const b = this.room.boxOf(it, x, z, r), e = 0.012, hit = (q, k = 0) => b.x0 < q.x1 - 0.01 + k && b.x1 > q.x0 + 0.01 - k && b.z0 < q.z1 - 0.01 + k && b.z1 > q.z0 + 0.01 - k, R4 = q => ({ x0: q[0], x1: q[1], z0: q[2], z1: q[3] }); if (b.x0 < ROOM.minX - e || b.x1 > ROOM.maxX + e || b.z0 < -2.82 || b.z1 > ROOM.maxZ + e) return false; if (!it.solid) return true;
+    for (const p of [this.ch.pos, ...(this.people?.() ?? [])]) if (Math.hypot(p.x - Math.max(b.x0, Math.min(p.x, b.x1)), p.z - Math.max(b.z0, Math.min(p.z, b.z1))) < 0.2) return false;
+    const h = it.h ?? HIGH[it.kind] ?? 1; return !KEEP.some(q => hit(R4(q))) && !WALL.some(q => h > q[4] && hit(R4(q))) && !this.room.fixed.some(q => hit(q)) && !this.room.items.some(o => o !== it && !o.gone && o.solid && hit(this.room.boxOf(o), g));
+  }
+  /** Đồ đang có người ngồi hoặc nằm thì chưa dời được. */
+  busy(it) { const k = it?.id === 'bed' ? ['bed', 'bed2', 'lie'] : [it?.seat]; return (this.taken?.() ?? []).some(s => s && k.includes(s)); }
+  /** Thả gần tường thì áp sát tường; thả ghế gần bàn học thì vào đúng chỗ ngồi học. */
+  _magnet(i) {
+    if (!BED || !i.solid) return; if (i.id === 'chair') { const d = this.room.items.find(o => o.id === 'desk'); if (!d.gone) { const [x, z] = this.room._at(d, i.home[0], i.home[1]); if (Math.hypot(x - i.x, z - i.z) < 0.34 && Math.abs(wrap(i.r - d.r)) < 0.8 && this.ok(i, x, z, d.r)) return this.room.put(i, x, z, d.r); } }
+    const b = this.room.boxOf(i), n = 0.14; let x = i.x, z = i.z; if (b.x0 - ROOM.minX < n) x -= b.x0 - ROOM.minX; else if (ROOM.maxX - b.x1 < n) x += ROOM.maxX - b.x1; if (ROOM.maxZ - b.z1 < n) z += ROOM.maxZ - b.z1; if (this.ok(i, x, z, i.r)) this.room.put(i, x, z);
   }
   _snap() { this.undo.push(this.save()); if (this.undo.length > 30) this.undo.shift(); }
   _done() { this.room.refreshNav(); this._mark(); this.on.change(this.save()); }
-  _mark() { const i = this.sel; this.ring.visible = this.active && !!i && !i.gone; if (this.ring.visible) { const b = this.room.boxOf(i); this.ring.scale.set(b.x1 - b.x0 + 0.1, 1, b.z1 - b.z0 + 0.1); this.ring.position.set((b.x0 + b.x1) / 2, 0.014, (b.z0 + b.z1) / 2); } this.on.select(i && !i.gone ? i.name : null); }
+  _mark() { const i = this.sel; this.ring.visible = this.active && !!i && !i.gone; if (this.ring.visible) { const b = this.room.boxOf(i); this.ring.scale.set(b.x1 - b.x0 + 0.1, 1, b.z1 - b.z0 + 0.1); this.ring.position.set((b.x0 + b.x1) / 2, 0.014, (b.z0 + b.z1) / 2); } this.on.select(i && !i.gone ? i.name : null); this.on.stored?.(this.room.items.filter(o => o.gone && !o.added).map(o => [o.id, o.name])); }
   /** Món cao đứng chắn giữa camera và nhân vật thì tạm ẩn để không che mặt. */
   clearView(c, p) {
     for (const i of this.room.items) { if (i.gone || !TALL.includes(i.kind)) continue; let hide = false; if (!this.active) { const b = this.room.boxOf(i), m = i.kind === 'plant' ? 0.12 : 0.05; let t0 = 0, t1 = 0.93; for (const [o, d, lo, hi] of [[c.x, p.x - c.x, b.x0 - m, b.x1 + m], [c.z, p.z - c.z, b.z0 - m, b.z1 + m]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) t1 = -1; continue; } const u = (lo - o) / d, v = (hi - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } hide = t0 < t1; } i.root.visible = !hide; }
   }
   select(it) { this.sel = it; this._mark(); }
   add(kind) {
-    const c = CATALOG[kind]; if (!c) return null; if (this.room.items.filter(i => i.added && !i.gone).length >= MAX) return 'full'; const it = this._make(kind); let best = null;
+    const c = CATALOG[kind]; if (!c) return null; if (this.room.items.filter(i => i.added && !i.gone).length >= MAX) return 'full'; const seat = BED && kind === 'chair' ? this._slot() : null; if (seat === undefined) return 'chairs'; const it = this._make(kind, seat); let best = null;
     for (const gap of [0.5, 0.25, 0]) if (!best) for (let z = ROOM.maxZ - 0.3; z > ROOM.minZ; z -= 0.2) for (let x = ROOM.minX + 0.3; x < ROOM.maxX; x += 0.2) if (this.ok(it, x, z, 0, gap)) { const d = BED ? Math.hypot(x - 0.6, z - 1.2) : Math.hypot(x + 0.9, z - 2.4); if (!best || d < best[0]) best = [d, x, z]; }
     if (!best) { this._drop(it); return 'space'; } this._snap(); this.room.put(it, best[1], best[2], 0, false); this.sel = it; this._done(); return it;
   }
-  _make(kind) { const [name, w, d, build, solid] = CATALOG[kind], it = this.room._item(kind, name, 0, 0, w, d, () => build(this.room), { id: `a${this.seq++}`, added: true, solid }); if (kind === 'set') it.off = 0.24; this.room.put(it, 0, 0, 0, true); return it; }
+  _slot() { return G3.find(k => !this.room.items.some(i => i.seat === k)); }
+  _make(kind, seat = null) { const [name, w, d, build, solid] = CATALOG[kind], it = this.room._item(kind, name, 0, 0, w, d, () => build(this.room), { id: `a${this.seq++}`, added: true, solid }); it.seat = seat; this.room._own?.(it); if (kind === 'set') it.off = 0.24; this.room.put(it, 0, 0, 0, true); return it; }
   _drop(it) { this.room.items.splice(this.room.items.indexOf(it), 1); it.root.removeFromParent(); }
   move(x, z) { const i = this.sel; if (!i) return false; if (this.ok(i, x, z, i.r)) { this.room.put(i, x, z); return true; } if (this.ok(i, x, i.z, i.r)) { this.room.put(i, x, i.z); return true; } if (this.ok(i, i.x, z, i.r)) { this.room.put(i, i.x, z); return true; } return false; }
-  rotate(deg) { const i = this.sel; if (!i) return false; const r = i.r + deg * Math.PI / 180; for (const [a, b] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) if (this.ok(i, i.x + a, i.z + b, r)) { this._snap(); this.room.put(i, i.x + a, i.z + b, r); this._done(); return true; } return false; }
-  remove() { const i = this.sel; if (!i) return; this._snap(); this.room.put(i, i.x, i.z, i.r, true); this.sel = null; this._done(); }
+  rotate(deg) { const i = this.sel; if (!i) return false; const r = wrap(i.r + Math.sign(deg) * (i.step ?? Math.abs(deg)) * Math.PI / 180); for (const [a, b] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35], ...(BED ? NEAR : [])]) if (this.ok(i, i.x + a, i.z + b, r)) { this._snap(); this.room.put(i, i.x + a, i.z + b, r); this._done(); return true; } return false; }
+  remove() { const i = this.sel; if (!i || this.busy(i)) return; this._snap(); this.room.put(i, i.x, i.z, i.r, true); this.sel = null; this._done(); }
+  /** Lấy lại một món đã cất: về chỗ cũ nếu còn trống, không thì tới chỗ trống gần nhất. */
+  restore(id) { const i = this.room.items.find(o => o.id === id && o.gone); if (!i) return false; for (const [a, b] of [[0, 0], ...NEAR, ...NEAR.map(q => [q[0] * 3, q[1] * 3])]) if (this.ok(i, i.home[0] + a, i.home[1] + b, i.home[2])) { this._snap(); this.room.put(i, i.home[0] + a, i.home[1] + b, i.home[2], false); this.sel = i; this._done(); return true; } return false; }
   back() { const s = this.undo.pop(); if (!s) return false; this.load(s); this.on.change(this.save()); return true; }
   reset() { this._snap(); this.load({}); this.on.change(this.save()); }
-  save() { const f = v => Math.round(v * 1000) / 1000, b = {}; for (const i of this.room.items) if (!i.added && (i.gone || i.x !== i.home[0] || i.z !== i.home[1] || i.r)) b[i.id] = i.gone ? 0 : [f(i.x), f(i.z), f(i.r)]; return { v: 1, b, a: this.room.items.filter(i => i.added && !i.gone).map(i => [i.kind, f(i.x), f(i.z), f(i.r)]) }; }
+  save() { const f = v => Math.round(v * 1000) / 1000, b = {}; for (const i of this.room.items) if (!i.added && (i.gone || i.x !== i.home[0] || i.z !== i.home[1] || i.r)) b[i.id] = i.gone ? 0 : [f(i.x), f(i.z), f(i.r)]; return { v: 1, b, a: this.room.items.filter(i => i.added && !i.gone).map(i => [i.kind, f(i.x), f(i.z), f(i.r), ...(i.seat ? [+i.seat[1]] : [])]) }; }
   /** Nạp cách bày đã lưu; bỏ qua mục sai định dạng hoặc nằm ngoài phòng. */
   load(o) {
     const n = a => Array.isArray(a) && a.every(Number.isFinite) && Math.abs(a[0]) < 5 && Math.abs(a[1]) < 6; for (const i of [...this.room.items]) if (i.added) this._drop(i); else { const s = o?.b?.[i.id]; if (s === 0) this.room.put(i, ...i.home, true); else if (n(s) && s.length === 3) this.room.put(i, ...s, false); else this.room.put(i, ...i.home, false); }
-    for (const a of (Array.isArray(o?.a) ? o.a : []).slice(0, MAX)) if (CATALOG[a?.[0]] && n(a.slice(1)) && a.length === 4) this.room.put(this._make(a[0]), a[1], a[2], a[3], false); this.sel = null; this.room.refreshNav(); this._mark();
+    for (const a of (Array.isArray(o?.a) ? o.a : []).slice(0, MAX)) if (Object.hasOwn(CATALOG, a?.[0]) && n(a.slice(1)) && (a.length === 4 || a.length === 5)) { const seat = BED && a[0] === 'chair' ? [`g${a[4]}`].find(k => G3.includes(k) && !this.room.items.some(i => i.seat === k)) ?? this._slot() : null; if (seat === undefined) continue; this.room.put(this._make(a[0], seat), a[1], a[2], a[3], false); } this.sel = null; this.room.refreshNav(); this._mark();
   }
   start(canvas, cam) {
     this.active = true; this.cam = cam; const P = e => { const r = canvas.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam.camera); return this.ray.ray.intersectPlane(this.floor, new THREE.Vector3()); };
-    const down = e => { if (!e.isPrimary) return; const f = P(e), hit = this.ray.intersectObject(this.room.group, true).filter(h => h.object !== this.ring && h.object.visible); let it = null; for (const h of hit) { it = this.room.itemOf(h); if (it) break; if (h.object === this.room.floorHit) break; } if (!it || it.gone) { this.select(null); return; } this.select(it); if (!f) return; this.drag = { id: e.pointerId, dx: it.x - f.x, dz: it.z - f.z, before: this.save(), moved: false }; cam.controls.enabled = false; e.stopImmediatePropagation(); canvas.setPointerCapture(e.pointerId); };
-    const mv = e => { const d = this.drag; if (!d || e.pointerId !== d.id) return; e.stopImmediatePropagation(); const f = P(e); if (!f) return; if (this.move(f.x + d.dx, f.z + d.dz)) d.moved = true; this._mark(); }, up = e => { const d = this.drag; if (!d || e.pointerId !== d.id) return; e.stopImmediatePropagation(); this.drag = null; cam.controls.enabled = true; if (d.moved) { this.undo.push(d.before); this._done(); } };
+    const down = e => { if (!e.isPrimary) return; const f = P(e), hit = this.ray.intersectObject(this.room.group, true).filter(h => h.object !== this.ring && h.object.visible); let it = null; for (const h of hit) { it = this.room.itemOf(h); if (it) break; if (h.object === this.room.floorHit) break; } if (!it || it.gone) { this.select(null); return; } if (this.busy(it)) { this.select(null); this.on.note?.(`${it.name} đang có người dùng, chưa dời được.`); e.stopImmediatePropagation(); return; } this.select(it); if (!f) return; this.drag = { id: e.pointerId, dx: it.x - f.x, dz: it.z - f.z, before: this.save(), moved: false }; cam.controls.enabled = false; e.stopImmediatePropagation(); canvas.setPointerCapture(e.pointerId); };
+    const mv = e => { const d = this.drag; if (!d || e.pointerId !== d.id) return; e.stopImmediatePropagation(); const f = P(e); if (!f) return; if (this.move(f.x + d.dx, f.z + d.dz)) d.moved = true; this._mark(); }, up = e => { const d = this.drag; if (!d || e.pointerId !== d.id) return; e.stopImmediatePropagation(); this.drag = null; cam.controls.enabled = true; if (d.moved) { this.undo.push(d.before); this._magnet(this.sel); this._done(); } };
     const L = [['pointerdown', down], ['pointermove', mv], ['pointerup', up], ['pointercancel', up]]; for (const [k, h] of L) canvas.addEventListener(k, h, true); this.off = () => { for (const [k, h] of L) canvas.removeEventListener(k, h, true); }; this._mark();
   }
   stop() { this.off?.(); this.off = null; this.drag = null; this.active = false; if (this.cam) this.cam.controls.enabled = true; this.select(null); }

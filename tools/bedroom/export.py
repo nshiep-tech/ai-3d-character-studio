@@ -7,7 +7,7 @@ def tint(a): s=a.reshape(-1,3); s=s[s.sum(1)>.01]; m=np.median(s/(s@W3)[:,None],
 enc4=lambda x,r:np.clip(x/r,0,1)**.25; ATL=dict(night=.35,lamp=1.6,led=1.8)
 def fill(a): # lấp vùng trống giữa các mảnh để viền không lẫn màu đen
     w=(a.sum(-1)>1e-5).astype('f4'); P=[(a*w[...,None],w)]
-    while P[-1][1].shape[0]>2: c,q=P[-1]; h=c.shape[0]//2; P.append((c.reshape(h,2,h,2,3).sum((1,3)),q.reshape(h,2,h,2).sum((1,3))))
+    while P[-1][1].shape[0]>2 and P[-1][1].shape[0]%2==0: c,q=P[-1]; h=c.shape[0]//2; P.append((c.reshape(h,2,h,2,3).sum((1,3)),q.reshape(h,2,h,2).sum((1,3))))
     o=P[-1][0]/np.maximum(P[-1][1],1e-6)[...,None]
     for c,q in P[-2::-1]: u=cv2.resize(o.astype('f4'),(c.shape[1],c.shape[0]),interpolation=cv2.INTER_LINEAR); k=np.minimum(q,1)[...,None]; o=c/np.maximum(q,1e-6)[...,None]*k+u*(1-k)
     return o.astype('f4')
@@ -54,6 +54,24 @@ def split_closet(d,mode): # tách ba cánh tủ và tay nắm thành món riêng
     body=fl&inz&(lo[:,0]>=1.9199)&(hi[:,1]<2.405)&(hi[:,1]>.0151)&(k==d['key'])
     if mode=='A': print('bỏ khối đặc',int(body.sum())); k[body]=-1
     d['key']=k
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+KEEP={'floor','shell','cap','hall','balcony','door','curtain','sheerL','sheerR','ceil','chair'}
+BOX=dict(bed=(-2.5,-.2,-1.44,.34,1.17),ns1=(-2.5,-1.95,-1.95,-1.44,1.2),ns2=(-2.5,-1.95,.34,.9,1.2),plant1=(-2.5,-1.3,-3,-1.96,1.8),plant2=(-2.5,-1.3,1.5,2.45,1.5),plant3=(1.7,2.5,2.3,3,1.3),low=(-1.75,-.2,2.5,3,1.2),mirror=(-.02,.6,2.5,3,1.9),tower=(1.85,2.5,-.68,-.34,2.45),desk=(1.7,2.5,-2.85,-.68,1.38),wardrobe=(1.6,2.5,-.345,1.2,2.45),case=(1.85,2.5,1.2,1.75,2.45))
+def items(d,mode): # gán từng khối liền nhau cho món đồ chứa nó, để dời được từng món
+    P=d['pos'][d['tri']]; u,inv=np.unique(np.round(d['pos'],4),axis=0,return_inverse=True); inv=inv.ravel(); T=inv[d['tri']]; n,lab=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,0]],np.r_[T[:,1],T[:,2]])),shape=(len(u),len(u))),directed=False); lt=lab[T[:,0]]; lo=np.full((n,3),9.); hi=np.full((n,3),-9.); np.minimum.at(lo,lt,P.min(1)); np.maximum.at(hi,lt,P.max(1)); c=((lo+hi)/2)[lt]; k=d['key'].copy(); cnt={}
+    for ki,(m,node) in list(enumerate(KEYS)):
+        if node in KEEP or '@' in node: continue
+        q=d['key']==ki
+        if not q.any(): continue
+        if m=='t_rug': S={'rug':q}
+        elif node.startswith('wd') or node=='closet': S={'wardrobe':q}
+        else: S={it:q&(c[:,0]>x0)&(c[:,0]<x1)&(c[:,2]>z0)&(c[:,2]<z1)&(c[:,1]<h) for it,(x0,x1,z0,z1,h) in BOX.items()}
+        for it,w in S.items():
+            if not w.any(): continue
+            if [m,f'{node}@{it}'] not in [list(z) for z in KEYS]: KEYS.append([m,f'{node}@{it}'])
+            k[w]=[list(z) for z in KEYS].index([m,f'{node}@{it}']); cnt[it]=cnt.get(it,0)+int(w.sum())
+    d['key']=k; print('món',mode,cnt)
+SU=np.load(O+'S.npz')
 buf=bytearray(); acc=[]; bv=[]; meshes=[]; nodes=[]; tri=0; vt=0
 def put(a,typ,ct,norm=False,mm=None,target=34962):
     while len(buf)%4: buf.append(0)
@@ -74,6 +92,8 @@ for mode in 'AVX':
     d=np.load(O+mode+'.npz'); d={k:d[k] for k in d.files}
     if mode=='X': d['key']=d['key']+len(KEYS); KEYS+=[list(k) for k in XK]
     else: split_closet(d,mode)
+    items(d,mode)
+    if mode=='A': su=np.zeros((len(d['pos']),2),'f4'); su[d['tri'][SU['sel']].ravel()]=SU['uv']
     if mode!='A':
         vx='v' if mode=='V' else 'x'
         LA=np.concatenate([enc(np.load(O+f'{vx}_day.npy'),RNG['day']),enc(np.load(O+f'{vx}_lamp.npy')@W3,RNG['lamp'])[:,None]],1); LB=np.concatenate([enc(np.load(O+f'{vx}_night.npy'),RNG['night']),enc(np.load(O+f'{vx}_led.npy')@W3,RNG['led'])[:,None]],1)
@@ -100,6 +120,7 @@ for mode in 'AVX':
         if mode=='A': cols.append(np.round(np.clip(d['UV1'][l],0,1)*65535).astype('u2')); names.append('TEXCOORD_1'); ty.append(('VEC2',5123,True))
         else:
             for nm,q in(('_LA',LA),('_LB',LB)): cols.append(np.round(q[l]*255).astype('u1')); names.append(nm); ty.append(('VEC4',5121,True))
+        if mode=='A' and node in('floor','shell'): cols.append(np.round(np.clip(su[l],0,1)*65535).astype('u2')); names.append('TEXCOORD_2'); ty.append(('VEC2',5123,True))
         raw=np.concatenate([np.frombuffer(np.ascontiguousarray(x).tobytes(),'u1').reshape(len(x),-1) for x in cols],1); _,fi,iv=np.unique(np.ascontiguousarray(raw).view(np.dtype((np.void,raw.shape[1]))).ravel(),return_index=True,return_inverse=True); iv=iv.ravel(); order=np.full(len(fi),-1); seq=iv[ix]; u,first=np.unique(seq,return_index=True); rk=np.argsort(first); order[u[rk]]=np.arange(len(u)); idx=order[seq]; sel=fi[u[rk]]
         F=idx.reshape(-1,3); F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; at={}
         for x,nm,(t_,ct,no) in zip(cols,names,ty): x=x[sel]; at[nm]=put(x,t_,ct,no,(x.min(0).tolist(),x.max(0).tolist()) if nm=='POSITION' else None)
