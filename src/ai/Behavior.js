@@ -11,10 +11,23 @@ root {
     selector while(AtLeisure) {
       sequence { condition [StoodLong] action [Because, "home", "đứng lâu nên tìm chỗ ngồi"] action [Do, "sit"] }
       sequence { condition [SatLong] action [Because, "break", "ngồi lâu nên đứng dậy vươn vai"] action [Do, "stand"] action [Do, "stretch"] branch [Stroll] }
+      sequence { condition [Lying] wait [25000, 50000] action [Because, "small", "nghỉ đủ rồi nên ngồi dậy"] action [Do, "sit"] wait [3000] }
+      sequence { condition [OnBed] branch [AtBed] wait [6000, 12000] }
       sequence { condition [Seated] branch [AtDesk] wait [5000, 11000] }
       sequence { condition [Standing] branch [OnFeet] wait [4000, 9000] }
       wait [1000]
     }
+  }
+}
+root [AtBed] {
+  selector {
+    sequence { condition [Late] condition [Chance, 0.5] action [Because, "small", "khuya rồi nên nằm nghỉ"] action [Do, "lie"] }
+    lotto [3, 2, 2] {
+      sequence { action [Because, "small", "tựa giường đọc sách"] action [Do, "read"] }
+      sequence { action [Because, "small", "nằm nghỉ một chút"] action [Do, "lie"] }
+      sequence { action [Because, "small", "ngồi nhìn quanh phòng"] action [Gaze, "right", 3] action [Gaze, "left", 3] }
+    }
+    wait [500]
   }
 }
 root [AtDesk] {
@@ -54,13 +67,14 @@ root [Stroll] {
       sequence { condition [At, "board"] action [Because, "small", "xem lại bài trên bảng"] action [Away, 3] action [Do, "present"] }
       sequence { condition [At, "plant"] action [Because, "small", "ngắm cây xanh"] action [Gaze, "down", 3] action [Mood, "joy"] }
       sequence { condition [At, "mirror"] action [Because, "small", "soi gương, sửa lại tóc"] action [Away, 2] action [Do, "TouchHair"] action [Mood, "joy"] }
-      sequence { condition [At, "wardrobe"] action [Because, "small", "đang chọn đồ"] action [Away, 3] action [Do, "think"] }
+      sequence { condition [At, "wardrobe"] action [Because, "small", "mở tủ chọn đồ"] action [Do, "closetOpen"] action [Away, 3] action [Do, "think"] action [Do, "closetShut"] }
       sequence { condition [At, "bed"] action [Because, "small", "ngồi giường nghỉ một chút"] action [Do, "sit"] }
       wait [800]
     }
     action [Do, "faceCam"]
   }
 }`;
+const JOB = { read: { type: 'lie', read: true }, closetOpen: { type: 'closet', on: true }, closetShut: { type: 'closet', on: false } };
 const NAME = BED ? { window: 'ra cửa sổ', shelf: 'tới kệ sách', mirror: 'tới gương', wardrobe: 'tới tủ áo', bed: 'về giường', plant: 'tới chậu cây', center: 'ra giữa phòng' } : { window: 'ra cửa sổ', shelf: 'tới kệ sách', board: 'lên bảng', plant: 'tới chậu cây', center: 'ra giữa phòng' };
 /**
  * world cung cấp: free() (được tự hoạt động), occupied() (người đang điều khiển, đang có lệnh, đang sắp phòng),
@@ -74,7 +88,7 @@ export class Behavior {
     const run = (key, list) => { if (T.doing !== key) { T.doing = key; W.start(list); return S.RUNNING; } const j = W.job(); if (j === 'run') return S.RUNNING; T.doing = null; return j === 'done' ? S.SUCCEEDED : S.FAILED; };
     const clip = n => /^[A-Z]/.test(n);
     this.agent = {
-      Occupied: () => W.occupied(), Engaged: () => T.talk < 18 || T.back, AtLeisure: () => W.free() && T.talk >= 18 && !T.back, Seated: () => W.state() === 'seated', Standing: () => W.state() === 'stand',
+      Occupied: () => W.occupied(), Engaged: () => T.talk < 18 || T.back, AtLeisure: () => W.free() && T.talk >= 18 && !T.back, Seated: () => W.state() === 'seated', Lying: () => W.state() === 'lying', OnBed: () => W.state() === 'seated' && W.seat?.() === 'bed', Standing: () => W.state() === 'stand',
       StoodLong: () => W.state() === 'stand' && T.stood > T.limit, SatLong: () => W.state() === 'seated' && T.sat > T.limit, Late: () => { const h = W.hour(); return h >= 22 || h < 5; }, Chance: p => T.rnd() < p, At: p => T.at === p,
       Because: (b, why) => { W.why(b, why); return S.SUCCEEDED; },
       Yield: () => { T.leave(); W.why('yield', 'đang làm theo bạn'); return W.occupied() ? S.RUNNING : S.SUCCEEDED; },
@@ -84,7 +98,7 @@ export class Behavior {
         if (W.free()) { if (T.back) { T.doing = 'attend'; W.start([...(W.state() === 'stand' && !W.facing() ? [{ type: 'faceCam' }] : []), { type: 'wave', soft: true }]); return S.RUNNING; } if (W.state() === 'stand' && !W.facing()) { T.doing = 'attend'; W.start([{ type: 'faceCam' }]); return S.RUNNING; } }
         return T.talk < 18 ? S.RUNNING : S.SUCCEEDED;
       },
-      Do: n => (clip(n) && !W.has(n) ? S.FAILED : run('do:' + n, [clip(n) ? { type: 'clip', name: n } : { type: n }])),
+      Do: n => (clip(n) && !W.has(n) ? S.FAILED : run('do:' + n, [JOB[n] ?? (clip(n) ? { type: 'clip', name: n } : { type: n })])),
       Gaze: (dir, s) => run('gaze', [{ type: 'look', dir }, { type: 'pause', s }]), Away: s => run('away', [{ type: 'away', s }]), Mood: m => { W.mood(m); return S.SUCCEEDED; },
       PickPlace: () => { const l = Object.keys(NAME).filter(p => !W.gone(p) && !T.visits.includes(p)); if (!l.length) return S.FAILED; T.target = l[Math.floor(T.rnd() * l.length)]; T.visits.push(T.target); if (T.visits.length > 2) T.visits.shift(); W.why('small', `đi dạo ${NAME[T.target]}`); return S.SUCCEEDED; },
       Go: () => { const r = run('go:' + T.target, [{ type: 'goto', place: T.target }]); if (r === S.SUCCEEDED) T.at = T.target; return r; },

@@ -22,7 +22,7 @@ export class LightingManager {
   }
   /** Chụp lại phòng làm môi trường phản xạ sau khi ánh sáng đã ổn định. */
   capture(renderer) {
-    const hidden = this.scene.getObjectByName('character'), m = this.room.mirror; if (hidden) hidden.visible = false; const mv = m?.visible; if (m) m.visible = false; this.scene.environment = null; const pm = new THREE.PMREMGenerator(renderer), old = this.rt; this.rt = pm.fromScene(this.scene, 0.02, 0.1, 30, { position: new THREE.Vector3(0.4, 1.5, 0.2) }); this.scene.environment = this.rt.texture; old?.dispose(); pm.dispose(); if (hidden) hidden.visible = true; if (m) m.visible = mv;
+    const hidden = this.scene.getObjectByName('character'), m = this.room.mirror, gs = this.scene.getObjectByName('guests'); if (gs) gs.visible = false; if (hidden) hidden.visible = false; const mv = m?.visible; if (m) m.visible = false; this.scene.environment = null; const pm = new THREE.PMREMGenerator(renderer), old = this.rt; this.rt = pm.fromScene(this.scene, 0.02, 0.1, 30, { position: new THREE.Vector3(0.4, 1.5, 0.2) }); this.scene.environment = this.rt.texture; old?.dispose(); pm.dispose(); if (hidden) hidden.visible = true; if (gs) gs.visible = true; if (m) m.visible = mv;
   }
   setMood(name, renderer) {
     if (this.room.baked) { this.renderer = renderer; this.mood = name; renderer.toneMappingExposure = 1; const first = !this.rt; this.room.setMode(name === 'night' ? 'night' : 'day', first); if (first) { this._blend(); this.capture(renderer); this.room.settled = true; } return; }

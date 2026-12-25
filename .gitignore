@@ -4,3 +4,4 @@ tools/work
 tools/src
 tools/ref
 __pycache__
+.local

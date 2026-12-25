@@ -98,3 +98,11 @@
 - Tám góc phòng (phím 1 đến 8), bấm vào đèn, máy tính, cửa để bật tắt, bấm vào đồ vật để xem tên và nhìn gần, gương phản chiếu thật.
 - Nhân vật ngồi được ở giường và bàn học; thêm câu lệnh về giường, gương, tủ áo, đèn, máy tính, cửa, ngày đêm; cây hành vi có thêm việc trong phòng ngủ.
 - Hạn chế: đồ lớn trong phòng ngủ cố định vì ánh sáng đã tính sẵn, chỉ thêm và dời được đồ mới; ánh sáng căn phòng không đổi khi đẩy ghế hay mở cửa; rèm chưa kéo được; mức đồ họa Nhẹ tắt gương phản chiếu.
+
+## 0.11.0 (26/12/2026)
+
+- Vào cùng nhau: nhiều người thật chọn nhân vật, vào chung một phòng, thấy nhau đi lại và diễn động tác, chat, nói chuyện theo khoảng cách. Mã trong `src/online` và `server`, hướng dẫn ở `docs/NHIEU_NGUOI.md`. Chưa điền địa chỉ máy chủ thì studio chạy một mình như cũ.
+- Bốn mẫu nhân vật chọn nhanh: Linh, Mai, Vy, An.
+- Ngồi giường: dựng lại tư thế, bàn chân chạm sàn, gối khép, tay xếp trên đùi hoặc chống ra sau (trước đây hai cẳng chân bắt chéo, tay lơ lửng).
+- Thêm nằm nghỉ, tựa giường đọc sách (có sách, chăn, lật trang), mở và đóng tủ quần áo; ruột tủ có quần áo treo, đồ gấp, giày, hộp. Tư thế mới dựng bằng động học ngược trong `src/character/Poses.js`.
+- Hạn chế: chưa có nhân vật nam anime; các tư thế mới không phải mocap; hai người đi xuyên qua nhau được; mới thử hai người trên một máy với âm thanh giả lập.

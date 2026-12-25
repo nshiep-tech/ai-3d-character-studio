@@ -92,9 +92,10 @@ export class Brain {
   }
 }
 /** Kịch bản hành vi: chuỗi hành động và lời nói. */
-const ROOMS = { // kịch bản riêng của phòng ngủ
+const ROOMS = {
+  read: ['Đọc sách', [A('goto', { place: 'shelf' }), A('think'), A('say', { text: 'Hôm nay đọc tiếp cuốn này nhé.' }), A('lie', { read: true })]], // kịch bản riêng của phòng ngủ
   tour: ['Tham quan', [A('stand'), A('say', { text: 'Đi theo mình xem phòng nhé.' }), A('goto', { place: 'window' }), A('say', { text: 'Cửa sổ lớn nhìn ra thành phố, sáng nào cũng có nắng.' }), A('goto', { place: 'shelf' }), A('faceCam'), A('say', { text: 'Đây là tủ sách của mình.' }), A('goto', { place: 'mirror' }), A('clip', { name: 'TouchHair', label: 'vuốt tóc' }), A('sit', { at: 'bed' }), A('say', { text: 'Còn đây là chỗ mình nghỉ ngơi.' })]],
-  night: ['Chuẩn bị nghỉ', [A('mood', { mood: 'night' }), A('switch', { what: 'pc', on: false }), A('sit', { at: 'bed' }), A('say', { text: 'Muộn rồi, bạn cũng nhớ nghỉ sớm nhé.' }), A('clip', { name: 'SitYawn', label: 'ngáp' })]],
+  night: ['Chuẩn bị nghỉ', [A('mood', { mood: 'night' }), A('switch', { what: 'pc', on: false }), A('sit', { at: 'bed' }), A('say', { text: 'Muộn rồi, bạn cũng nhớ nghỉ sớm nhé.' }), A('lie')]],
 };
 const ALL = {
   intro: ['Giới thiệu', [A('goto', { place: 'center' }), A('faceCam'), A('bow'), A('say', { text: 'Xin chào! Mình là Linh, trợ giảng ảo trong studio của thầy Nguyễn Sỹ Hiệp.' }), A('present'), A('say', { text: 'Bạn có thể nói chuyện với mình bằng tiếng Việt, hoặc bảo mình di chuyển trong phòng.' }), A('wave')]],

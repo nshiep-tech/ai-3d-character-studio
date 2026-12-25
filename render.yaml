@@ -1,0 +1,24 @@
+# May chu nhieu nguoi cua studio tren Render, goi mien phi. Huong dan: docs/NHIEU_NGUOI.md
+services:
+  - type: web
+    name: ai-3d-character-studio
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildFilter: { paths: [server/**, src/online/shared/**, render.yaml] }
+    buildCommand: npm ci --prefix server --omit=dev
+    startCommand: node server/index.ts
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: 22.24.0 }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: SESSIONS_PER_MINUTE, value: "30" }
+      - { key: ALLOWED_ORIGINS, value: https://nshiep-tech.github.io }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: ACCESS_CODE, sync: false }
+      - { key: HOST_CODE, sync: false }
+      - { key: LIVEKIT_URL, sync: false }
+      - { key: LIVEKIT_API_KEY, sync: false }
+      - { key: LIVEKIT_API_SECRET, sync: false }

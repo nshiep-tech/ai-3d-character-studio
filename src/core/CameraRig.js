@@ -32,10 +32,10 @@ export class CameraRig {
   /** Khung hình hẹp cần lùi xa hơn để đủ người. */
   _fit() { const fw = this.w - this.pad.l - this.pad.r, fh = this.h - this.pad.t - this.pad.b; return Math.max(1, Math.min(2.3, (this.h / fh) * 1.04)) * Math.max(1, 0.62 / (fw / fh)); }
   /** Đặt một camera phụ (ảnh xem trước) theo góc nhìn có sẵn. */
-  place(cam, name, ch, k = 1) { const v = VIEWS[name], [x, y, z] = ch.seated ? ch.seat?.views?.[name] ?? v.sit : v.off, at = ch.seated ? v.sitAt : v.at, s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition(), t = V(b.x, at, b.z), p = V(b.x + (c * x + s * z) * k, at + (y - at) * k, b.z + (-s * x + c * z) * k); this._clamp(p, t); cam.position.copy(p); cam.lookAt(t); cam.fov = v.fov; cam.updateProjectionMatrix(); }
+  place(cam, name, ch, k = 1) { const v = VIEWS[name], [x, y, z] = ch.seated ? ch.views?.[name] ?? v.sit : v.off, at = ch.seated ? v.sitAt : v.at, s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition(), t = V(b.x, at, b.z), p = V(b.x + (c * x + s * z) * k, at + (y - at) * k, b.z + (-s * x + c * z) * k); this._clamp(p, t); cam.position.copy(p); cam.lookAt(t); cam.fov = v.fov; cam.updateProjectionMatrix(); }
   setView(name, ch, instant = false) {
     const v = VIEWS[name]; if (!v) return; if (this.shot) this._release(); this.view = name; this.custom = false; this.wasSeated = ch.seated; const sit = ch.seated;
-    const [x, y, z] = sit ? ch.seat?.views?.[name] ?? v.sit : v.off, at = sit ? v.sitAt : v.at, k = this._fit(), s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition();
+    const [x, y, z] = sit ? ch.views?.[name] ?? v.sit : v.off, at = sit ? v.sitAt : v.at, k = this._fit(), s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition();
     const target = V(b.x, at, b.z), pos = V(b.x + (c * x + s * z) * k, at + (y - at) * k, b.z + (-s * x + c * z) * k);
     this.want = Math.hypot(pos.x - target.x, pos.z - target.z); const far = pos.distanceTo(target); this._clamp(pos, target); const fov = Math.min(58, Math.max(v.fov, Math.atan(Math.tan(v.fov * Math.PI / 360) * Math.min(1.9, far / Math.max(0.01, pos.distanceTo(target)))) * 360 / Math.PI)); // chạm tường thì mở rộng góc nhìn thay vì dí sát mặt
     if (instant) { this.camera.position.copy(pos); this.controls.target.copy(target); this.camera.fov = fov; this.camera.updateProjectionMatrix(); this.follow.copy(b); this.controls.update(); return; }

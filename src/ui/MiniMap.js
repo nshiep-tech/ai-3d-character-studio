@@ -2,7 +2,7 @@ import { ROOM, PLACES } from '../environment/Space.js';
 import { BED } from '../environment/Space.js';
 const W = ROOM.maxX - ROOM.minX, D = ROOM.maxZ - ROOM.minZ;
 /** Câu mô tả vị trí hiện tại. */
-export function whereAmI(ch) { if (ch.seated) return ch.seat?.text ?? 'Ngồi ở bàn học'; let best = null, d = BED ? 0.8 : 1.25; for (const k in PLACES) { const p = PLACES[k]; if (p.gone) continue; const q = Math.hypot(p.x - ch.pos.x, p.z - ch.pos.z); if (q < d) { d = q; best = p; } } if (best) return /giữa/.test(best.name) ? 'Ở giữa phòng' : `Ở gần ${best.name}`; if (BED) return ch.pos.z < -1 ? 'Phía cửa sổ' : ch.pos.z > 1.4 ? 'Phía cửa ra vào' : 'Ở giữa phòng'; return ch.pos.z < -1.6 ? 'Phía đầu lớp' : ch.pos.z > 2.6 ? 'Phía cuối lớp' : ch.pos.x < 0 ? 'Bên trái lớp' : 'Bên phải lớp'; }
+export function whereAmI(ch) { if (ch.onBed) return ch.anim.name === 'ReadBed' ? 'Đọc sách trên giường' : 'Nằm trên giường'; if (ch.seated) return ch.seat?.text ?? 'Ngồi ở bàn học'; let best = null, d = BED ? 0.8 : 1.25; for (const k in PLACES) { const p = PLACES[k]; if (p.gone) continue; const q = Math.hypot(p.x - ch.pos.x, p.z - ch.pos.z); if (q < d) { d = q; best = p; } } if (best) return /giữa/.test(best.name) ? 'Ở giữa phòng' : `Ở gần ${best.name}`; if (BED) return ch.pos.z < -1 ? 'Phía cửa sổ' : ch.pos.z > 1.4 ? 'Phía cửa ra vào' : 'Ở giữa phòng'; return ch.pos.z < -1.6 ? 'Phía đầu lớp' : ch.pos.z > 2.6 ? 'Phía cuối lớp' : ch.pos.x < 0 ? 'Bên trái lớp' : 'Bên phải lớp'; }
 /** Bản đồ nhỏ nhìn từ trên xuống, phía bảng ở trên. Chạm vào bản đồ để chỉ chỗ đi tới. */
 export class MiniMap {
   constructor(el, room, onGo) {

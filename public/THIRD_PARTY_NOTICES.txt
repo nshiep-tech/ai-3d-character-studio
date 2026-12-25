@@ -33,3 +33,6 @@ Anime character motions: Microsoft Rocketbox (MIT, see above), retargeted.
 @pixiv/three-vrm-materials-mtoon, @pixiv/three-vrm-springbone: MIT, Copyright (c) pixiv Inc., https://github.com/pixiv/three-vrm
 mistreevous: MIT, https://github.com/nikkorn/mistreevous
 lotto-draw: MIT, https://github.com/nikkorn/lotto-draw
+
+Colyseus: MIT, https://github.com/colyseus/colyseus
+LiveKit client SDK: Apache License 2.0, https://github.com/livekit/client-sdk-js

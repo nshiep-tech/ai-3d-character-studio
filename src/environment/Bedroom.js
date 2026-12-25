@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomBase } from './RoomBase.js';
-import { ROOM, PLACES, SOLID, CHAIR, DOOR, HOT, LIGHT } from './BedroomPlan.js';
+import { ROOM, PLACES, SOLID, CHAIR, DOOR, CLOSET, HOT, LIGHT } from './BedroomPlan.js';
 const KEY = ['day', 'night', 'lamp', 'led'], SURF = { // độ nhám, phản xạ, và cách vẽ của từng loại bề mặt
   t_floor: [0.34, 0.55], t_oak: [0.5, 0.35], t_duvet: [0.95, 0.12], t_rug: [1, 0], t_art: [0.35, 0.3], flat: [0.55, 0.3], leaf: [0.5, 0.3, { side: THREE.DoubleSide }], curtain: [0.95, 0.08, { side: THREE.DoubleSide }], sheer: [1, 0, { side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false }],
   metal: [0.32, 1, { metalness: 0.75 }], gloss: [0.12, 0.7], shade: [0.9, 0, { side: THREE.DoubleSide }, [1.15, 0, 0]], led: [1, 0, {}, [0, 1.25, 0]], fan: [0.6, 0, { side: THREE.DoubleSide }, [0, 0, 2.4]],
@@ -19,22 +19,22 @@ export class Bedroom extends RoomBase {
   }
   constructor(glb, tex, lm) {
     super({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: -2.78, maxZ: ROOM.maxZ, radius: 0.18, cell: 0.1 }, PLACES); this.baked = true; this.tex = tex; const { range: R, tint } = glb.scene.userData;
-    this.on = { lamp: true, led: true, pc: true, door: false }; this.mode = 'day'; this.w = { ...LIGHT.day }; this.doorK = 0; this.pcK = 1; this.settled = false;
+    this.on = { lamp: true, led: true, pc: true, door: false, closet: false }; this.mode = 'day'; this.w = { ...LIGHT.day }; this.doorK = this.closetK = 0; this.pcK = 1; this.settled = false;
     this.U = { uW: { value: new THREE.Vector4() }, uR: { value: new THREE.Vector4(...KEY.map(k => R[k])) }, uA: { value: new THREE.Vector4(R.day, ...KEY.slice(1).map(k => glb.scene.userData.atlas[k])) }, uTl: { value: new THREE.Vector3(...tint.lamp) }, uTe: { value: new THREE.Vector3(...tint.led) }, uGl: { value: new THREE.Vector3() }, uL0: { value: lm[0] }, uL1: { value: lm[1] }, uL2: { value: lm[2] }, uH0: { value: new THREE.Vector3(9, 9, 9) }, uH1: { value: new THREE.Vector3(9, 9, 9) }, uHk: { value: 0 } };
     this.m = { woodD: new THREE.MeshStandardMaterial({ color: '#c79a6b', roughness: 0.5 }) }; const cache = {};
-    this.door = new THREE.Group(); this.door.position.set(DOOR.x, 0, DOOR.z); this.chair = new THREE.Group(); this.ceil = []; this.shell = [];
+    this.door = new THREE.Group(); this.door.position.set(DOOR.x, 0, DOOR.z); this.chair = new THREE.Group(); this.ceil = []; this.wd = CLOSET.hinges.map(([z]) => { const g = new THREE.Group(); g.position.set(CLOSET.x, 0, z); return g; });
     for (const o of glb.scene.children.slice()) {
       if (!o.isMesh) continue; const [m, node, mode] = o.userData.name?.split('|') ?? o.name.split('|'); o.material = cache[m + mode] ??= m === 'screen' ? this._screen(tex.screen) : m === 'mirror' ? new THREE.MeshStandardMaterial({ color: '#dfe3ee', metalness: 1, roughness: 0.06 }) : this._mat(m, mode); o.castShadow = o.receiveShadow = false; o.updateMatrix();
       if (node === 'ceil' || node === 'hall' || node === 'shade' && o.position.y > 2.6) this.ceil.push(o); if (m === 'sheer') o.renderOrder = 4; if (m === 'mirror') this.flatMirror = o;
-      const p = node === 'door' ? this.door : node === 'chair' ? this.chair : this.group; if (p === this.door) o.position.sub(this.door.position); p.add(o);
+      const p = node === 'door' ? this.door : node === 'chair' ? this.chair : node.startsWith('wd') ? this.wd[node[2]] : this.group; if (p !== this.group && p !== this.chair) o.position.sub(p.position); if (node === 'closet') (this.guts ??= []).push(o); p.add(o);
     }
-    this.group.add(this.door, this.chair); this._sky(); this._mirror();
+    this.group.add(this.door, this.chair, ...this.wd); this._sky(); this._mirror();
     const f = new THREE.PlaneGeometry(5, 5.8).rotateX(-Math.PI / 2).translate(0, 0.013, 0.1); this.floorHit = new THREE.Mesh(f, new THREE.ShadowMaterial({ color: '#4a2430', opacity: 0.26, depthWrite: false })); this.floorHit.receiveShadow = true; this.floorHit.renderOrder = 1; this.group.add(this.floorHit);
     this.hot = HOT.map(([id, name, desc, b, sw]) => ({ id, name, desc, sw, box: new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])) }));
     this.map = { strips: [['#7fb6e6', -1.45, -3, 2.9, 0.18], ['#b98a5c', 0.72, 2.84, 0.9, 0.16]], fills: [['#f6c9d4', -2.5, -1.44, 2.2, 1.78], ['#f8dbe2', -0.13, -0.6, 1.5, 2.05]], plants: [[-2.1, -2.52, 0.3], [-2.16, 2.05, 0.26], [2.16, 2.66, 0.2]] };
     this._fixed(); this.apply();
   }
-  _fixed() { const b = [...SOLID, CHAIR, ...(this.on.door ? [DOOR.box] : [])]; this.fixed = b.map(([x0, x1, z0, z1], i) => ({ x0, x1, z0, z1, kind: [0, 3, 4, 5].includes(i) ? 'hide' : 'fix' })); this.refreshNav(); }
+  _fixed() { const b = [...SOLID, CHAIR, ...(this.on.door ? [DOOR.box] : []), ...(this.on.closet ? CLOSET.boxes : [])]; this.fixed = b.map(([x0, x1, z0, z1], i) => ({ x0, x1, z0, z1, kind: [0, 3, 4, 5].includes(i) ? 'hide' : 'fix' })); this.refreshNav(); }
   /** Vật liệu nhận ánh sáng tính sẵn: mặt lớn đọc từ ảnh, đồ nhỏ đọc từ đỉnh lưới. */
   _mat(name, mode) {
     const [rough, env, o = {}, glow] = SURF[name] ?? SURF.flat, atlas = mode === 'A', m = new THREE.MeshStandardMaterial({ map: this.tex[name] ?? null, roughness: rough, envMapIntensity: env, ...o }), U = this.U; m.name = name;
@@ -63,10 +63,11 @@ export class Bedroom extends RoomBase {
   setMode(m, instant = false) { this.mode = m; if (instant) { this.w = this.want(); this.settled = false; this.apply(); } }
   want() { const l = LIGHT[this.mode]; return { day: l.day, night: l.night, lamp: this.on.lamp ? l.lamp : 0, led: this.on.led ? l.led : 0 }; }
   /** Bật tắt đèn, LED, máy tính, cửa. Trả về trạng thái mới, hoặc null khi cửa vướng nhân vật. */
-  toggle(k, ch) { if (k === 'door' && !this.on.door && ch && ch.pos.x > 0.6 && ch.pos.x < 1.95 && ch.pos.z > 1.85) return null; this.on[k] = !this.on[k]; if (k === 'door') this._fixed(); return this.on[k]; }
+  toggle(k, ch) { if (k === 'closet' && !this.on.closet && ch && ch.pos.x > 1.3 && ch.pos.z > -0.55 && ch.pos.z < 1.4) return null; if (k === 'door' && !this.on.door && ch && ch.pos.x > 0.6 && ch.pos.x < 1.95 && ch.pos.z > 1.85) return null; this.on[k] = !this.on[k]; if (k === 'door' || k === 'closet') this._fixed(); return this.on[k]; }
   tick(dt, camera) {
     const t = this.want(), k = 1 - Math.exp(-dt * 2.4); let d = 0; for (const n of KEY) { d = Math.max(d, Math.abs(t[n] - this.w[n])); this.w[n] += (t[n] - this.w[n]) * k; if (Math.abs(t[n] - this.w[n]) < 0.004) this.w[n] = t[n]; }
     const p = +this.on.pc; this.pcK += (p - this.pcK) * (1 - Math.exp(-dt * 6)); const q = +this.on.door; this.doorK += (q - this.doorK) * (1 - Math.exp(-dt * 3.5)); this.door.rotation.y = DOOR.open * this.doorK;
+    this.closetK += (+this.on.closet - this.closetK) * (1 - Math.exp(-dt * 2.6)); this.wd.forEach((g, i) => { g.rotation.y = CLOSET.hinges[i][1] * CLOSET.open * this.closetK; }); for (const o of this.guts ?? []) o.visible = this.closetK > 0.004;
     const h = this.U.uHk; h.value += ((this.hi ? 1 : 0) - h.value) * (1 - Math.exp(-dt * 9)); for (const o of this.ceil) o.visible = camera.position.y < ROOM.height; this.apply(); const s = d < 0.004; const now = s && !this.settled; this.settled = s; return now; // vừa ổn định: chụp lại môi trường phản xạ
   }
   apply() { const w = this.w; this.U.uW.value.set(w.day, w.night, w.lamp, w.led); this.U.uGl.value.set(Math.min(1.25, w.lamp * 0.75 + (this.on.lamp ? 0.25 : 0)), Math.min(1.3, w.led), this.pcK); this.screen.color.setScalar(0.02 + this.pcK * 1.05); this.skyK.value = 1 - w.day / LIGHT.day.day; }

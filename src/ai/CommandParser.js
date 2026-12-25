@@ -37,7 +37,7 @@ export function parseOne(raw) {
   if (has(/\b(tiep tuc|lam tiep)\b/)) return I('resume');
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
   { // công tắc trong phòng: đèn, đèn LED, máy tính, cửa, ngày đêm
-    const on = has(/\b(bat|mo|thap)\b/), off = has(/\b(tat|dong|khep)\b/); if (on !== off) { const w = has(/\bled\b/) ? 'led' : has(/\b(den|den ngu|den ban)\b/) && !/(^|\s)đến(\s|$)/i.test(raw.normalize('NFC')) ? 'lamp' : has(/\b(may tinh|man hinh)\b/) ? 'pc' : has(/\bcua\b/) && !has(/\bcua so\b/) ? 'door' : null; if (w) return I('switch', { what: w, on }); }
+    const on = has(/\b(bat|mo|thap)\b/), off = has(/\b(tat|dong|khep)\b/); if (on !== off) { if (has(/\btu\b/) && /(^|\s)tủ(\s|$)/i.test(raw.normalize('NFC')) || has(/\btu (quan )?ao\b/)) return I('closet', { on }); const w = has(/\bled\b/) ? 'led' : has(/\b(den|den ngu|den ban)\b/) && !/(^|\s)đến(\s|$)/i.test(raw.normalize('NFC')) ? 'lamp' : has(/\b(may tinh|man hinh)\b/) ? 'pc' : has(/\bcua\b/) && !has(/\bcua so\b/) ? 'door' : null; if (w) return I('switch', { what: w, on }); }
     if (has(/\b(chuyen|doi|sang|bat)\b/) && has(/\bban (dem|ngay)\b/)) return I('mood', { mood: has(/\bban dem\b/) ? 'night' : 'day' });
   }
   const wear = parseWear(raw); if (wear) return I('wear', { wear });
@@ -66,6 +66,8 @@ export function parseOne(raw) {
   if (has(/\bngac nhien\b/)) return I('face', { mood: 'surprise' });
   if (has(/\b(nghiem tuc|nghiem nghi)\b/)) return I('face', { mood: 'serious' });
   if (has(/\b(noi chuyen|gioi thieu|thuyet trinh|giang bai|noi di)\b/)) return I('talk');
+  if (has(/\bdoc sach\b/) && !has(/\b(ban|ke)\b/)) return I('lie', { read: true });
+  if (/(^|\s)(nằm|đi ngủ|ngủ đi|ngủ một)(\s|$)/i.test(raw.normalize('NFC')) || !/[^\x00-\x7f]/.test(raw) && has(/\b(nam (len|xuong|nghi|ngu)|di ngu)\b/)) return I('lie');
   if (has(/\bngoi\b/) && has(/\bgiuong\b/)) return I('sit', { at: 'bed' });
   if (has(/\bsoi guong\b/)) return I('goto', { place: 'mirror' });
   const run = has(/\bchay\b/);

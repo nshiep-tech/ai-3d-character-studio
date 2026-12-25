@@ -34,3 +34,10 @@ Không dùng HY-Motion: giấy phép không cho trình chiếu kết quả ở E
 | Giải nén lưới meshopt, gương Reflector | three.js | MIT |
 
 Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dựng, không nằm trong trang web.
+
+## Nhiều người (0.11.0)
+
+| Thành phần | Giấy phép |
+|---|---|
+| Colyseus (sdk, core, schema, ws-transport) | MIT |
+| livekit-client, livekit-server-sdk | Apache 2.0 |

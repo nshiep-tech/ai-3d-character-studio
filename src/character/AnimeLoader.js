@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MToonMaterial } from '@pixiv/three-vrm-materials-mtoon';
 import { VRMSpringBoneManager, VRMSpringBoneJoint, VRMSpringBoneCollider, VRMSpringBoneColliderShapeSphere } from '@pixiv/three-vrm-springbone';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { fetchBytes } from './CharacterLoader.js';
 const C = v => new THREE.Color(v), U = v => ({ value: C(v) });
 /** Màu khi khuất sáng của từng loại bề mặt: tạo hai mảng sáng tối kiểu anime. */
 const SHADE = { face: '#ffe3dd', body: '#ffd9d1', eyewhite: '#dcd8e6', mouth: '#d8a3a3', iris: '#ffffff', eyehi: '#ffffff', eyeline: '#3a2028', lash: '#3a2028', brow: '#4a4358', tops: '#a7abc6', bow: '#a7abc6', skirt: '#8f93b4', shoes: '#8d7a80', clip: '#8a93b8' };
 const FLAT = /iris|eyehi|eyewhite|eyeline|lash|brow|mouth/, CUT = /eyeline|lash|brow|iris|eyehi/;
 /** Nạp nhân vật anime. Cùng giao diện với loadCharacter để phần điều khiển dùng chung. */
+let source = null;
 export async function loadAnime(url, onProgress) {
-  const g = await new GLTFLoader().parseAsync(await fetchBytes(url, onProgress), ''), root = g.scene, bones = {}, morphs = [], sets = {}, aux = {}; root.name = 'character';
+  source ??= fetchBytes(url, onProgress).then(b => new GLTFLoader().parseAsync(b, '')).catch(e => { source = null; throw e; }); const src = await source, g = { scene: clone(src.scene), animations: [...src.animations] }, root = g.scene, // giữ bản gốc: mỗi người là một bản sao dùng chung lưới và ảnh
+    bones = {}, morphs = [], sets = {}, aux = {}; root.name = 'character';
   const outfit = { cShirt: U('#fafaff'), cSkirt: U('#3b3e4c'), }, tint = { hair: U('#2b2a3a'), top: U('#2f3950'), shoe: U('#ffffff'), bow: U('#3b3e4c'), vest: { value: 1 } }, meshes = [];
   root.traverse(o => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, '')] = o; if (o.isMesh) meshes.push(o); });
   for (const o of meshes.filter(o => o.material.name.startsWith('_'))) { aux[o.material.name.slice(1)] = o.material.map; o.removeFromParent(); }

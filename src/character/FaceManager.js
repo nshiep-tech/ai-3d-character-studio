@@ -45,7 +45,7 @@ export class FaceManager {
     // --- chớp mắt và biểu cảm
     if (this.flash && (this.flashT -= dt) <= 0) this.flash = null;
     this.blinkT -= dt; if (this.blinkT < 0) { this.blinkT = 2.2 + Math.random() * 3.6; this.blink = 1; }
-    this.blink = Math.max(0, this.blink - dt * 5.5); const bl = Math.sin(Math.min(1, this.blink) * Math.PI) ** 0.7;
+    this.blink = Math.max(0, this.blink - dt * 5.5); this.shut = (this.shut ?? 0) + ((this.ch.asleep ? 1 : 0) - (this.shut ?? 0)) * (1 - Math.exp(-dt * 1.6)); const bl = Math.max(this.shut, Math.sin(Math.min(1, this.blink) * Math.PI) ** 0.7);
     const anime = this.ch.anime, M = anime ? ANIME_MOODS : MOODS, target = M[this.flash ?? this.mood] ?? M[this.mood] ?? {}, ks = 1 - Math.exp(-dt * 6), names = new Set([...Object.keys(this.val), ...Object.keys(target)]);
     for (const n of names) this.val[n] = (this.val[n] ?? 0) + ((target[n] ?? 0) - (this.val[n] ?? 0)) * ks;
     const tk = this.speech && this.level != null ? (this.lv = (this.lv ?? 0) + (this.level - (this.lv ?? 0)) * Math.min(1, dt * 22)) * 0.42 : this.talk || this.speech ? Math.max(0, Math.sin(this.time * 11) * 0.5 + Math.sin(this.time * 17.3) * 0.35 + 0.15) * 0.34 : 0;
