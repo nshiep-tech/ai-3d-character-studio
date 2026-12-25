@@ -76,3 +76,9 @@
 - Tóc và váy đung đưa bằng xương lò xo; váy tới gối, có hình dạng riêng để phủ đùi khi ngồi.
 - Miệng đổi khẩu hình a, i, u, e, o theo tiếng nói; thêm nét mặt cười tươi, buồn.
 - Hạn chế: bản anime chưa có áo khoác, quần dài, giày thể thao; mép dưới áo len có vệt tối nhỏ khi ngồi; khẩu hình theo độ to của tiếng, chưa khớp từng âm.
+
+## 0.8.1 (25/12/2026)
+
+- Giao diện điều khiển mới, nền sáng: khi đóng chỉ còn một thanh nhập; bảng mở ra có 5 mục theo việc cần làm (Hành động, Góc nhìn, Nhân vật, Trò chuyện, Cài đặt).
+- Nút Dừng, nút Gửi và dòng trạng thái chỉ hiện khi cần.
+- Camera lùi xa hơn ở cả sáu góc nhìn. Ảnh nét hơn ở mức Nhẹ và Vừa; bỏ hiệu ứng làm mờ nền bảng để nhẹ máy; mức đồ họa tự giảm không còn bị lưu lại.

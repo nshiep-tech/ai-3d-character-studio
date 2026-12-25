@@ -7,8 +7,8 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export const QUALITY = {
-  low: { dpr: 1, shadow: 1024, soft: false, post: false },
-  medium: { dpr: 1.5, shadow: 2048, soft: true, post: false },
+  low: { dpr: 1.4, shadow: 1024, soft: false, post: false },
+  medium: { dpr: 2, shadow: 2048, soft: true, post: false },
   high: { dpr: 2, shadow: 2048, soft: true, post: true },
 };
 export class RendererManager {

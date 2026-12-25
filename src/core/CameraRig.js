@@ -3,12 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Góc nhìn tính theo hướng nhân vật: offset = [phải, cao, trước], target = độ cao điểm nhìn. */
 export const VIEWS = {
-  hero: { off: [0.35, 1.52, 1.85], at: 1.44, sit: [0.05, 1.17, 1.72], sitAt: 1.0, fov: 30 },
-  portrait: { off: [0.2, 1.58, 1.15], at: 1.54, sit: [0.05, 1.18, 1.4], sitAt: 1.1, fov: 27 },
-  front: { off: [0, 1.35, 3.1], at: 1.1, sit: [0, 1.25, 2.6], sitAt: 0.84, fov: 34 },
-  threeq: { off: [1.6, 1.45, 2.5], at: 1.12, sit: [-1.25, 1.3, 1.9], sitAt: 0.9, fov: 34 },
-  full: { off: [0.35, 1.2, 4.0], at: 0.88, sit: [0.9, 1.3, 3.2], sitAt: 0.7, fov: 34 },
-  back: { off: [-0.9, 1.55, -2.7], at: 1.08, sit: [-1.5, 1.6, -1.7], sitAt: 0.9, fov: 38 },
+  hero: { off: [0.45, 1.35, 3.0], at: 1.08, sit: [0.1, 1.2, 2.5], sitAt: 0.92, fov: 32 },
+  portrait: { off: [0.25, 1.52, 1.75], at: 1.42, sit: [0.05, 1.2, 1.75], sitAt: 1.04, fov: 28 },
+  front: { off: [0, 1.25, 4.1], at: 0.88, sit: [0, 1.25, 3.3], sitAt: 0.78, fov: 34 },
+  threeq: { off: [2.0, 1.4, 3.3], at: 0.95, sit: [-1.6, 1.35, 2.5], sitAt: 0.84, fov: 34 },
+  full: { off: [0.4, 1.2, 4.8], at: 0.82, sit: [1.1, 1.35, 3.8], sitAt: 0.68, fov: 34 },
+  back: { off: [-1.1, 1.5, -3.3], at: 0.95, sit: [-1.9, 1.65, -2.1], sitAt: 0.85, fov: 38 },
 };
 export class CameraRig {
   constructor(dom, bounds) {
@@ -30,16 +30,16 @@ export class CameraRig {
     c.setViewOffset(w, h, (pad.r - pad.l) / 2, (pad.b - pad.t) / 2, w, h); c.updateProjectionMatrix();
   }
   /** Khung hình hẹp cần lùi xa hơn để đủ người. */
-  _fit() { const fw = this.w - this.pad.l - this.pad.r, fh = this.h - this.pad.t - this.pad.b; return Math.max(1, Math.min(1.9, (this.h / fh) * 0.92)) * Math.max(1, 0.62 / (fw / fh)); }
+  _fit() { const fw = this.w - this.pad.l - this.pad.r, fh = this.h - this.pad.t - this.pad.b; return Math.max(1, Math.min(2.3, (this.h / fh) * 1.04)) * Math.max(1, 0.62 / (fw / fh)); }
   /** Đặt một camera phụ (ảnh xem trước) theo góc nhìn có sẵn. */
   place(cam, name, ch, k = 1) { const v = VIEWS[name], [x, y, z] = ch.seated ? v.sit : v.off, at = ch.seated ? v.sitAt : v.at, s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition(), t = V(b.x, at, b.z), p = V(b.x + (c * x + s * z) * k, at + (y - at) * k, b.z + (-s * x + c * z) * k); this._clamp(p, t); cam.position.copy(p); cam.lookAt(t); cam.fov = v.fov; cam.updateProjectionMatrix(); }
   setView(name, ch, instant = false) {
     const v = VIEWS[name]; if (!v) return; this.view = name; this.custom = false; this.wasSeated = ch.seated; const sit = ch.seated;
     const [x, y, z] = sit ? v.sit : v.off, at = sit ? v.sitAt : v.at, k = this._fit(), s = Math.sin(ch.heading), c = Math.cos(ch.heading), b = ch.bodyPosition();
     const target = V(b.x, at, b.z), pos = V(b.x + (c * x + s * z) * k, at + (y - at) * k, b.z + (-s * x + c * z) * k);
-    this.want = Math.hypot(pos.x - target.x, pos.z - target.z); this._clamp(pos, target);
-    if (instant) { this.camera.position.copy(pos); this.controls.target.copy(target); this.camera.fov = v.fov; this.camera.updateProjectionMatrix(); this.follow.copy(b); this.controls.update(); return; }
-    this.tween = { t: 0, p0: this.camera.position.clone(), q0: this.controls.target.clone(), p1: pos, q1: target, f0: this.camera.fov, f1: v.fov };
+    this.want = Math.hypot(pos.x - target.x, pos.z - target.z); const far = pos.distanceTo(target); this._clamp(pos, target); const fov = Math.min(58, Math.max(v.fov, Math.atan(Math.tan(v.fov * Math.PI / 360) * Math.min(1.9, far / Math.max(0.01, pos.distanceTo(target)))) * 360 / Math.PI)); // chạm tường thì mở rộng góc nhìn thay vì dí sát mặt
+    if (instant) { this.camera.position.copy(pos); this.controls.target.copy(target); this.camera.fov = fov; this.camera.updateProjectionMatrix(); this.follow.copy(b); this.controls.update(); return; }
+    this.tween = { t: 0, p0: this.camera.position.clone(), q0: this.controls.target.clone(), p1: pos, q1: target, f0: this.camera.fov, f1: fov };
   }
   _clamp(p, target) {
     const b = this.bounds; let k = 1; const d = p.clone().sub(target);

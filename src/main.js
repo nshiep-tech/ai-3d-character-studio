@@ -9,7 +9,7 @@ const gpu = () => { try { const c = document.createElement('canvas'), g = c.getC
 const slowLoad = setTimeout(() => { const m = document.getElementById('loadmsg'); if (m) m.textContent = 'Mạng hơi chậm, mô hình nặng khoảng 7 MB. Bạn chờ thêm chút nhé…'; }, 20000);
 const crash = e => { console.error(e); clearTimeout(slowLoad); const no3d = /WebGL/i.test(e.message); ui.fail(no3d ? 'Máy hoặc trình duyệt này chưa chạy được đồ họa 3D (WebGL 2). Hãy thử mở bằng Chrome hoặc Safari trên điện thoại, hoặc bật "Tăng tốc đồ họa" trong cài đặt trình duyệt.' : `Lỗi: ${e.message}. Hãy tải lại trang.`, `Thông tin để gửi hỗ trợ: ${gpu()}; ${navigator.userAgent}`); };
 start().catch(crash);
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('a3cs-q', 'low'); } catch { /* bỏ qua */ } document.getElementById('lost').hidden = false; });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('a3cs-q2', 'low'); } catch { /* bỏ qua */ } document.getElementById('lost').hidden = false; });
 
 async function start() {
   const R = new RendererManager(canvas), scene = new THREE.Scene(); scene.background = new THREE.Color('#ece7dd');
@@ -54,7 +54,7 @@ async function start() {
     listen: on => { ui.mic(on); touch(); if (on) { ui.status('Đang nghe bạn nói…', 'run'); ui.caption('you', '…'); } else { ui.fade('you', 2600); if (q.state === 'idle') ui.status('Sẵn sàng'); } },
     hear: (t, done) => { ui.caption('you', t); if (done) act.cmd(t); }, hands: on => { ui.toggle('hands', on); }, mute: w => { ui.status(w, 'err'); ui.voiceHint(w); }, error: m => { ui.caption('you', ''); ui.status(m, 'err'); },
   });
-  let store = { get: k => read(k), set: (k, v) => save(k, v) }; const mem = new Memory(store), brain = new Brain({ store, mem }); let calm = 0, auto = true; const touch = () => { calm = 0; };
+  let store = { get: k => read(k), set: (k, v) => save(k, v) }; const mem = new Memory(store), brain = new Brain({ store, mem }); let calm = 0, auto = true, lowering = false; const touch = () => { calm = 0; };
   const sess = { get: k => { try { return sessionStorage.getItem('a3cs-' + k); } catch { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem('a3cs-' + k, v) : sessionStorage.removeItem('a3cs-' + k); } catch { /* bỏ qua */ } } };
   const gem = new Gemini({ session: sess, local: { get: k => read(k), set: (k, v) => { try { v ? localStorage.setItem('a3cs-' + k, v) : localStorage.removeItem('a3cs-' + k); } catch { /* bỏ qua */ } } } }); let turn = 0;
   for (const [r, t] of mem.log) gem.remember(r, t); mem.on = () => ui.memory(mem.facts); ui.memory(mem.facts); const heard = (u, m) => { mem.turn('user', u); mem.turn('model', m); };
@@ -101,7 +101,7 @@ async function start() {
     arrange: v => { const on = v === '1'; if (on === edit.active) return; if (on) { voice.hush(); voice.setHands(false); q.cancel(true); ch.driveStop(); } ui.arrange(on); R.renderer.clippingPlanes = on ? [[0, -1, 0, 1.95], [1, 0, 0, 4.85], [0, 0, 1, 4.85]].map(p => new THREE.Plane(new THREE.Vector3(p[0], p[1], p[2]), p[3])) : []; R.plan(on); if (on) { edit.start(canvas, cam); cam.plan(true, ch); } else { edit.stop(); cam.plan(false, ch); layout(true); } },
     edit: k => { if (k === 'left' || k === 'right') { if (!edit.rotate(k === 'left' ? 45 : -45)) ui.note('Chỗ này chật, chưa xoay được. Dời món đồ ra xa hơn nhé.'); } else if (k === 'remove') edit.remove(); else if (k === 'undo') edit.back(); else edit.reset(); },
     additem: k => { const r = edit.add(k); if (r === 'full') ui.note('Đã thêm đủ 24 món. Cất bớt rồi thêm tiếp nhé.'); else if (r === 'space') ui.note('Phòng hết chỗ trống cho món này. Cất bớt đồ rồi thử lại nhé.'); },
-    mood: m => { light.setMood(m, R.renderer); ui.press('mood', m); save('mood', m); }, quality: l => { R.setQuality(l, light.shadowLights); ui.press('quality', l); save('q', l); }, layout: () => layout(true),
+    mood: m => { light.setMood(m, R.renderer); ui.press('mood', m); save('mood', m); }, quality: l => { R.setQuality(l, light.shadowLights); ui.press('quality', l); if (!lowering) save('q2', l); }, layout: () => layout(true),
   };
   const edit = new RoomEditor(room, ch, { select: n => ui.selected(n, edit?.undo.length), change: o => save('room', JSON.stringify(o)) }); edit.load(J('room'));
   const input = new ManualInput(canvas, document.getElementById('stick'), cam.camera, room.floorHit, p => { if (edit.active) return; if (own.mode !== 'human' && own.mode !== 'hybrid') return; q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); });
@@ -109,8 +109,8 @@ async function start() {
   const map = new MiniMap(document.getElementById('map'), room, p => { q.cancel(true); q.push([{ type: 'point', x: p.x, z: p.z }]); }), showMap = v => { map.on = v; document.body.classList.toggle('nomap', !v); ui.toggle('map', v); }; showMap(read('map') !== '0');
   ui.gemini(gem.on ? 'Đang dùng Gemini để trò chuyện tự do.' : 'Chưa có khóa: đang dùng bộ não có sẵn.', gem.on, gem.kept);
   showVoice(); const hint = () => ui.voiceHint(gem.on && gv.on && voice.sound && voice.canListen ? 'Đang dùng giọng Gemini. Hết lượt miễn phí thì tự chuyển về giọng của máy.' : !voice.canListen ? 'Trình duyệt này không nghe được giọng nói. Bạn vẫn gõ câu được. Nên dùng Chrome, Edge hoặc Safari.' : voice.sound && !voice.voice ? 'Máy này chưa có giọng đọc tiếng Việt nên chỉ hiện phụ đề. Có thể cài thêm trong phần Chuyển văn bản thành giọng nói của máy.' : 'Bấm micro rồi nói. Trình duyệt có thể gửi tiếng nói tới dịch vụ nhận dạng của hãng.');
-  voice.sound = read('sound') !== '0'; auto = read('auto') !== '0'; ui.toggle('sound', voice.sound); ui.toggle('auto', auto); ui.toggle('hands', false); hint(); setTimeout(() => { voice.find(); hint(); }, 1500); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!voice.ac || voice.ac.state !== 'running' || !voice.primed) voice.unlock(); }, { passive: true, capture: true }); if (read('menu') === '1') ui.menu(true);
-  ui.press('look', LOOK); own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(R.weak ? 'low' : ['low', 'medium', 'high'].includes(read('q')) ? read('q') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
+  voice.sound = read('sound') !== '0'; auto = read('auto') !== '0'; ui.toggle('sound', voice.sound); ui.toggle('auto', auto); ui.toggle('hands', false); hint(); setTimeout(() => { voice.find(); hint(); }, 1500); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!voice.ac || voice.ac.state !== 'running' || !voice.primed) voice.unlock(); }, { passive: true, capture: true });
+  ui.press('look', LOOK); own.setMode('hybrid'); setFace('smile'); dress(); layout(false); act.mood(['day', 'golden', 'soft'].includes(read('mood')) ? read('mood') : 'day'); act.quality(R.weak ? 'low' : ['low', 'medium', 'high'].includes(read('q2')) ? read('q2') : (ui.mobile || (navigator.hardwareConcurrency || 4) < 6 ? 'medium' : 'high'));
   if (ANIME || JSON.stringify(wear) !== JSON.stringify(DEFAULT)) await setWear({}, false); else showWear();
   ch.startSeated(); const v0 = 'hero'; ui.press('view', v0); cam.setView(v0, ch, true);
   // ---- ba ảnh xem trước: vẽ thật từ camera phụ, mỗi lần một ảnh để nhẹ máy
@@ -126,7 +126,7 @@ async function start() {
     ch.face.level = voice.level(); ch.update(dt, cam.camera); cam.update(dt, ch); edit.clearView(cam.camera.position, ch.bodyPosition()); light.update(dt, ch, cam.camera); const t = q.current; map.update(dt, ch, cam.camera, t?.type === 'point' ? t : t?.type === 'goto' ? PLACES[t.place] : null);
   };
   const loop = now => { const raw = (now - last) / 1000; last = now; step(Math.min(raw, 0.05)); if (!edit.active && !ui.mobile && (tt += raw) > (R.level === 'low' ? 1.2 : 0.35)) { tt = 0; thumb(ti = (ti + 1) % 3); } draw();
-    acc += raw; if (++frames === 60) { const fps = 60 / acc; frames = acc = 0; slow = fps < 24 ? slow + 1 : 0; if (slow >= 3 && R.level !== 'low' && !document.hidden) { slow = 0; act.quality(R.level === 'high' ? 'medium' : 'low'); ui.status('Đã tự giảm đồ họa để chạy mượt hơn'); } } };
+    acc += raw; if (++frames === 60) { const fps = 60 / acc; frames = acc = 0; slow = fps < 24 ? slow + 1 : 0; if (slow >= 3 && R.level !== 'low' && !document.hidden) { slow = 0; lowering = true; act.quality(R.level === 'high' ? 'medium' : 'low'); lowering = false; ui.status('Đã tự giảm đồ họa để chạy mượt hơn'); } } };
   step(0.016); draw(); if (!ui.mobile) for (const i of [0, 1, 2]) thumb(i); draw(); ui.progress(1); clearTimeout(slowLoad); ui.ready(); const test = new URLSearchParams(location.search).has('test'); if (!test) R.renderer.setAnimationLoop(loop);
   if (test) { window.app = { edit, setWear, ward, gem, map, voice, brain, ui, draw, thumb, ch, cam, R, light, q, own, room, act, step, input, THREE, scene }; window.ready = 1; }
 }
