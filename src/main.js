@@ -114,7 +114,7 @@ async function start() {
   // ---- ba ảnh xem trước: vẽ thật từ camera phụ, mỗi lần một ảnh để nhẹ máy
   const tcam = new THREE.PerspectiveCamera(34, 0.94, 0.05, 40); let ti = 0, tt = 0;
   const thumb = i => { const c = ui.thumbs[i], W = c.canvas.width, H = c.canvas.height, r = R.renderer, d = r.getPixelRatio(), w = W / d, h = H / d; if (R.w < w || R.h < h) return; cam.place(tcam, THUMBS[i][0], ch, 1.05); r.setViewport(0, R.h - h, w, h); r.setScissor(0, R.h - h, w, h); r.setScissorTest(true); r.shadowMap.autoUpdate = false; r.render(scene, tcam); r.shadowMap.autoUpdate = true; c.drawImage(canvas, 0, 0, W, H, 0, 0, W, H); r.setScissorTest(false); r.setViewport(0, 0, R.w, R.h); };
-  const head = new THREE.Vector3(), draw = () => { ch.bones.Head.getWorldPosition(head); R.focus(head.distanceTo(cam.camera.position) - 0.06); R.render(); };
+  const head = new THREE.Vector3(), draw = () => { ch.bones.Head.getWorldPosition(head); ward.depth(Math.max(0.6, head.distanceTo(cam.camera.position))); R.focus(head.distanceTo(cam.camera.position) - 0.06); R.render(); };
 
   // ---- vòng lặp chính
   let stride = 0, driving = false, last = performance.now(), slow = 0, frames = 0, acc = 0;

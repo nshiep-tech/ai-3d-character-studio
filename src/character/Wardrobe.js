@@ -48,6 +48,8 @@ export class Wardrobe {
       float dN = vUv.x - .5, dE = vUv.y - .5, dM = min(dN, dE); if (dM < 0.) discard; float edge = 1. - smoothstep(.0, .0015, abs(dM - ${knit ? '.022' : '.014'})), rib = ${knit ? '(dM < .022 ? .86 + .14 * step(.5, fract((abs(dN - dM) < 1e-5 ? vP.y : vP.x + vP.z) * 260.)) : .93 + .07 * sin(vP.x * 1500. + vP.z * 1500.) * sin(vP.y * 1300.))' : '.96 + .04 * sin((vP.x + vP.y + vP.z) * 2600.)'};
       diffuseColor.rgb *= rib * (1. - .28 * edge); ${knit ? 'if (dM > .007 && dM < .012) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .78), .85);' : ''} if (!gl_FrontFacing) diffuseColor.rgb *= .45;`); }; m.customProgramCacheKey = () => 'cloth-' + n; return m;
   }
+  /** Lùi lớp áo trong khoảng 9 mm so với áo ngoài, tính theo khoảng cách camera (độ sâu 24 bit, near 0,05). */
+  depth(z) { const u = 2 ** 24 * 0.05 * 0.009 / (z * z); for (const n of ['shirt', 'plaid']) for (const o of this.parts[n] ?? []) o.material.polygonOffsetUnits = u; }
   _vis(names, v, from = this.parts) { for (const n of names) for (const o of from[n] ?? []) o.visible = v; }
   /** Mặc theo lựa chọn. Trả về false nếu không tải được tủ đồ (khi đó giữ đồ mặc định cho món thiếu). */
   async apply(want) {
@@ -55,7 +57,7 @@ export class Wardrobe {
     const { tint: t } = this.a; t.hair.value.set(w.hairC); t.hairK.value = w.hairC === DEFAULT.hairC ? 0 : 1; t.top.value.set(w.topC); t.frame.value.set(w.frameC); const lo = w.shoes === 'loafer'; t.shoe.value.set(lo && w.shoeC === '#ffffff' ? '#3a2a24' : w.shoeC); t.sole.value.set(lo ? '#2a2322' : '#eceae8'); t.shoeR.value = lo ? 0.42 : 1;
     this._vis(['long', 'long-soft'], w.hair === 'long'); this._vis(['HairBob'], w.hair === 'bob', this.extra); this._vis(['HairPony', 'HairTie'], w.hair === 'pony', this.extra);
     this._vis(['Vest'], w.top === 'vest', this.extra); this._vis(['Jacket', 'JacketSleeve', 'JacketButton'], w.top === 'jacket', this.extra); this._vis(['cuff'], w.top !== 'jacket');
-    const over = w.top !== 'shirt'; t.over.value = over ? (w.top === 'vest' ? 1 : 2) : 0; for (const [n, u] of [['shirt', 1800], ['plaid', 4500]]) for (const o of [...(this.parts[n] ?? []), ...(n === 'plaid' ? this.extra.SkirtLong ?? [] : [])]) { const m = o.material; m.polygonOffset = over; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = over ? u : 0; } // lớp trong lùi nhẹ về sau để không lộ qua áo ngoài
+    const over = w.top !== 'shirt'; t.over.value = over ? (w.top === 'vest' ? 1 : 2) : 0; for (const n of ['shirt', 'plaid']) for (const o of this.parts[n] ?? []) { o.material.polygonOffset = over; o.material.polygonOffsetFactor = 0; } // lớp trong lùi nhẹ về sau để không lộ qua áo ngoài
     this._vis(['plaid'], w.bottom === 'skirt'); this._vis(['SkirtLong'], w.bottom === 'longskirt', this.extra); this._vis(['Pants', 'PantsTop'], w.bottom === 'pants', this.extra); this._vis(['legs'], w.bottom !== 'pants');
     this._vis(['GlassRound', 'GlassRoundLens'], w.glasses === 'round', this.extra); this._vis(['GlassSquare', 'GlassSquareLens'], w.glasses === 'square', this.extra); this._vis(['lace'], !lo); this._vis(['bow'], w.bow === 'on'); this.now = w; return ok;
   }
