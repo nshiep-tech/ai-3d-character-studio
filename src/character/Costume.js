@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MToonMaterial } from '@pixiv/three-vrm-materials-mtoon';
 /** Nhân vật có hình riêng, dùng chung bộ xương với Linh nên diễn được mọi động tác. Mã, tên, tệp, tỉ lệ người so với Linh. */
-export const PEOPLE = { ngoc: { name: 'Ngọc', file: 'models/ngoc.glb', size: 0.97 } };
+export const PEOPLE = { ngoc: { name: 'Ngọc', file: 'models/ngoc.glb', size: 0.97, note: 'kính tròn, hai bím tóc, áo len xanh ngọc' },
+  // từ dự án Digital Human (kho xlths); vai rộng hơn khung chung 2,2 cm mỗi bên
+  han: { name: 'Hân', file: 'models/han.glb', size: 1, real: true, shoulder: 0.022, note: 'tóc búi, áo thun tím, quần tập xám, giày thể thao' } };
 export const nameOf = who => PEOPLE[who]?.name ?? 'Linh';
 /** Việc tự làm khi đứng yên, và vật cầm tay của từng động tác. */
 export const EXTRAS = ['AdjustGlasses', 'ReadStand', 'LookAround', 'HoldBook', 'Write'], PROPS = { ReadStand: ['PROP_BookOpen'], HoldBook: ['PROP_BookClosed'], HoldBookSide: ['PROP_BookClosed'], Write: ['PROP_BookOpen', 'PROP_Pen'] };
@@ -16,25 +18,30 @@ function toon(name, map, line) {
   m.parametricRimColorFactor = C(face ? '#000000' : '#2a2c38'); m.parametricRimFresnelPowerFactor = 6; m.rimLightingMixFactor = 1; m.name = name; m.customProgramCacheKey = () => `ngoc-${face}-${line}`;
   if (line) { m.isOutline = true; m.side = THREE.BackSide; m.outlineWidthMode = 'worldCoordinates'; m.outlineWidthFactor = 0.0013; m.outlineColorFactor = C('#2a1a26'); m.outlineLightingMixFactor = 0; } return m;
 }
+/** Nhân vật dáng người thật: màu da, tóc lấy từ ảnh nên chỉ đổ bóng nhẹ, không viền. */
+function soft(name, map) {
+  const hair = name === 'toc', wisp = name === 'soi', cut = hair ? 0.3 : 0, m = new MToonMaterial({ name, map, shadeMultiplyTexture: map, color: C(name === 'giay_l' ? '#cfcdd2' : '#e0d8d7'), shadeColorFactor: C(/toc|bui|soi/.test(name) ? '#b9b2c0' : '#dcc3bd'), shadingToonyFactor: 0.35, shadingShiftFactor: 0.1, giEqualizationFactor: 0.9, side: THREE.DoubleSide, alphaTest: cut, transparent: wisp, depthWrite: !wisp, transparentWithZWrite: false });
+  if (cut) { if (m.uniforms.alphaTest) m.uniforms.alphaTest.value = cut; else m.uniforms.alphaTest = { value: cut }; } m.parametricRimColorFactor = C('#000000'); m.name = name; m.userData.soft = true; m.customProgramCacheKey = () => `han-${hair}-${wisp}`; return m;
+}
 /** Một bộ hình gắn lên xương của nhân vật có sẵn. */
 export class Costume {
   static async make(ch, id, url) { return new Costume(ch, id, await load(url, id)); }
   constructor(ch, id, src) {
-    this.ch = ch; this.id = id; this.size = PEOPLE[id].size; this.meshes = []; this.props = {}; this.skirts = []; this.faces = []; this.on = false; const K = 1 / this.size, scene = src.scene, by = n => ch.root.getObjectByName(n), all = []; scene.traverse(o => { if (o.isBone) all.push(o); }); scene.updateMatrixWorld(true);
+    this.ch = ch; this.id = id; this.size = PEOPLE[id].size; this.real = !!PEOPLE[id].real; this.meshes = []; this.props = {}; this.skirts = []; this.faces = []; this.on = false; const K = 1 / this.size, scene = src.scene, by = n => ch.root.getObjectByName(n), all = []; scene.traverse(o => { if (o.isBone) all.push(o); }); scene.updateMatrixWorld(true);
     // khớp riêng (bím tóc, sách) mắc thêm vào xương sẵn có
-    for (const b of all) if (!by(b.name)) { const c = new THREE.Bone(); c.name = b.name; c.position.copy(b.position).multiplyScalar(K); c.quaternion.copy(b.quaternion); const p = by(b.parent.name); if (p) p.add(c); }
+    for (const b of all) if (!by(b.name)) { const c = new THREE.Bone(); c.name = b.name; c.position.copy(b.position).multiplyScalar(K); c.quaternion.copy(b.quaternion); const p = by(b.parent.name); (p ?? ch.root).add(c); }
     const grow = new THREE.Matrix4().makeScale(K, K, K), host = ch.root.getObjectByProperty('isSkinnedMesh', true).parent, list = []; scene.traverse(o => { if (o.isSkinnedMesh) list.push(o); });
     for (const o of list) {
       const bones = o.skeleton.bones.map(b => by(b.name)); if (bones.some(b => !b)) throw new Error('Nhân vật không khớp bộ xương'); const sk = new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => grow.clone().multiply(m))), prop = o.name.startsWith('PROP_'), map = o.material.map; map.anisotropy = 8; ownMips(map);
-      const add = line => { const m = new THREE.SkinnedMesh(o.geometry, toon(o.name, map, line)); m.name = `${id}_${o.name}${line ? '_line' : ''}`; m.bind(sk, o.bindMatrix); if (o.morphTargetDictionary) { m.morphTargetDictionary = o.morphTargetDictionary; m.morphTargetInfluences = o.morphTargetInfluences.map(() => 0); } m.frustumCulled = false; m.visible = false; m.castShadow = !line; m.receiveShadow = !line && /body/.test(o.name); m.userData.line = line; host.add(m); return m; };
-      const m = add(false), l = /body|PROP_/.test(o.name) ? add(true) : null; if (l && m.morphTargetInfluences) { l.morphTargetInfluences = m.morphTargetInfluences; l.morphTargetDictionary = m.morphTargetDictionary; }
-      if (prop) this.props[o.name] = [m, l]; else this.meshes.push(...[m, l].filter(Boolean)); if (m.morphTargetDictionary?.sit !== undefined) this.skirts.push(m); if (m.morphTargetDictionary?.blink !== undefined) this.faces.push(m);
+      const add = line => { const m = new THREE.SkinnedMesh(o.geometry, this.real ? soft(o.material.name, map) : toon(o.name, map, line)); if (o.material.name === 'soi') m.renderOrder = 2; m.name = `${id}_${o.name}${line ? '_line' : ''}`; m.bind(sk, o.bindMatrix); if (o.morphTargetDictionary) { m.morphTargetDictionary = o.morphTargetDictionary; m.morphTargetInfluences = o.morphTargetInfluences.map(() => 0); } m.frustumCulled = false; m.visible = false; m.castShadow = !line; m.receiveShadow = !line && /body/.test(o.name); m.userData.line = line; host.add(m); return m; };
+      const m = add(false), l = !this.real && /body|PROP_/.test(o.name) ? add(true) : null; if (l && m.morphTargetInfluences) { l.morphTargetInfluences = m.morphTargetInfluences; l.morphTargetDictionary = m.morphTargetDictionary; }
+      if (prop) this.props[o.name] = [m, l]; else this.meshes.push(...[m, l].filter(Boolean)); if (m.morphTargetDictionary?.sit !== undefined) this.skirts.push(m); if (m.morphTargetDictionary?.[this.real ? 'jawOpen' : 'blink'] !== undefined) this.faces.push(m);
     }
-    this.braids = ['L', 'R'].map(s => braid(scene, ch.root, s, K)); const have = ch.anim.actions, hip = SAFE('Bip01 Pelvis');
+    this.braids = this.real ? [] : ['L', 'R'].map(s => braid(scene, ch.root, s, K)); this.wide = []; const w = PEOPLE[id].shoulder; if (w) { const sk = host.children.find(x => x.isSkinnedMesh).skeleton; for (const [s, x] of [['L', w], ['R', -w]]) { const i = sk.bones.findIndex(b => b.name === SAFE(`Bip01 ${s} Clavicle`)), arm = by(SAFE(`Bip01 ${s} UpperArm`)); this.wide.push([arm, arm.position.clone(), arm.position.clone().add(new THREE.Vector3(x, 0, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(sk.boneInverses[i])))]); } } const have = ch.anim.actions, hip = SAFE('Bip01 Pelvis');
     for (const c of src.animations) if (!have[c.name]) { const k = c.clone(); for (const t of k.tracks) if (t.name.endsWith('.position')) t.values = t.values.map(v => v * K); have[c.name] = ch.anim.mixer.clipAction(k); } void hip;
   }
-  show(v) { this.on = v; for (const m of this.meshes) m.visible = v; if (!v) for (const p of Object.values(this.props)) for (const m of p) if (m) m.visible = false; for (const b of this.braids) b.fresh = true; }
-  get extras() { return EXTRAS; }
+  show(v) { this.on = v; for (const [b, thin, wide] of this.wide) b.position.copy(v ? wide : thin); for (const m of this.meshes) m.visible = v; if (!v) for (const p of Object.values(this.props)) for (const m of p) if (m) m.visible = false; for (const b of this.braids) b.fresh = true; }
+  get extras() { return this.real ? [] : EXTRAS; }
   /** Vật cầm tay, độ phủ váy và bím tóc; gọi sau khi xương đã vào tư thế. */
   update(dt, clip, sit) {
     const want = PROPS[clip] ?? []; for (const n in this.props) for (const m of this.props[n]) if (m) m.visible = want.includes(n);
@@ -43,7 +50,7 @@ export class Costume {
   }
   /** Đổi nét mặt của Linh sang bộ biến hình riêng. */
   face(val, blink, vow, joy) {
-    const g = n => val[n] ?? 0, open = Math.min(1, vow.reduce((a, b) => a + b, 0)), W = { vui: Math.min(1, g('ALL_Joy') * 1.15), ngacNhien: Math.min(1, g('ALL_Surprised') * 1.25), buon: Math.min(1, g('BRW_Sorrow') * 1.1 + g('BRW_Angry') * 0.5), ngaiNgung: 0, phaCach: 0, aa: Math.min(1, vow[0] + vow[3] * 0.6 + vow[1] * 0.35), oo: Math.min(1, vow[2] * 0.8 + vow[4]), mim: g('MTH_Fun') * (1 - open), blink: blink * (1 - joy) };
+    const g = n => val[n] ?? 0, open = Math.min(1, vow.reduce((a, b) => a + b, 0)), eye = blink * (1 - joy * 0.6) + joy * 0.35, W = this.real ? { eyeBlink_L: eye, eyeBlink_R: eye, jawOpen: Math.min(0.7, vow[0] * 0.6 + vow[3] * 0.4 + vow[4] * 0.35 + vow[1] * 0.2 + g('ALL_Surprised') * 0.25), stretch: vow[1] * 0.5 + vow[3] * 0.3, funnel: vow[4] * 0.7, pucker: vow[2] * 0.7, smile: Math.min(0.9, g('ALL_Joy') * 0.8 + g('MTH_Fun') * 0.45 + g('ALL_Fun') * 0.4) * (1 - open * 0.6), browUp: Math.min(1, g('ALL_Surprised') + g('BRW_Surprised')) } : { vui: Math.min(1, g('ALL_Joy') * 1.15), ngacNhien: Math.min(1, g('ALL_Surprised') * 1.25), buon: Math.min(1, g('BRW_Sorrow') * 1.1 + g('BRW_Angry') * 0.5), ngaiNgung: 0, phaCach: 0, aa: Math.min(1, vow[0] + vow[3] * 0.6 + vow[1] * 0.35), oo: Math.min(1, vow[2] * 0.8 + vow[4]), mim: g('MTH_Fun') * (1 - open), blink: blink * (1 - joy) };
     for (const m of this.faces) for (const n in W) { const i = m.morphTargetDictionary[n]; if (i !== undefined) m.morphTargetInfluences[i] = W[n]; }
   }
 }

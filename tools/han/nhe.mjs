@@ -1,0 +1,9 @@
+// Bản nhẹ cho điện thoại: giảm tam giác từng phần, nén số và ảnh. Cần: npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { weldPrimitive, simplifyPrimitive, quantize, prune, dedup, textureCompress } from '@gltf-transform/functions'; import { MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read(process.argv[2]); await MeshoptSimplifier.ready;
+const KEEP = { mat: [0.6, 0.0006], gay: [0.35, 0.004], mat_cau0: [0.35, 0.01], mat_cau1: [0.35, 0.01], toc: [0.28, 0.02], bui: [0.5, 0.01], soi: [0.6, 0.004], Teeth: [0.16, 0.03], GumsTongue: [0.15, 0.03], than: [0.42, 0.002], giay_l: [0.45, 0.01], giay_r: [0.45, 0.01] }; let n = 0;
+for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const a = p.getIndices().getCount() / 3, [ratio, error] = KEEP[m.getName()]; weldPrimitive(p); simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio, error, lockBorder: false }); const b = p.getIndices().getCount() / 3; n += b; console.log(m.getName(), a, '->', b); }
+for (const m of d.getRoot().listMaterials()) m.setExtension('KHR_materials_unlit', null);
+const BIG = { 0: 1, 9: 1 }; d.getRoot().listTextures().forEach((t, i) => t.setName(BIG[i] ? 'to' : 'nho'));
+await d.transform(dedup(), prune(), quantize({ quantizationVolume: 'scene', quantizePosition: 16, quantizeNormal: 10, quantizeTexcoord: 14 }), textureCompress({ encoder: sharp, targetFormat: 'webp', pattern: /nho/, quality: 84, resize: [1024, 1024] }), textureCompress({ encoder: sharp, targetFormat: 'webp', pattern: /to/, quality: 90, resize: [2048, 2048] }));
+d.getRoot().getAsset().generator = 'ai-3d-character-studio, từ digital-human-reconstruction'; await io.write(process.argv[3], d); console.log('tổng', n);

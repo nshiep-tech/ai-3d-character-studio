@@ -22,3 +22,7 @@ Khi trình duyệt không dùng được card đồ họa (tên card là Microso
 - Ngồi được dọc ba mép giường, nằm hoặc đọc sách ở hai bên giường. Chạm vào giường để chọn đúng chỗ. Chăn là tuỳ chọn, mặc định tắt.
 - Máy quay có hai kiểu: đi theo nhân vật (Gần, Vừa, Xa, Bao quát) và đứng một chỗ. Xem `src/core/CameraRig.js`.
 - Cửa phòng ngủ thông sang phòng học và ngược lại (`EXIT` trong `src/environment/Space.js`).
+
+## Bản 0.15.0
+
+- Thêm nhân vật Hân, lấy từ dự án Digital Human (kho `xlths`, `viewer_nguoi/nguoi.glb`). Bản dùng ở đây đã giảm từ 176.800 xuống 66.700 tam giác. Cách dựng lại: `tools/han`.

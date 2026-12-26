@@ -11,7 +11,7 @@ const REAL = {
 };
 /** Đồ của nhân vật anime. */
 const TOON = {
-  who: [['linh', 'Linh'], ['ngoc', 'Ngọc']],
+  who: [['linh', 'Linh'], ['ngoc', 'Ngọc'], ['han', 'Hân']],
   hair: [['long', 'Tóc dài'], ['bob', 'Tóc ngắn'], ['pony', 'Hai bím']], top: [['vest', 'Áo len gi-lê'], ['shirt', 'Sơ mi']], bottom: [['skirt', 'Váy xếp ly'], ['longskirt', 'Váy dài']],
   glasses: REAL.glasses, shoes: [['loafer', 'Giày lười']], bow: REAL.bow,
 };

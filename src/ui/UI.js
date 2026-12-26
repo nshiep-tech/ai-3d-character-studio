@@ -1,3 +1,4 @@
+import { PEOPLE } from '../character/Costume.js';
 import './style.css'; import { me } from '../ai/Me.js'; import { VOICES } from '../ai/Gemini.js'; import { SCENES } from '../ai/Brain.js'; import { BRANCHES } from '../ai/Behavior.js'; import { LOOKS, ANIME } from '../character/Look.js'; import { WEAR, COLORS } from '../character/Wardrobe.js'; import { CATALOG } from '../environment/RoomEditor.js';
 import { SPACES, SPACE, BED, SHOTS } from '../environment/Space.js';
 const $ = id => document.getElementById(id);
@@ -46,7 +47,7 @@ export class UI {
   stored(l) { const k = JSON.stringify(l); if (k === this.stK) return; this.stK = k; const e = $('stored'); e.hidden = !l.length; e.lastChild.replaceChildren(...l.map(([id, n]) => Object.assign(document.createElement('button'), { type: 'button', textContent: n, onclick: () => this.on.restore(id) }))); if (document.body.classList.contains('editing')) this.on.layout(); }
   note(t) { $('ename').textContent = t; }
   /** Nhân vật có bộ đồ riêng thì ẩn phần thay từng món. */
-  who(id, name) { document.body.classList.toggle('ownwear', id !== 'linh'); me.name = name; const h = $('whohint'); if (h) h.textContent = id === 'linh' ? 'Linh thay được tóc, áo, váy và kính ở bên dưới.' : `${name} mặc bộ đồ riêng: kính tròn, hai bím tóc, áo len xanh ngọc.`; this.mode(document.body.dataset.mode ?? 'hybrid'); }
+  who(id, name) { document.body.classList.toggle('ownwear', id !== 'linh'); me.name = name; const h = $('whohint'); if (h) h.textContent = id === 'linh' ? 'Linh thay được tóc, áo, váy và kính ở bên dưới.' : `${name} mặc bộ đồ riêng: ${PEOPLE[id]?.note ?? ''}.`; this.mode(document.body.dataset.mode ?? 'hybrid'); }
   wearHint(t) { $('wearhint').textContent = t; }
   voiceHint(t) { $('voicehint').textContent = t; }
   gemini(t, on, keep) { $('ghint').textContent = t; document.body.classList.toggle('gem', on); if (on) { $('gkey').value = ''; $('gkey').placeholder = 'Đã có khóa'; } else $('gkey').placeholder = 'Dán khóa Gemini'; $('gdel').hidden = !on; if (keep !== undefined) $('gkeep').checked = keep; }

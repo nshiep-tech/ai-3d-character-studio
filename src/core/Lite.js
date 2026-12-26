@@ -19,7 +19,7 @@ export class Lite {
   }
   plain(m) { return this.basic(m, 'plain', 'vLi = uAc * (.72 + .28 * dot(n_, uUp)) + uSc * max(dot(n_, uSun), 0.);', 'varying vec3 vLi;', ['uniform vec3 uEm;', '', 'diffuseColor.rgb = diffuseColor.rgb * vLi + uEm;'], { uEm: { value: m.emissive.clone().multiplyScalar(m.emissiveIntensity) } }); }
   toon(m) {
-    const p = m.userData.paint, U = { uSh: m.uniforms.shadeColorFactor, uLi: m.uniforms.litFactor, ...p?.[2] }, cut = m.alphaTest || m.uniforms.alphaTest?.value || 0, l = this.basic(m, `toon-${m.name}-${!!p}`, 'vD = dot(n_, uSun); vLc = uSc + uAc; vAc = uAc;', 'varying float vD; varying vec3 vLc, vAc;', [`uniform vec3 uSh, uLi;\n${p?.[0] ?? ''}`, p ? p[1].replaceAll('UVX', 'vMapUv') : '', `diffuseColor.rgb *= mix(uSh * mix(vAc, vLc, .55), uLi * vLc, smoothstep(${m.name === 'face' ? '-.35, -.15' : '-.06, .1'}, vD));`], U);
+    const p = m.userData.paint, U = { uSh: m.uniforms.shadeColorFactor, uLi: m.uniforms.litFactor, ...p?.[2] }, cut = m.alphaTest || m.uniforms.alphaTest?.value || 0, l = this.basic(m, `toon-${m.name}-${!!p}-${!!m.userData.soft}`, 'vD = dot(n_, uSun); vLc = uSc + uAc; vAc = uAc;', 'varying float vD; varying vec3 vLc, vAc;', [`uniform vec3 uSh, uLi;\n${p?.[0] ?? ''}`, p ? p[1].replaceAll('UVX', 'vMapUv') : '', `diffuseColor.rgb *= mix(uSh * mix(vAc, vLc, .55), uLi * vLc, smoothstep(${m.userData.soft ? '-1.6, .7' : m.name === 'face' ? '-.35, -.15' : '-.06, .1'}, vD));`], U);
     l.color = new THREE.Color('#fff'); l.alphaTest = cut; return l;
   }
   /** Màu đèn của nhân vật: lấy từ đèn chính và ánh sáng trời đang có. */

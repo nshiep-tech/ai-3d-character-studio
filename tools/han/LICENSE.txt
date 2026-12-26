@@ -1,0 +1,6 @@
+Nhân vật Hân: nguồn từng phần (theo báo cáo trong kho xlths, thư mục digital-human-reconstruction)
+
+- Thân, bàn tay, xương gốc: MPFB2 assets, CC0.
+- Khuôn mặt và biểu cảm: ICT-FaceKit Light, giấy phép MIT, Copyright (c) 2020 USC Institute for Creative Technologies (https://github.com/USC-ICT/ICT-FaceKit).
+- Màu da, quần áo, tóc: lấy từ ảnh mẫu do AI tạo, chủ dự án cung cấp và cần bảo đảm có quyền dùng.
+- Ghép xương và bản nhẹ: ghep_xuong.py, nhe.mjs trong thư mục này.
