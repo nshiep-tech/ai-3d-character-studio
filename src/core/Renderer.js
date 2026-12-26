@@ -18,7 +18,7 @@ export const QUALITY = {
 const gpuName = () => { try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g?.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } };
 export class RendererManager {
   constructor(canvas) {
-    let gl = null; this.card = gpuName(); this.soft = isSoftware(this.card); for (const o of [...(this.soft ? [{ antialias: false, powerPreference: 'default' }] : []), { antialias: true, powerPreference: 'high-performance' }, { antialias: false, powerPreference: 'default' }, { antialias: false, powerPreference: 'low-power', precision: 'mediump' }]) { gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, ...o }); if (gl) { this.weak = !o.antialias; break; } } // máy yếu: thử lại với cấu hình nhẹ dần
+    let gl = null; this.card = gpuName(); this.soft = isSoftware(this.card); for (const o of [...(this.soft ? [{ antialias: false, powerPreference: 'default', desynchronized: true }] : []), { antialias: true, powerPreference: 'high-performance' }, { antialias: false, powerPreference: 'default' }, { antialias: false, powerPreference: 'low-power', precision: 'mediump' }]) { gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, ...o }); if (gl) { this.weak = !o.antialias; break; } } // máy yếu: thử lại với cấu hình nhẹ dần
     if (!gl) throw new Error('WebGL 2 không khởi động được');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: gl });
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
