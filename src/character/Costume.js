@@ -1,3 +1,4 @@
+import { ownMips } from '../core/Mips.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MToonMaterial } from '@pixiv/three-vrm-materials-mtoon';
@@ -24,7 +25,7 @@ export class Costume {
     for (const b of all) if (!by(b.name)) { const c = new THREE.Bone(); c.name = b.name; c.position.copy(b.position).multiplyScalar(K); c.quaternion.copy(b.quaternion); const p = by(b.parent.name); if (p) p.add(c); }
     const grow = new THREE.Matrix4().makeScale(K, K, K), host = ch.root.getObjectByProperty('isSkinnedMesh', true).parent, list = []; scene.traverse(o => { if (o.isSkinnedMesh) list.push(o); });
     for (const o of list) {
-      const bones = o.skeleton.bones.map(b => by(b.name)); if (bones.some(b => !b)) throw new Error('Nhân vật không khớp bộ xương'); const sk = new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => grow.clone().multiply(m))), prop = o.name.startsWith('PROP_'), map = o.material.map; map.anisotropy = 8;
+      const bones = o.skeleton.bones.map(b => by(b.name)); if (bones.some(b => !b)) throw new Error('Nhân vật không khớp bộ xương'); const sk = new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => grow.clone().multiply(m))), prop = o.name.startsWith('PROP_'), map = o.material.map; map.anisotropy = 8; ownMips(map);
       const add = line => { const m = new THREE.SkinnedMesh(o.geometry, toon(o.name, map, line)); m.name = `${id}_${o.name}${line ? '_line' : ''}`; m.bind(sk, o.bindMatrix); if (o.morphTargetDictionary) { m.morphTargetDictionary = o.morphTargetDictionary; m.morphTargetInfluences = o.morphTargetInfluences.map(() => 0); } m.frustumCulled = false; m.visible = false; m.castShadow = !line; m.receiveShadow = !line && /body/.test(o.name); m.userData.line = line; host.add(m); return m; };
       const m = add(false), l = /body|PROP_/.test(o.name) ? add(true) : null; if (l && m.morphTargetInfluences) { l.morphTargetInfluences = m.morphTargetInfluences; l.morphTargetDictionary = m.morphTargetDictionary; }
       if (prop) this.props[o.name] = [m, l]; else this.meshes.push(...[m, l].filter(Boolean)); if (m.morphTargetDictionary?.sit !== undefined) this.skirts.push(m); if (m.morphTargetDictionary?.blink !== undefined) this.faces.push(m);

@@ -1,3 +1,4 @@
+import { ownMips } from '../core/Mips.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MToonMaterial } from '@pixiv/three-vrm-materials-mtoon';
@@ -26,7 +27,7 @@ export async function loadAnime(url, onProgress) {
   return { root, bones, morphs, outfit, tint, sets, skirt, phys, clips: g.animations, anime: true, hair: { uSway: { value: new THREE.Vector3() }, uTime: { value: 0 } } };
 }
 function toon(n, map, { outfit, tint, aux }) {
-  if (map) map.anisotropy = 8; const hair = n === 'hair' || n === 'hairback';
+  if (map) { map.anisotropy = 8; ownMips(map); } for (const k in aux ?? {}) if (aux[k]?.isTexture) ownMips(aux[k]); const hair = n === 'hair' || n === 'hairback';
   const m = new MToonMaterial({ name: n, map, shadeMultiplyTexture: map, color: C({ eyeline: '#4a2a30', lash: '#4a2a30', brow: '#5a5168', body: '#fff6f3' }[n] ?? '#ffffff'), shadeColorFactor: C(SHADE[n] ?? '#9aa'), shadingToonyFactor: n === 'face' ? 0.92 : 0.86, shadingShiftFactor: n === 'face' ? 0.12 : n === 'body' ? 0.06 : -0.04, giEqualizationFactor: 0.9, side: THREE.DoubleSide, alphaTest: /skirt|tops|hairback/.test(n) ? 0.5 : 0, transparent: CUT.test(n), depthWrite: !CUT.test(n), transparentWithZWrite: false });
   m.name = n; m.customProgramCacheKey = () => `anime-${n}-${m.isOutline}-${m.outlineWidthMode}`; m.parametricRimColorFactor = C(hair ? '#5a5f86' : /face|body/.test(n) ? '#3a2422' : '#2a2c38'); m.parametricRimFresnelPowerFactor = hair ? 4 : 6; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = 1; if (FLAT.test(n)) m.parametricRimColorFactor = C('#000');
   if (hair) { m.uniforms.litFactor = tint.hair; m.uniforms.shadeColorFactor = tint.hairShade ??= U('#1a1826'); if (aux.hairspe && n === 'hair') { m.emissiveMap = aux.hairspe; m.emissive = C('#9aa0c8'); m.emissiveIntensity = 0.42; } }

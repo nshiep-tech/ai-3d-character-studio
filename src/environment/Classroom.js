@@ -1,3 +1,4 @@
+import { ownMips } from '../core/Mips.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -73,7 +74,7 @@ export class Classroom extends RoomBase {
     g.strokeStyle = 'rgba(150,214,238,.95)'; g.beginPath(); for (let i = 0; i <= 580; i += 4) { const y = oy - Math.sin(i / 46) * 135 * Math.exp(-i / 330); i ? g.lineTo(ox + i, y) : g.moveTo(ox, y); } g.stroke(); g.strokeStyle = 'rgba(247,186,170,.8)'; g.setLineDash([16, 14]); g.beginPath(); for (let i = 0; i <= 580; i += 8) { const y = oy - 135 * Math.exp(-i / 330); i ? g.lineTo(ox + i, y) : g.moveTo(ox, y); } g.stroke(); g.setLineDash([]);
     g.font = '46px "Patrick Hand"'; g.fillStyle = ink(0.9); g.fillText('x(t) = A·e⁻ᵃᵗ·sin(ωt)', ox + 190, oy - 165); g.fillText('t', ox + 655, oy + 16);
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(40,73,63,${0.25 + R() * 0.4})`; g.fillRect(R() * 2048, R() * 800, 2.2, 1.6); }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const z = ROOM.minZ;
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ownMips(t); const z = ROOM.minZ;
     this.add(new THREE.PlaneGeometry(4.3, 1.68).translate(1.6, 1.82, z + 0.05), new THREE.MeshStandardMaterial({ map: t, roughness: 0.82 }), { cast: false });
     this.add(planarUV(merge([box(4.44, 0.07, 0.07, 1.6, 2.69, z + 0.035), box(4.44, 0.07, 0.07, 1.6, 0.95, z + 0.035), box(0.07, 1.8, 0.07, -0.585, 1.82, z + 0.035), box(0.07, 1.8, 0.07, 3.785, 1.82, z + 0.035), box(4.2, 0.025, 0.11, 1.6, 0.975, z + 0.1)]), 1), this.m.woodD);
     this.add(merge([box(0.15, 0.045, 0.06, 3.1, 1.01, z + 0.1, 0.01), box(0.08, 0.014, 0.014, 2.7, 0.995, z + 0.1), box(0.07, 0.014, 0.014, 2.55, 0.995, z + 0.11)]), this.m.pot, { cast: false });

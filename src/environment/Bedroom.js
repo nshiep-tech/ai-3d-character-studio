@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownMips } from '../core/Mips.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -16,7 +17,7 @@ export class Bedroom extends RoomBase {
   static async load(url, onProgress) {
     const L = new THREE.TextureLoader(), T = async (n, srgb = true, rep = false) => { const t = await L.loadAsync(url(`textures/phong-ngu/${n}.webp`)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
     const [glb, oak, floor, duvet, rug, art, screen, skyD, skyN, l0, l1, l2] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('models/phong-ngu.glb'), e => e.total && onProgress?.(e.loaded / e.total)), T('oak', true, true), T('floor', true, true), T('duvet', true, true), T('rug', true, true), T('art'), T('screen'), T('sky_d'), T('sky_n'), T('sang-ngay', false), T('sang-dem', false), T('sang-den', false)]);
-    for (const t of [l0, l1, l2]) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; } const room = new Bedroom(glb, { t_oak: oak, t_floor: floor, t_duvet: duvet, t_rug: rug, t_art: art, screen, skyD, skyN }, [l0, l1, l2]); room.bare = () => Promise.all(['trong-ngay', 'trong-dem', 'trong-den'].map(n => T(n, false))); return room;
+    for (const t of [l0, l1, l2]) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; } for (const t of [oak, floor, duvet, rug, art, screen, skyD, skyN]) ownMips(t); const room = new Bedroom(glb, { t_oak: oak, t_floor: floor, t_duvet: duvet, t_rug: rug, t_art: art, screen, skyD, skyN }, [l0, l1, l2]); room.bare = () => Promise.all(['trong-ngay', 'trong-dem', 'trong-den'].map(n => T(n, false))); return room;
   }
   constructor(glb, tex, lm) {
     super({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: -2.78, maxZ: ROOM.maxZ, radius: 0.18, cell: 0.1 }, PLACES); this.baked = true; this.tex = tex; const { range: R, tint } = glb.scene.userData;

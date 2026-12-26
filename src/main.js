@@ -1,3 +1,4 @@
+import { ownMips } from './core/Mips.js';
 import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/be-vietnam-pro/700.css'; import '@fontsource/patrick-hand';
 import * as THREE from 'three';
 import { RendererManager } from './core/Renderer.js'; import { CameraRig } from './core/CameraRig.js'; import { LightingManager } from './core/Lighting.js';
@@ -13,7 +14,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { loc
 
 async function start() {
   const R = new RendererManager(canvas), scene = new THREE.Scene(); scene.background = new THREE.Color(BED ? '#e9e6ee' : '#ece7dd');
-  const url = p => new URL(p, document.baseURI).href, TL = new THREE.TextureLoader(), tex = async (p, srgb = true, wrap = true) => { const t = await TL.loadAsync(url(p)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  const url = p => new URL(p, document.baseURI).href, TL = new THREE.TextureLoader(), tex = async (p, srgb = true, wrap = true) => { const t = await TL.loadAsync(url(p)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return ownMips(t); };
   const [floor, floorR, wood, garden, mask] = await Promise.all([...(BED ? [0, 0, 0, 0] : [tex('textures/floor.jpg'), tex('textures/floor_r.jpg', false), tex('textures/wood.jpg'), tex('textures/garden.jpg', true, false)]), tex('textures/outfit_mask.png', false, false), document.fonts.load('122px "Patrick Hand"', 'Học để hiểu ω ⁻ ᵃ').catch(() => 0)]); mask.flipY = false; mask.needsUpdate = true; ui.progress(0.12);
   const lp = p => ui.progress(0.12 + p * (BED ? 0.5 : 0.78)), asset = ANIME ? await loadAnime(url('models/anime.glb'), lp) : await loadCharacter(url('models/linh.glb'), mask, lp); ui.progress(0.93, 'Đang dựng phòng và ánh sáng…'); await new Promise(r => setTimeout(r, 30));
   const room = BED ? await (await import('./environment/Bedroom.js')).Bedroom.load(url, p => ui.progress(0.62 + p * 0.3)) : new Classroom({ floor, floorR, wood, garden }); built = true; scene.add(room.group, asset.root);
