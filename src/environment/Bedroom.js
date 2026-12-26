@@ -66,7 +66,7 @@ export class Bedroom extends RoomBase {
   async _bare() { if (this.bareP) return; this.bareP = 1; try { const t = await this.bare(); t.forEach((x, i) => { x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; x.anisotropy = 1; this.U[`uS${i}`].value = x; }); this.U.uMk.value = 1; this.settled = false; } catch (e) { console.warn('Chưa tải được ánh sáng nền', e); this.bareP = 0; } }
   /** Vật liệu nhận ánh sáng tính sẵn: mặt lớn đọc từ ảnh, đồ nhỏ đọc từ đỉnh lưới. */
   _mat(name, mode, free = false) {
-    const [rough, env, o = {}, glow] = SURF[name] ?? SURF.flat, atlas = mode !== 'V', shell = mode === 'S', m = new THREE.MeshStandardMaterial({ map: this.tex[name] ?? null, roughness: rough, envMapIntensity: env, ...o }), U = this.U; m.name = name; if (!free) Object.defineProperty(m.userData, 'free', { value: () => this._mat(name, mode, true), enumerable: false });
+    const [rough, env, o = {}, glow] = SURF[name] ?? SURF.flat, atlas = mode !== 'V', shell = mode === 'S', m = new THREE.MeshStandardMaterial({ map: this.tex[name] ?? null, roughness: rough, envMapIntensity: env, ...o }), U = this.U; m.name = name; if (!free) Object.defineProperty(m.userData, 'free', { value: () => this._mat(name, mode, true), enumerable: false }); Object.defineProperty(m.userData, 'lite', { value: () => this._lite(m, mode, free, glow), enumerable: false });
     m.customProgramCacheKey = () => `baked-${mode}-${!!glow}-${free}`; if (glow) m.userData.glow = { value: new THREE.Vector3(...glow) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U); if (glow) s.uniforms.uGm = m.userData.glow;
@@ -82,20 +82,40 @@ export class Bedroom extends RoomBase {
     };
     return m;
   }
+  /** Bản siêu nhẹ của vật liệu phòng: ba lớp ánh sáng đã gộp sẵn thành một ảnh, không phản xạ. */
+  _lite(m, mode, free, glow) {
+    const atlas = mode !== 'V', shell = mode === 'S', l = new THREE.MeshBasicMaterial({ map: m.map, side: m.side, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite }), K = this.K ??= { uL: { value: null }, uS: { value: null } }; l.name = m.name; l.color = m.color; l.customProgramCacheKey = () => `lite-${mode}-${!!glow}-${free}`;
+    l.onBeforeCompile = s => {
+      Object.assign(s.uniforms, this.U, K, glow ? { uGm: m.userData.glow } : {}); const vary = `varying vec3 vAlb, vWp; ${atlas ? 'varying vec2 vLu;' : 'varying vec3 vL_;'} ${shell ? 'varying vec2 vLs;' : ''} ${free ? 'varying vec3 vMin;' : ''}`;
+      s.vertexShader = `attribute vec3 _alb; ${vary} uniform vec4 uW, uR; uniform vec3 uTl, uTe; ${atlas ? 'attribute vec2 uv1;' : 'attribute vec4 _la, _lb;'} ${shell ? 'attribute vec2 uv2;' : ''}\n` + s.vertexShader.replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', free ? '#if 1' : '#if 0').replace('#include <begin_vertex>', `#include <begin_vertex>\nvAlb = _alb * _alb; vWp = (modelMatrix * vec4(position, 1.)).xyz; ${atlas ? 'vLu = uv1;' : 'vec4 a_ = _la * _la, b_ = _lb * _lb; vL_ = a_.rgb * uR.x * uW.x + b_.rgb * uR.y * uW.y + uTl * a_.a * uR.z * uW.z + uTe * b_.a * uR.w * uW.w;'} ${shell ? 'vLs = uv2;' : ''} ${free ? 'vec3 n_ = inverseTransformDirection(normalize(transformedNormal), viewMatrix); float s_ = .62 + .3 * n_.y + .1 * n_.x - .08 * n_.z; vMin = .9 * (vec3(.6, .57, .56) * s_ * uW.x + vec3(.014, .016, .026) * s_ * uW.y + uTl * .15 * s_ * uW.z + uTe * .07 * s_ * uW.w);' : ''}`);
+      s.fragmentShader = `${vary} uniform vec3 uH0, uH1; uniform float uHk; ${glow ? 'uniform vec3 uGl, uGm;' : ''} ${atlas ? 'uniform sampler2D uL;' : ''} ${shell ? `uniform sampler2D uS; uniform float uMk; uniform int uMn; uniform vec4 uMv[${MV}];` : ''}\n` + s.fragmentShader.replace('#include <color_fragment>', `diffuseColor.rgb *= vAlb; vec3 vL = ${atlas ? 'texture2D(uL, vLu).rgb' : 'vL_'};
+        ${shell ? 'if (uMk > 0. && uMn > 0) { float k_ = 0.; for (int i = 0; i < uMn; i++) k_ = max(k_, 1. - smoothstep(.05, .5, length(max(abs(vWp.xz - uMv[i].xy) - uMv[i].zw, 0.)))); if (k_ > 0.) vL = mix(vL, texture2D(uS, vLs).rgb, k_); }' : ''} ${free ? 'vL = max(vL, vMin);' : ''} vec3 h_ = step(uH0, vWp) * step(vWp, uH1); diffuseColor.rgb = diffuseColor.rgb * (vL + h_.x * h_.y * h_.z * uHk * .5) ${glow ? '+ vAlb * dot(uGl, uGm)' : ''};`);
+    };
+    return l;
+  }
+  /** Gộp ba lớp ánh sáng theo mức đèn hiện tại; chỉ làm khi đèn đổi. */
+  prepare(r) {
+    const U = this.U, w = U.uW.value, bare = U.uMk.value > 0 && !!U.uS0.value, k = `${w.toArray().map(v => v.toFixed(3))}|${bare}`; if (k === this.mixed) return; this.mixed = k; this.K ??= { uL: { value: null }, uS: { value: null } };
+    if (!this.mixer) { const u = { a: { value: null }, b: { value: null }, c: { value: null }, uW: U.uW, uA: U.uA, uTl: U.uTl, uTe: U.uTe }, m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D a, b, c; uniform vec4 uW, uA; uniform vec3 uTl, uTe; void main() { vec3 p = texture2D(a, v).rgb, q = texture2D(b, v).rgb, r = texture2D(c, v).rgb; p *= p; q *= q; q *= q; r *= r; r *= r; gl_FragColor = vec4(p * uA.x * uW.x + q * uA.y * uW.y + uTl * r.r * uA.z * uW.z + uTe * r.g * uA.w * uW.w, 1.); }' }), s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); this.mixer = { u, s, c: new THREE.Camera() }; }
+    const X = this.mixer, go = (key, t) => { const n = t[0].image.width; const rt = (this.rts ??= {})[key] ??= new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter }); this.K[key].value = rt.texture; X.u.a.value = t[0]; X.u.b.value = t[1]; X.u.c.value = t[2]; r.setRenderTarget(rt); r.render(X.s, X.c); r.setRenderTarget(null); };
+    go('uL', [U.uL0.value, U.uL1.value, U.uL2.value]); if (bare) go('uS', [U.uS0.value, U.uS1.value, U.uS2.value]);
+  }
+  /** Những thứ làm hình phòng đổi mà không phải do vị trí: đèn, màn hình, viền sáng khi rê chuột, đồ đang dời. */
+  sig() { const U = this.U; return [...U.uW.value.toArray(), ...U.uGl.value.toArray(), U.uHk.value > 0.01 ? U.uHk.value : 0, ...(U.uHk.value > 0.01 ? U.uH0.value.toArray() : []), this.pcK, U.uMk.value, U.uMn.value, ...U.uMv.value.slice(0, U.uMn.value).flatMap(v => v.toArray())]; }
   _screen(map) { const m = this.screen = new THREE.MeshBasicMaterial({ map }); return m; }
   _sky() {
     const g = new THREE.CylinderGeometry(16, 16, 21, 40, 1, true, Math.PI - 1.31, 2.62), m = new THREE.MeshBasicMaterial({ map: this.tex.skyD, side: THREE.BackSide }), k = this.skyK = { value: 0 }, n = { value: this.tex.skyN }, i = this.skyI = { value: 1 };
     m.onBeforeCompile = s => { s.uniforms.uK = k; s.uniforms.uN = n; s.uniforms.uI = i; s.fragmentShader = 'uniform float uK, uI; uniform sampler2D uN;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec2 u_ = vec2(1. - vMapUv.x, vMapUv.y); diffuseColor.rgb *= mix(texture2D(map, u_).rgb * uI, texture2D(uN, u_).rgb, uK);'); }; const o = new THREE.Mesh(g, m); o.position.set(0, 1.5, 0); o.name = 'outside'; this.ceil.push(o); this.group.add(o);
   }
   _mirror(into) { const r = this.mirror = new Reflector(new THREE.PlaneGeometry(0.444, 1.615), { textureWidth: 384, textureHeight: 1024, clipBias: 0.002, shader: GLASS }), q = new THREE.Object3D(); r.position.set(0, 0.8695, 0.008); q.position.set(0.28, 0, 2.9); q.rotation.set(0, Math.PI, 0); const t = new THREE.Object3D(); t.rotation.x = -0.055; q.add(t); t.add(r); into.add(q); }
-  setDetail(level) { this.mirror.visible = level !== 'low'; if (this.flatMirror) this.flatMirror.visible = level === 'low'; }
+  setDetail(level) { const s = /low|lite/.test(level); this.mirror.visible = !s; if (this.flatMirror) this.flatMirror.visible = s; }
   setChairSlide(v) { this.chair.position.x = v; }
   setMode(m, instant = false) { this.mode = m; if (instant) { this.w = this.want(); this.settled = false; this.apply(); } }
   want() { const l = LIGHT[this.mode]; return { day: l.day, night: l.night, lamp: this.on.lamp ? l.lamp : 0, led: this.on.led ? l.led : 0 }; }
   /** Bật tắt đèn, LED, máy tính, cửa. Trả về trạng thái mới, hoặc null khi cửa vướng nhân vật. */
   toggle(k, ch) { if (k === 'closet' && !this.on.closet && ch) { const w = this.items.find(i => i.id === 'wardrobe'); if (w.gone) return null; const [x0, x1, z0, z1] = this._rect(w, [1.3, 1.9, -0.55, 1.4]); if (ch.pos.x > x0 && ch.pos.x < x1 && ch.pos.z > z0 && ch.pos.z < z1) return null; } if (k === 'door' && !this.on.door && ch && ch.pos.x > 0.6 && ch.pos.x < 1.95 && ch.pos.z > 1.85) return null; this.on[k] = !this.on[k]; if (k === 'door' || k === 'closet') this.refreshNav(); return this.on[k]; }
   tick(dt, camera) {
-    const t = this.want(), k = 1 - Math.exp(-dt * 2.4); let d = 0; for (const n of KEY) { d = Math.max(d, Math.abs(t[n] - this.w[n])); this.w[n] += (t[n] - this.w[n]) * k; if (Math.abs(t[n] - this.w[n]) < 0.004) this.w[n] = t[n]; }
+    const t = this.want(), k = this.quick ? 1 : 1 - Math.exp(-dt * 2.4); let d = 0; for (const n of KEY) { d = Math.max(d, Math.abs(t[n] - this.w[n])); this.w[n] += (t[n] - this.w[n]) * k; if (Math.abs(t[n] - this.w[n]) < 0.004) this.w[n] = t[n]; }
     const p = +this.on.pc; this.pcK += (p - this.pcK) * (1 - Math.exp(-dt * 6)); const q = +this.on.door; this.doorK += (q - this.doorK) * (1 - Math.exp(-dt * 3.5)); this.door.rotation.y = DOOR.open * this.doorK;
     this.closetK += (+this.on.closet - this.closetK) * (1 - Math.exp(-dt * 2.6)); this.wd.forEach((g, i) => { g.rotation.y = CLOSET.hinges[i][1] * CLOSET.open * this.closetK; }); for (const o of this.guts ?? []) o.visible = this.closetK > 0.004;
     const h = this.U.uHk; h.value += ((this.hi ? 1 : 0) - h.value) * (1 - Math.exp(-dt * 9)); for (const o of this.ceil) o.visible = camera.position.y < ROOM.height; this.apply(); const s = d < 0.004; const now = s && !this.settled; this.settled = s; return now; // vừa ổn định: chụp lại môi trường phản xạ

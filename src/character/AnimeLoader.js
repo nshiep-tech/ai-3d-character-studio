@@ -37,7 +37,7 @@ function toon(n, map, { outfit, tint, aux }) {
     bow: ['uniform vec3 cSkirt;', '{ float l = diffuseColor.r; diffuseColor.rgb = cSkirt * (l * 1.35 + .10); }', { cSkirt: tint.bow }],
     shoes: ['uniform vec3 cShoe;', 'diffuseColor.rgb *= cShoe;', { cShoe: tint.shoe }],
   }[n];
-  if (paint) { const prev = m.onBeforeCompile; if (n === 'skirt') map.colorSpace = THREE.NoColorSpace;
+  if (paint) { Object.defineProperty(m.userData, 'paint', { value: paint, enumerable: false }); const prev = m.onBeforeCompile; if (n === 'skirt') map.colorSpace = THREE.NoColorSpace;
     m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); Object.assign(s.uniforms, paint[2]);
       s.fragmentShader = paint[0] + '\n' + s.fragmentShader.replace('#include <alphatest_fragment>', `${paint[1].replaceAll('UVX', 'mapUv')}\n vec3 painted = diffuseColor.rgb;\n#include <alphatest_fragment>`).replace(/material\.shadeColor = shadeColorFactor;[\s\S]*?#endif/, 'material.shadeColor = shadeColorFactor * painted;'); }; }
   return m;

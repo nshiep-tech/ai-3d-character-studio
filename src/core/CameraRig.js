@@ -12,7 +12,7 @@ export const VIEWS = {
 };
 export class CameraRig {
   constructor(dom, bounds, room = bounds) {
-    this.camera = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.22, 60);
     const c = this.controls = new OrbitControls(this.camera, dom);
     c.enableDamping = true; c.dampingFactor = 0.08; c.enablePan = false; c.minDistance = 0.7; c.maxDistance = 6.5; c.minPolarAngle = 0.5; c.maxPolarAngle = 1.62; c.rotateSpeed = 0.7;
     this.bounds = bounds; this.room = room; this.shot = null; this.view = 'hero'; this.tween = null; this.follow = V(0, 0, 0); this.pad = { l: 0, r: 0, t: 0, b: 0 };

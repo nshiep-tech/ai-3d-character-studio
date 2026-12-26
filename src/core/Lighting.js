@@ -22,19 +22,23 @@ export class LightingManager {
   }
   /** Chụp lại phòng làm môi trường phản xạ sau khi ánh sáng đã ổn định. */
   capture(renderer) {
+    if (this.lite) return;
     const hidden = this.scene.getObjectByName('character'), m = this.room.mirror, gs = this.scene.getObjectByName('guests'); if (gs) gs.visible = false; if (hidden) hidden.visible = false; const mv = m?.visible; if (m) m.visible = false; this.scene.environment = null; const pm = new THREE.PMREMGenerator(renderer), old = this.rt; this.rt = pm.fromScene(this.scene, 0.02, 0.1, 30, { position: new THREE.Vector3(0.4, 1.5, 0.2) }); this.scene.environment = this.rt.texture; old?.dispose(); pm.dispose(); if (hidden) hidden.visible = true; if (gs) gs.visible = true; if (m) m.visible = mv;
   }
   setMood(name, renderer) {
-    if (this.room.baked) { this.renderer = renderer; this.mood = name; renderer.toneMappingExposure = 1; const first = !this.rt; this.room.setMode(name === 'night' ? 'night' : 'day', first); if (first) { this._blend(); this.capture(renderer); this.room.settled = true; } return; }
+    if (this.room.baked) { this.renderer = renderer; this.mood = name; renderer.toneMappingExposure = 1; const first = !this.begun; this.begun = true; this.room.setMode(name === 'night' ? 'night' : 'day', first); if (first) { this._blend(); this.capture(renderer); this.room.settled = true; } return; }
     const m = MOODS[name]; this.mood = name; this.sun.color.set(m.sun); this.sun.intensity = m.sunI; this.sun.position.set(...m.pos);
     this.key.color.set(m.key); this.key.intensity = m.keyI; this.hemi.color.set(m.sky); this.hemi.groundColor.set(m.ground); this.hemi.intensity = m.hemi; renderer.toneMappingExposure = m.exp;
     this.room.setOutside(m.out, m.tint);
+    if (this.lite) return;
     // chụp chính căn phòng làm môi trường phản xạ: ánh sáng trên da và tóc khớp với không gian
     const hidden = this.scene.getObjectByName('character'); if (hidden) hidden.visible = false;
     this.scene.environment = null; const pm = new THREE.PMREMGenerator(renderer); const old = this.rt;
     this.rt = pm.fromScene(this.scene, 0.02, 0.1, 30, { position: new THREE.Vector3(0.3, 1.5, 0.6) }); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = m.env; old?.dispose(); pm.dispose();
     if (hidden) hidden.visible = true;
   }
+  /** Vào hoặc ra chế độ siêu nhẹ: chế độ này không cần ảnh phản xạ và không chuyển sáng dần. */
+  setLite(on, renderer) { const was = this.lite; this.lite = this.room.quick = on; if (was && !on && this.mood) { if (this.room.baked) this.capture(renderer); else this.setMood(this.mood, renderer); } }
   /** Đèn chính đi theo nhân vật, giả lập ánh sáng cửa sổ hắt vào mặt. */
   update(dt, ch, camera) {
     if (this.room.baked) { const done = this.room.tick(dt, camera); this._blend(); if (done) this.capture(this.renderer); }
