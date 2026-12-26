@@ -8,8 +8,10 @@ export const ROOM = { minX: -4.6, maxX: 4.6, minZ: -4.6, maxZ: 5.4, height: 3.2 
 export const SEAT = { x: 0.55, standZ: 0.9, back: 0.45, slide: 0.43, heading: 0, deskZ: 1.11, text: 'Ngồi ở bàn học' };
 export const PLACES = {
   seat: { x: SEAT.x, z: SEAT.standZ, h: 0, name: 'bàn học' }, board: { x: 1.2, z: -3.8, h: Math.PI, name: 'bảng' }, window: { x: -3.95, z: 0.45, h: -Math.PI / 2, name: 'cửa sổ' },
-  shelf: { x: -2.3, z: -3.75, h: Math.PI, name: 'kệ sách' }, plant: { x: -3.45, z: -2.0, h: -2.3, name: 'cây xanh' }, center: { x: -1.0, z: 1.75, h: 0, name: 'giữa phòng' },
+  shelf: { x: -2.3, z: -3.75, h: Math.PI, name: 'kệ sách' }, plant: { x: -3.45, z: -2.0, h: -2.3, name: 'cây xanh' }, center: { x: -1.0, z: 1.75, h: 0, name: 'giữa phòng' }, door: { x: 3.9, z: 3.9, h: Math.PI / 2, name: 'cửa ra vào' },
 };
+/** Cửa trên tường phải, thông sang phòng ngủ. */
+export const DOOR = { to: 'bedroom', walk: [3.7, 3.9], step: [4.2, 3.9], out: Math.PI / 2, inside: ([x, z]) => x > 4.15 && Math.abs(z - 3.9) < 0.5, near: () => false };
 const box = (w, h, d, x, y, z, r = 0) => { const g = r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g.index ? g.toNonIndexed() : g; };
 const rod = (a, b, r = 0.011) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B); const g = new THREE.CylinderGeometry(r, r, L, 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); return g.toNonIndexed(); };
 /** UV theo toạ độ thế giới để vân gỗ đồng đều. */

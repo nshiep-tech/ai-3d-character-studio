@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomBase } from './RoomBase.js';
-import { ROOM, PLACES, SEAT, SEATS, LIE, ITEMS, DOOR, CLOSET, HOT, LIGHT } from './BedroomPlan.js';
+import { EDGES, LANES, ROOM, PLACES, SEAT, SEATS, LIE, ITEMS, DOOR, CLOSET, HOT, LIGHT } from './BedroomPlan.js';
 const MV = 16, V2 = (x, z) => new THREE.Vector3(x, 0, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KEY = ['day', 'night', 'lamp', 'led'], SURF = { // độ nhám, phản xạ, và cách vẽ của từng loại bề mặt
   t_floor: [0.34, 0.55], t_oak: [0.5, 0.35], t_duvet: [0.95, 0.12], t_rug: [1, 0], t_art: [0.35, 0.3], flat: [0.55, 0.3], leaf: [0.5, 0.3, { side: THREE.DoubleSide }], curtain: [0.95, 0.08, { side: THREE.DoubleSide }], sheer: [1, 0, { side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false }],
@@ -50,6 +50,12 @@ export class Bedroom extends RoomBase {
   _free(o, on) { const m = (this.orig ??= new Map()).get(o) ?? (this.orig.set(o, o.material), o.material); if (!m.userData.free) return; o.material = on ? (this.alt ??= new Map()).get(m) ?? (this.alt.set(m, m.userData.free()), this.alt.get(m)) : m; }
   moved(it) { return it.gone || Math.abs(it.x - it.home[0]) + Math.abs(it.z - it.home[1]) + Math.abs(wrap(it.r)) > 0.002; }
   refreshNav() { if (!this.base) return super.refreshNav(); this._fixed(); this._follow(); }
+  /** Mọi chỗ ngồi còn trống dọc ba mép giường, cách nhau khoảng một gang tay. */
+  bedSpots() { const bed = this.items.find(i => i.id === 'bed'), l = []; if (bed.gone) return l; for (const e of EDGES) for (let v = e.from; v <= e.to + 1e-6; v += 0.11) { const [x, z] = this._at(bed, ...(e.axis === 'x' ? [v, e.fix] : [e.fix, v])); if (this.nav.isFree(x, z, 0.16)) l.push({ x, standZ: z, heading: wrap(e.heading + bed.r), edge: e.id, along: v }); } return l; }
+  /** Chỗ nằm bên 'room' hoặc 'win'. */
+  lane(side) { const bed = this.items.find(i => i.id === 'bed'), z = LANES[side], B = this.base; return { side, up: this._at(bed, B.up[0], z), read: this._at(bed, B.read[0], z), rest: this._at(bed, B.rest[0], z) }; }
+  /** Điểm trên giường thuộc bên nào. */
+  sideOf(x, z) { const bed = this.items.find(i => i.id === 'bed'), c = Math.cos(bed.r), s = Math.sin(bed.r), dx = x - bed.x, dz = z - bed.z; return dx * s + dz * c + bed.home[1] > (LANES.room + LANES.win) / 2 ? 'room' : 'win'; }
   /** Sau mỗi lần dời đồ: chỗ ngồi, chỗ nằm, vùng bấm, bản đồ và ánh sáng nền cùng đổi theo. */
   _follow() {
     const G = n => this.items.find(i => i.id === n), bed = G('bed'), chair = G('chair'), desk = G('desk'), B = this.base, seat = (S, b, it) => { [S.x, S.standZ] = this._at(it, b.x, b.standZ); S.heading = wrap(b.heading + it.r); S.gone = it.gone; };

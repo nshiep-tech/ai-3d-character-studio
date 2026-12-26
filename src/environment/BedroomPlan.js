@@ -6,6 +6,10 @@ export const CAM = { minX: -2.5, maxX: 2.0, minZ: -2.85, maxZ: 3.05, top: 2.7 };
 export const SEAT = { x: 1.66, standZ: -1.74, back: 0.45, slide: 0.43, heading: Q, item: 'chair', text: 'Ngồi ở bàn học', views: { hero: [-1.75, 1.3, 0.14], portrait: [-1.2, 1.16, 0.3], front: [-2.3, 1.35, -0.35], threeq: [-1.9, 1.5, -1.5], full: [-2.9, 1.5, -1.1], back: [-0.9, 1.6, -2.3] } };
 export const BEDSEAT = { x: -0.98, standZ: 0.62, back: 0.45, slide: 0, heading: 0, lift: 0.07, free: true, item: 'bed', text: 'Ngồi trên giường' };
 export const SEATS = { desk: SEAT, bed: BEDSEAT, bed2: { ...BEDSEAT, x: -1.55 } };
+/** Ba mép giường ngồi được: mép trong phòng, cuối giường, mép cửa sổ. from, to: khoảng ngồi dọc theo mép. */
+export const EDGES = [{ id: 'room', axis: 'x', from: -1.72, to: -0.62, fix: 0.62, heading: 0 }, { id: 'foot', axis: 'z', from: -1.1, to: 0, fix: -0.02, heading: Q }, { id: 'win', axis: 'x', from: -1.72, to: -0.62, fix: -1.72, heading: Math.PI }];
+/** Hai bên nằm được: bên trong phòng và bên cửa sổ; giữa giường là chỗ của thỏ bông. */
+export const LANES = { room: -0.12, win: -1.02 };
 /** Trên giường: chỗ co chân lên, chỗ tựa gối đọc sách, chỗ nằm; chân hướng về cuối giường (+x). */
 export const LIE = { heading: Q, up: [-1.3, -0.08], read: [-1.6, -0.12], rest: [-1.3, -0.12], text: 'Trên giường', views: { hero: [-1.9, 1.75, 1.5], portrait: [-1.35, 1.35, 0.75], front: [-0.7, 1.6, 3], threeq: [-2.4, 1.6, 0.6], full: [-2.7, 1.9, 1.8], back: [-1.6, 1.9, -0.9] } };
 export const PLACES = {
@@ -24,7 +28,7 @@ export const ITEMS = [
 export const WALL = [[2.18, 2.5, -2.8, -0.7, 1.44], [-2.5, -2.22, -2, -0.6, 2.18], [-1.55, -0.42, 2.76, 3, 1.5], [2.34, 2.5, 1.9, 2.3, 1.1]];
 /** Vật cản [x0, x1, z0, z1] khi mọi thứ ở chỗ cũ, chưa tính ghế. */
 export const SOLID = ITEMS.filter(i => !i[5].flat && i[0] !== 'chair').map(i => i[3]);
-export const CHAIR = [0.94, 1.4, -1.98, -1.5], CLOSET = { x: 1.905, hinges: [[-0.33, -1], [0.1767, -1], [1.19, 1]], open: 1.75, boxes: [[1.42, 1.9, -0.37, -0.29], [1.42, 1.9, 0.14, 0.21], [1.42, 1.9, 1.15, 1.24]] }, DOOR = { x: 1.614, z: 3.03, open: -1.46, box: [1.54, 1.7, 2.1, 3], keep: [0.7, 1.72, 2.08, 3] };
+export const CHAIR = [0.94, 1.4, -1.98, -1.5], CLOSET = { x: 1.905, hinges: [[-0.33, -1], [0.1767, -1], [1.19, 1]], open: 1.75, boxes: [[1.42, 1.9, -0.37, -0.29], [1.42, 1.9, 0.14, 0.21], [1.42, 1.9, 1.15, 1.24]] }, DOOR = { to: 'class', walk: [1.12, 1.55], step: [1.12, 2.62], out: 0, inside: ([x, z]) => x > 0.72 && x < 1.52 && z > 2.6, near: ([x, z]) => x > 0.6 && x < 1.65 && z > 1.25, x: 1.614, z: 3.03, open: -1.46, box: [1.54, 1.7, 2.1, 3], keep: [0.7, 1.72, 2.08, 3] };
 /** Tám góc nhìn cố định: tên, máy quay, điểm nhìn, góc mở ngang. */
 export const SHOTS = [
   ['Lối vào', [0.95, 1.5, 2.8], [-0.42, 0.98, -2], 76], ['Giường', [1.55, 1.45, 1.05], [-2.2, 0.92, -0.75], 74], ['Bàn học', [0.3, 1.5, -2.62], [2.5, 1.12, -1.36], 74], ['Tủ áo', [-1.35, 1.4, 0.75], [2.5, 1.12, 0.7], 72],

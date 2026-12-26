@@ -65,3 +65,6 @@ header{top:var(--gap);left:var(--gap);display:flex;align-items:center;gap:8px;pa
 
 .ownwear .fit{display:none}
 #cast{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+
+#pass{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#f4eee4;color:#2a3145;font-size:18px;font-weight:600;opacity:0;transition:opacity .7s}#pass.on{opacity:1}
+#obj:has(:is(#objl,#objg):not([hidden])){flex-wrap:wrap}#obj:has(:is(#objl,#objg):not([hidden]))>div{flex:1 1 100%}#obj :is(#objl,#objr,#objg){font-size:13.5px;flex:none;min-height:44px}@media(max-width:820px){#obj :is(#objs,#objl,#objr,#objg){padding:0 10px;font-size:13px}}

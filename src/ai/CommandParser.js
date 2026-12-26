@@ -33,6 +33,12 @@ export function parseWear(raw) {
 export function parseOne(raw) {
   const t = strip(raw); if (!t) return null;
   const has = r => r.test(t), I = (type, p = {}) => ({ type, ...p, text: raw.trim() });
+  { // máy quay, chăn, sang phòng khác: xét trước để "máy quay đứng yên" không bị hiểu là dừng
+    const cam = has(/\b(may quay|camera|goc quay|goc nhin)\b/) && !has(/\b(nhin (vao |toi |ve )?(may quay|camera)|(den|toi) (may quay|camera))\b/); if (cam) { if (has(/\b(o day|tai day|cho nay)\b/)) return I('cam', { here: true }); if (has(/\b(co dinh|dung yen|dung (mot|1) cho|(mot|1) cho|dung im)\b/)) return I('cam', { mode: 'stay' }); if (has(/\b(di theo|bam theo|chay theo|theo)\b/)) return I('cam', { mode: 'follow' }); if (has(/\b(bao quat|toan canh|ca phong)\b/)) return I('cam', { dist: 'wide' }); if (has(/\b(xa|rong|lui)\b/)) return I('cam', { step: 1 }); if (has(/\bgan\b/)) return I('cam', { step: -1 }); }
+    if (has(/\bngoi\b.*\b(cuoi|chan) giuong\b/)) return I('sit', { at: 'bed', spot: 'foot' });
+    if (/chăn/i.test(raw.normalize('NFC')) || has(/\bdap chan\b/)) { if (has(/\b(bo|khong|keo|coi|thao|lat|cat|dung)\b/)) return I('cover', { on: false }); if (has(/\b(dap|phu|trum|keo chan len)\b/)) return I('cover', { on: true }); }
+    if (has(/\b(sang|qua|ve|vao|den|toi|ra)\b.*\b(phong hoc|lop hoc)\b/)) return I('cross', { to: 'class' }); if (has(/\b(sang|qua|ve|vao|den|toi|ra)\b.*\bphong ngu\b/)) return I('cross', { to: 'bedroom' }); if (has(/\b(ra khoi phong|ra ngoai phong|sang phong (khac|kia|ben))\b/)) return I('cross');
+  }
   if (has(/\b(dung lai|dung ngay|dung di|dung yen|ngung|stop)\b/) || /^(khoan|thoi)( da| nhe| di| em| nao| du roi)*$/.test(t) && !/thời|khoản/i.test(raw.normalize('NFC')) || t === 'dung' && /ừ/i.test(raw.normalize('NFC'))) return I('stop');
   if (has(/\b(tiep tuc|lam tiep)\b/)) return I('resume');
   if (has(/\b(huy|bo qua)\b/)) return I('cancel');
@@ -67,9 +73,11 @@ export function parseOne(raw) {
   if (has(/\bngac nhien\b/)) return I('face', { mood: 'surprise' });
   if (has(/\b(nghiem tuc|nghiem nghi)\b/)) return I('face', { mood: 'serious' });
   if (has(/\b(noi chuyen|gioi thieu|thuyet trinh|giang bai|noi di)\b/)) return I('talk');
-  if (has(/\bdoc sach\b/) && !has(/\b(ban|ke)\b/)) return I('lie', { read: true });
-  if (/(^|\s)(nằm|đi ngủ|ngủ đi|ngủ một)(\s|$)/i.test(raw.normalize('NFC')) || !/[^\x00-\x7f]/.test(raw) && has(/\b(nam (len|xuong|nghi|ngu)|di ngu)\b/)) return I('lie');
-  if (has(/\bngoi\b/) && has(/\bgiuong\b/)) return I('sit', { at: 'bed' });
+  const side = has(/\b(phia|ben|canh) cua so\b/) ? { side: 'win' } : has(/\b(phia trong|ben trong|phia ngoai|ben ngoai|phia trong phong)\b/) ? { side: 'room' } : {};
+  if (has(/\bdoc sach\b/) && !has(/\b(ban|ke)\b/)) return I('lie', { read: true, ...side });
+  if (/(^|\s)(nằm|đi ngủ|ngủ đi|ngủ một)(\s|$)/i.test(raw.normalize('NFC')) || !/[^\x00-\x7f]/.test(raw) && has(/\b(nam (len|xuong|nghi|ngu)|di ngu)\b/)) return I('lie', side);
+  if (has(/\b(ngoi (sang )?cho khac|doi cho( ngoi)?|ngoi (vi tri|ben) khac)\b/)) return I('sit', { at: 'bed', spot: 'next' });
+  if (has(/\bngoi\b/) && has(/\bgiuong\b/)) return I('sit', { at: 'bed', ...(has(/\b(cuoi|chan) giuong\b/) ? { spot: 'foot' } : side.side ? { spot: side.side } : {}) });
   if (has(/\bsoi guong\b/)) return I('goto', { place: 'mirror' });
   const run = has(/\bchay\b/);
   const go = has(/\b(di|den|toi|ra|lai|ve|chay|buoc|tien|qua)\b/);

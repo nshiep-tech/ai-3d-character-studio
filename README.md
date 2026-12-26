@@ -16,3 +16,9 @@ Nhân vật 3D trong lớp học đại học hoặc phòng ngủ, chạy hoàn 
 ## Chế độ Siêu nhẹ (0.13.1)
 
 Khi trình duyệt không dùng được card đồ họa (tên card là Microsoft Basic Render Driver, SwiftShader, llvmpipe), trang tự chọn mức "Siêu nhẹ": vật liệu đơn giản, không bóng đổ, không gương, phòng chỉ vẽ lại khi góc nhìn hoặc đồ đạc đổi (`src/core/Lite.js`). Có thể đổi tay trong phần Đồ họa của bảng điều khiển. Mức này chỉ áp dụng cho nhân vật kiểu anime.
+
+## Bản 0.14.0
+
+- Ngồi được dọc ba mép giường, nằm hoặc đọc sách ở hai bên giường. Chạm vào giường để chọn đúng chỗ. Chăn là tuỳ chọn, mặc định tắt.
+- Máy quay có hai kiểu: đi theo nhân vật (Gần, Vừa, Xa, Bao quát) và đứng một chỗ. Xem `src/core/CameraRig.js`.
+- Cửa phòng ngủ thông sang phòng học và ngược lại (`EXIT` trong `src/environment/Space.js`).

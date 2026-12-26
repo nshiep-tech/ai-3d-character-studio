@@ -5,7 +5,7 @@ import { Blanket } from './Blanket.js';
 import { FaceManager } from './FaceManager.js';
 import { PLACES, SEAT, SEATS, LIE, seatAt } from '../environment/Space.js';
 import { DOWN } from './Costume.js';
-const keyOf = s => Object.keys(SEATS).find(k => SEATS[k] === s) ?? 'desk', wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const keyOf = s => s.key ?? Object.keys(SEATS).find(k => SEATS[k] === s) ?? 'desk', wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const STANDING = ['Idle', 'IdleLong', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'Wait', 'MoveLeg'], DESK = ['SitRelax', 'SitWait', 'SitBreathe'], pick = l => l[Math.floor(Math.random() * l.length)], v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 const WALK = 1.214, RUN = 2.269; // tốc độ thật của motion capture (m/s) để chân không trượt
 /**
@@ -41,7 +41,7 @@ export class CharacterController {
     this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = /^Look/.test(this.anim.name) || DOWN.includes(this.anim.name) || CLOSED.includes(this.anim.name) || READING.includes(this.anim.name) ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt); if (this.costume?.on) this.costume.update(dt, this.anim.name, this.sitW ?? 0);
   }
   /** Sách, giày và mắt nhắm theo tư thế đang diễn. */
-  _props(dt) { const n = this.anim.name; this.asleep = CLOSED.includes(n); if (this.book) this.book.visible = READING.includes(n); if (this.blanket) this.blanket.mesh.position.y = this.costume?.on ? 0.035 : 0; this.blanket?.update(dt, CLOSED.includes(n) || READING.includes(n), READING.includes(n)); }
+  _props(dt) { const n = this.anim.name; this.asleep = CLOSED.includes(n); if (this.book) this.book.visible = READING.includes(n); if (this.blanket) this.blanket.mesh.position.y = this.costume?.on ? 0.035 : 0; this.blanket?.update(dt, !!this.cover && (CLOSED.includes(n) || READING.includes(n)), READING.includes(n)); }
   _have(l) { return l.filter(n => this.anim.actions[n]); }
   /** Tóc và váy lò xo; khi ngồi thì váy phủ lên đùi theo góc gập của chân. */
   _cloth(dt) {
@@ -101,14 +101,22 @@ export class CharacterController {
     const p = PLACES[place]; if (p.gone) throw new Error(`Trong phòng không còn ${p.name}`); await this.walkTo(p.x, p.z, signal, { run, final: p.h });
   }
   /** at: 'desk' hoặc 'bed'; phòng ngủ mặc định ngồi giường, chống cằm thì cần bàn. */
-  async sit(signal, chin = false, at = null) {
+  async sit(signal, chin = false, at = null, spot = null) {
     if (this.onBed) { await this._getUp(); if (signal?.aborted) return; }
-    let S = SEATS[at] ?? (this.state === 'seated' && !(chin && this.seat.free) ? this.seat : (chin ? SEAT : this._nearSeat())); if (chin && S.free) chin = false; if (S.gone) throw new Error(S.lift ? 'Giường đang được cất đi' : 'Ghế đang được cất đi'); if (!(this.state === 'seated' && this.seat === S) && !this._usable(S)) throw new Error(S.lift ? 'Mép giường đang bị vướng đồ, chưa ngồi được' : 'Trước ghế đang bị vướng, dời hoặc xoay ghế ra một chút nhé');
+    let S = SEATS[at] ?? (this.state === 'seated' && !(chin && this.seat.free) ? this.seat : (chin ? SEAT : this._nearSeat())); if (chin && S.free) chin = false; if (S.lift && this.room.bedSpots && !S.gone) { if (this.state === 'seated' && this.seat.lift && !spot) S = this.seat; else if (S.key === undefined) { S = this._bedSeat(spot); if (!S) throw new Error('Mép giường đang bị vướng đồ hoặc đã có người, chưa ngồi được'); } } if (S.gone) throw new Error(S.lift ? 'Giường đang được cất đi' : 'Ghế đang được cất đi'); if (!(this.state === 'seated' && this.seat === S) && !this._usable(S)) throw new Error(S.lift ? 'Mép giường đang bị vướng đồ, chưa ngồi được' : 'Trước ghế đang bị vướng, dời hoặc xoay ghế ra một chút nhé');
     if (this.state === 'seated' && this.seat === S) { this.anim.play(chin ? 'Chin' : this.sitBase, { fade: 0.8 }); return; }
     if (Math.hypot(this.pos.x - S.x, this.pos.z - S.standZ) > 0.06 || Math.abs(wrap(this.heading - S.heading)) > 0.06 || this.seated) await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) return;
-    if (this.claim && !await this.claim(keyOf(S))) { let other = null; for (const k of S.lift ? (at === 'bed2' ? [] : ['bed2', ...(at ? [] : ['desk', 'g1', 'g2', 'g3'])]) : at ? [] : ['g1', 'g2', 'g3', 'bed', 'bed2']) if (SEATS[k] && this._usable(SEATS[k]) && await this.claim(k)) { other = k; break; } if (!other) throw new Error('Chỗ đó đang có người'); S = SEATS[other]; await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) { this.claim(''); return; } }
+    if (this.claim && !await this.claim(keyOf(S))) { let other = null; for (const k of S.lift ? (at === 'bed2' ? [] : ['bed2', ...(at ? [] : ['desk', 'g1', 'g2', 'g3'])]) : at ? [] : ['g1', 'g2', 'g3', 'bed', 'bed2']) if (SEATS[k] && this._usable(SEATS[k]) && await this.claim(k)) { other = k; break; } if (!other) throw new Error('Chỗ đó đang có người'); S = S.lift && /^bed/.test(other) ? { ...S, key: other } : SEATS[other]; await this.walkTo(S.x, S.standZ, signal, { final: S.heading }); if (signal?.aborted) { this.claim(''); return; } }
     this.seat = S; this.pos.x = S.x; this.pos.z = S.standZ; this.heading = S.heading; this.state = 'sitting'; const o = this.anim.once('SitDown', { fade: 0.25, early: 0.45, speed: 1.35 }); while (!o.done) await this.tick();
     this.anim.play(chin ? 'Chin' : this.sitBase, { fade: chin ? 1.0 : 0.7 }); if (S.slide) await this._slideTo(S.slide, 0.95); this.state = 'seated'; // không ngắt giữa lúc ngồi để tránh tư thế dở dang
+  }
+  /** Chọn chỗ trên mép giường. want: 'next' (chỗ khác), mã mép, { x, z } là điểm vừa chạm, hoặc trống thì ngẫu nhiên quanh chỗ gần nhất. */
+  _bedSeat(want) {
+    const hip = s => [s.x - Math.sin(s.heading) * 0.45, s.standZ - Math.cos(s.heading) * 0.45], others = this.others?.() ?? []; let l = this.room.bedSpots().filter(s => { const [x, z] = hip(s); return others.every(o => Math.hypot(o[0] - x, o[1] - z) > 0.55 && Math.hypot(o[0] - s.x, o[1] - s.standZ) > 0.45); }); if (!l.length) return null;
+    const far = (s, x, z) => Math.hypot(s.x - x, s.standZ - z); let s;
+    if (want?.x !== undefined) s = l.reduce((a, b) => { const p = hip(a), q = hip(b); return Math.hypot(q[0] - want.x, q[1] - want.z) < Math.hypot(p[0] - want.x, p[1] - want.z) ? b : a; });
+    else { if (want === 'next') { const m = l.filter(s => far(s, this.seat.x, this.seat.standZ) > 0.7); if (m.length) l = m; } else if (want?.edge || typeof want === 'string') { const m = l.filter(s => s.edge === (want.edge ?? want) && (want.along === undefined || Math.abs(s.along - want.along) < 0.45)); if (!m.length) return null; l = m; } else { const d = Math.min(...l.map(s => far(s, this.pos.x, this.pos.z))); l = l.filter(s => far(s, this.pos.x, this.pos.z) < d + 0.9); } s = pick(l); }
+    return { ...SEATS.bed, x: s.x, standZ: s.standZ, heading: s.heading, edge: s.edge, key: 'bed' };
   }
   /** Phòng ngủ: chỗ ngồi gần nhất còn dùng được. */
   _nearSeat() { if (!SEATS.bed) return SEAT; let b = null, d = 1e9; for (const k in SEATS) { const s = SEATS[k], q = Math.hypot(s.x - this.pos.x, s.standZ - this.pos.z); if (k !== 'bed2' && q < d && this._usable(s)) { d = q; b = s; } } return b ?? SEATS.bed; }
@@ -116,16 +124,17 @@ export class CharacterController {
   unstick() { if (this.seated || this.nav.isFree(this.pos.x, this.pos.z, 0.12)) return; const p = this.room.nearest(this.pos.x, this.pos.z); if (p) { [this.pos.x, this.pos.z] = p; this._apply(); this.phys?.reset(); } }
   async _slideTo(v, dur) { const a = this.slide; let t = 0; while (t < 1) { t = Math.min(1, t + (await this.tick()) / dur); const e = t * t * (3 - 2 * t); this.slide = a + (v - a) * e; const p = seatAt(this.seat, this.slide); this.pos.x = p.x; this.pos.z = p.z; if (this.seat === SEAT) this.room.setChairSlide(this.slide); } }
   /** Lên giường: ngồi mép giường, nhấc chân lên, rồi tựa gối đọc sách hoặc nằm. */
-  async lie(signal, read = false) {
-    if (!LIE) throw new Error('Phòng này không có giường'); if (LIE.gone) throw new Error('Giường đang được cất đi'); const clip = read ? 'ReadBed' : 'Lie', at = read ? LIE.read : LIE.rest; if (this.state === 'lying' && this.anim.name === clip) return;
-    if (this.state !== 'lying') { if (this.state !== 'seated' || !this.seat.lift) await this.sit(signal, false, 'bed'); if (signal?.aborted || this.state !== 'seated') return; }
-    if (this.claim && !await this.claim('lie')) throw new Error('Trên giường đang có người'); const b = this.bodyPosition(), seated = this.state === 'seated'; this.state = 'turning';
-    if (seated) { this.body = new THREE.Vector3(b.x, 0, b.z); await this._shift([this.pos.x, this.pos.z, this.heading], [LIE.up[0], LIE.up[1], LIE.heading], 'BedUp', 1.5); }
+  async lie(signal, read = false, side = null) {
+    if (!LIE) throw new Error('Phòng này không có giường'); if (LIE.gone) throw new Error('Giường đang được cất đi'); const clip = read ? 'ReadBed' : 'Lie', want = typeof side === 'object' && side ? this.room.sideOf(side.x, side.z) : side; if (this.state === 'lying' && this.anim.name === clip && (!want || want === this.lane?.side)) return; if (this.onBed && want && want !== this.lane?.side) await this.stand(signal); if (signal?.aborted) return;
+    if (this.state !== 'lying') { const on = this.state === 'seated' && this.seat.lift, mine = on ? this.seat.edge ?? 'room' : null;
+      if (!on || (want && mine !== 'foot' && mine !== want)) { const near = s => ({ edge: s, along: -1.25 }), first = want ?? pick(['room', 'win']), l = [first, ...(want ? [] : [first === 'room' ? 'win' : 'room'])].find(s => this._bedSeat(near(s))); if (!l && want) throw new Error('Bên đó đang bị vướng, chưa lên giường được'); this.lane = this.room.lane(l ?? 'room'); await this.sit(signal, false, 'bed', l ? near(l) : null); } else this.lane = this.room.lane(want ?? (mine === 'foot' ? this.room.sideOf(this.bodyPosition().x, this.bodyPosition().z) : mine)); if (signal?.aborted || this.state !== 'seated') return; }
+    if (this.claim && !await this.claim('lie')) throw new Error('Trên giường đang có người'); const L = this.lane ??= this.room.lane('room'), at = read ? L.read : L.rest, b = this.bodyPosition(), seated = this.state === 'seated'; this.state = 'turning';
+    if (seated) { this.body = new THREE.Vector3(b.x, 0, b.z); await this._shift([this.pos.x, this.pos.z, this.heading], [L.up[0], L.up[1], LIE.heading], 'BedUp', 1.5); }
     await this._shift([this.pos.x, this.pos.z, this.heading], [at[0], at[1], LIE.heading], clip, 1.4); this.state = 'lying';
   }
   /** Dời gốc nhân vật song song với việc hòa tư thế. */
   async _shift(a, b, clip, dur) { this.anim.play(clip, { fade: dur * 0.9 }); const c = this.body.clone(), end = clip === 'SitBed' ? seatAt(this.seat, -this.seat.back) : { x: b[0], z: b[1] }; let t = 0; while (t < 1) { t = Math.min(1, t + (await this.tick()) / dur); const e = t * t * (3 - 2 * t); this.pos.x = a[0] + (b[0] - a[0]) * e; this.pos.z = a[1] + (b[1] - a[1]) * e; this.heading = a[2] + wrap(b[2] - a[2]) * e; this.body.set(c.x + (end.x - c.x) * e, 0, c.z + (end.z - c.z) * e); } }
-  async _getUp() { while (this.state === 'turning') await this.tick(); if (this.state !== 'lying') return; this.state = 'turning'; if (this.claim) await this.claim(keyOf(this.seat)); const p = seatAt(this.seat); await this._shift([this.pos.x, this.pos.z, this.heading], [LIE.up[0], LIE.up[1], LIE.heading], 'BedUp', 1.2); await this._shift([this.pos.x, this.pos.z, this.heading], [p.x, p.z, this.seat.heading], 'SitBed', 1.4); this.body = null; this.sitK = 1; this.state = 'seated'; }
+  async _getUp() { while (this.state === 'turning') await this.tick(); if (this.state !== 'lying') return; this.state = 'turning'; if (this.claim) await this.claim(keyOf(this.seat)); const p = seatAt(this.seat), u = this.lane?.up ?? LIE.up; await this._shift([this.pos.x, this.pos.z, this.heading], [u[0], u[1], LIE.heading], 'BedUp', 1.2); await this._shift([this.pos.x, this.pos.z, this.heading], [p.x, p.z, this.seat.heading], 'SitBed', 1.4); this.body = null; this.sitK = 1; this.state = 'seated'; }
   async stand(signal) {
     if (this.onBed) await this._getUp();
     if (this.state === 'sitting') while (this.state === 'sitting') await this.tick(); if (this.state !== 'seated') return; this.state = 'sitting'; this.anim.play('Sit', { fade: 0.5 }); if (this.seat.slide) await this._slideTo(0, 0.85);
@@ -137,5 +146,7 @@ export class CharacterController {
   }
   /** Cử chỉ khi đang ngồi bàn: phát rồi trở lại tư thế ngồi. */
   async deskGesture(name, signal) { if (this.onBed || this.seat.free) return this.wait(1.5, signal); const o = this.anim.once(name, { fade: 0.4, early: 0.4 }); while (!o.done && !signal?.aborted && this.state === 'seated') await this.tick(); if (this.state === 'seated') this.anim.play(this.sitBase, { fade: 0.6 }); }
+  /** Bước qua cửa: đi thẳng theo một hướng, không xét vật cản, cho tới khi trang chuyển phòng. */
+  async leave(heading, d = 1.1) { this.state = 'loco'; this.anim.play('Walk', { fade: 0.25, speed: 1 }); while (d > 0) { const dt = await this.tick(); this._turn(heading, dt, 6); const s = Math.min(d, WALK * dt); this.pos.x += Math.sin(heading) * s; this.pos.z += Math.cos(heading) * s; d -= s; } this.idle(); }
   async wait(s, signal) { while (s > 0 && !signal?.aborted) s -= await this.tick(); }
 }
