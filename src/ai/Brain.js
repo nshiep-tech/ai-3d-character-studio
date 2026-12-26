@@ -1,3 +1,4 @@
+import { me } from './Me.js';
 import { BED } from '../environment/Space.js';
 // Bộ não hội thoại chạy ngay trên máy: hiểu câu nói, nhớ tên và chủ đề, trả lời kèm hành động. Không gọi mạng.
 import { strip, parseCommand, isOrder, isQuestion } from './CommandParser.js';
@@ -58,13 +59,13 @@ export class Brain {
     if (has(/\b(quen ten|xoa ten)\b/)) { this.setName(''); return K('Mình đã xóa tên bạn khỏi trình duyệt này.', [A('nod')]); }
     if (has(/\b(ten (toi|minh|anh|em|chi|tui) la gi|nho ten|biet (toi|minh|anh|em|chi) la ai)\b/)) return R(this.name ? `Mình nhớ chứ, bạn là ${this.name}.` : 'Bạn chưa cho mình biết tên. Bạn tên là gì?', [A(this.name ? 'nod' : 'shrug')]);
     const nm = raw.normalize('NFC').match(/(?:tên (?:tôi|mình|anh|em|chị|tui) là|(?:tôi|mình|anh|em|chị|tui) tên là|(?:tôi|mình|anh|em|chị|tui) tên|(?:hãy )?gọi (?:tôi|mình|anh|em|chị|tui) là)\s+([\p{L}]+(?:\s+[\p{L}]+){0,3})/iu);
-    if (nm && !/^(gì|chi)\b/i.test(nm[1])) { const n = nm[1].replace(/\s+(nhé|nha|ạ|đấy|đó)$/iu, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return K(`Rất vui được gặp ${n}. Mình là Linh.`, [A('bow')], 'smile', 'name'); }
-    if (has(/\b(ban|em|co|chi|linh) (ten (la )?gi|la ai)\b|\bten (ban|em|linh) la gi\b|\bgioi thieu (ban than|ve ban|ve em)\b/)) return O('Mình là Linh, nhân vật 3D trong studio của thầy Nguyễn Sỹ Hiệp. Mình nghe, nói, đi lại trong phòng và trả lời vài kiến thức điện tử, lập trình.', [A('present')]);
+    if (nm && !/^(gì|chi)\b/i.test(nm[1])) { const n = nm[1].replace(/\s+(nhé|nha|ạ|đấy|đó)$/iu, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return K(`Rất vui được gặp ${n}. Mình là ${me.name}.`, [A('bow')], 'smile', 'name'); }
+    if (has(/\b(ban|em|co|chi|linh|ngoc) (ten (la )?gi|la ai)\b|\bten (ban|em|linh|ngoc) la gi\b|\bgioi thieu (ban than|ve ban|ve em)\b/)) return O(`Mình là ${me.name}, nhân vật 3D trong studio của thầy Nguyễn Sỹ Hiệp. Mình nghe, nói, đi lại trong phòng và trả lời vài kiến thức điện tử, lập trình.`, [A('present')]);
     if (has(/\b(bao nhieu tuoi|may tuoi)\b/)) return R('Mình là nhân vật ảo trưởng thành nên không có tuổi thật. Mình mới được tạo trong tháng 12 năm 2026 thôi.', [A('shrug')]);
     if (has(/\b(nguoi that|nguoi may|robot|nhan vat ao|chatgpt|co y thuc)\b/)) return O('Mình là nhân vật ảo, không phải người thật. Câu trả lời của mình đến từ bộ hội thoại chạy ngay trong trình duyệt.', [A('nod')]);
     if (has(/\b(lam duoc gi|biet lam gi|giup duoc gi|tro giup|huong dan|co the lam gi)\b/)) return R(`Bạn có thể bảo mình đi đến ${BED ? 'gương, ngồi lên giường, tắt đèn' : 'bảng, ngồi xuống'}, vỗ tay, cúi chào. Bạn cũng có thể hỏi định luật Ôm, nhờ tính toán, hỏi giờ, hoặc nói "đố vui".`, [A('present')]);
     const asked = this.askName; this.askName = false;
-    if (asked && /^[\p{L}]+(\s[\p{L}]+){0,3}[.!]?$/u.test(raw.trim()) && !parseCommand(raw).intents.length && !has(/\b(gi|khong|sao|ai|la|chao|cam on|co|vang|u|uh|ok|do|hoi|may|biet)\b/)) { const n = raw.trim().replace(/[.!]$/, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return R(`Rất vui được gặp ${n}. Mình là Linh.`, [A('bow')]); }
+    if (asked && /^[\p{L}]+(\s[\p{L}]+){0,3}[.!]?$/u.test(raw.trim()) && !parseCommand(raw).intents.length && !has(/\b(gi|khong|sao|ai|la|chao|cam on|co|vang|u|uh|ok|do|hoi|may|biet)\b/)) { const n = raw.trim().replace(/[.!]$/, '').split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); this.setName(n); return R(`Rất vui được gặp ${n}. Mình là ${me.name}.`, [A('bow')]); }
     // --- giao tiếp thường ngày
     if (V('yêu (?:em|bạn|linh)|làm người yêu|hôn (?:em|mình|nhau)|cưới (?:em|mình) nhé|cưới anh|gợi cảm|sexy|cởi đồ|cởi áo(?! (?:khoác|len))', /\b(yeu (em|ban|linh)|lam nguoi yeu|hon nhau|goi cam|sexy|coi do|coi ao(?! (khoac|len)))\b/)) return K('Mình là trợ giảng ảo nên mình xin phép không nói chuyện theo hướng đó. Mình cùng bạn học hoặc trò chuyện vui nhé.', [A('shake')], 'neutral');
     if (has(/\b(tam biet|bye|hen gap lai)\b/)) return R(`Tạm biệt ${this.you}, hẹn gặp lại nhé!`, [A('wave')]);
@@ -98,7 +99,7 @@ const ROOMS = {
   night: ['Chuẩn bị nghỉ', [A('mood', { mood: 'night' }), A('switch', { what: 'pc', on: false }), A('sit', { at: 'bed' }), A('say', { text: 'Muộn rồi, bạn cũng nhớ nghỉ sớm nhé.' }), A('lie')]],
 };
 const ALL = {
-  intro: ['Giới thiệu', [A('goto', { place: 'center' }), A('faceCam'), A('bow'), A('say', { text: 'Xin chào! Mình là Linh, trợ giảng ảo trong studio của thầy Nguyễn Sỹ Hiệp.' }), A('present'), A('say', { text: 'Bạn có thể nói chuyện với mình bằng tiếng Việt, hoặc bảo mình di chuyển trong phòng.' }), A('wave')]],
+  intro: ['Giới thiệu', [A('goto', { place: 'center' }), A('faceCam'), A('bow'), A('say', { text: 'Xin chào! Mình là {tên}, trợ giảng ảo trong studio của thầy Nguyễn Sỹ Hiệp.' }), A('present'), A('say', { text: 'Bạn có thể nói chuyện với mình bằng tiếng Việt, hoặc bảo mình di chuyển trong phòng.' }), A('wave')]],
   teach: ['Giảng bài', [A('goto', { place: 'board' }), A('faceRoom'), A('say', { text: 'Hôm nay mình nói về dao động tắt dần, đúng đồ thị trên bảng này.' }), A('present'), A('say', { text: 'Biên độ giảm dần theo hàm mũ, còn phần sin tạo ra dao động.' }), A('talk2'), A('say', { text: 'Ví dụ, chiếc xích đu khi không ai đẩy sẽ đu nhỏ dần rồi dừng.' }), A('nod'), A('say', { text: 'Bạn có câu hỏi nào không?' })]],
   tour: ['Tham quan', [A('stand'), A('say', { text: 'Đi theo mình tham quan lớp học nhé.' }), A('goto', { place: 'shelf' }), A('faceRoom'), A('say', { text: 'Đây là kệ sách.' }), A('goto', { place: 'board' }), A('faceRoom'), A('say', { text: 'Đây là bảng, nơi mình giảng bài.' }), A('goto', { place: 'window' }), A('lookAround'), A('say', { text: 'Cạnh cửa sổ sáng và thoáng nhất lớp.' })]],
   study: ['Tự học', [A('sit', { at: 'desk' }), A('sitThink'), A('say', { text: 'Để mình suy nghĩ bài này một chút.' }), A('look', { dir: 'down' }), A('sitThink'), A('say', { text: 'À, mình hiểu rồi.' }), A('chin')]],

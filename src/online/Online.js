@@ -36,7 +36,7 @@ export class Online {
   async mic(on) { if (!this.voice) return 'off'; const r = await this.voice.setMic(on ? 'open' : 'off'); return r === 'ok' ? (on ? 'on' : 'off') : r; }
   get talking() { return this.voice?.voiceState === VoiceState.Open; }
   _drop(id) { const g = this.people.get(id); this.people.delete(id); if (g?.seat === 'desk') this.a.room.setChairSlide(0); if (g?.ch) { this.group.remove(g.ch.root); g.ch.anim.mixer.stopAllAction(); g.ch.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); } this.a.ui.tag(id, null); }
-  async _add(id) { const g = { ch: null, wear: null }; this.people.set(id, g); try { const as = await loadAnime(this.a.url('models/anime.glb')); if (this.people.get(id) !== g) return; as.root.name = 'guest'; const ch = new CharacterController(as, this.a.room); ch.ward = new AnimeWardrobe(as); ch.idleT = -1e9; g.ch = ch; g.wear = null; this.group.add(as.root); } catch (e) { console.warn('Không dựng được nhân vật khách', e); this.people.delete(id); } }
+  async _add(id) { const g = { ch: null, wear: null }; this.people.set(id, g); try { const as = await loadAnime(this.a.url('models/anime.glb')); if (this.people.get(id) !== g) return; as.root.name = 'guest'; const ch = new CharacterController(as, this.a.room); ch.ward = new AnimeWardrobe(as, ch, this.a.url); ch.idleT = -1e9; g.ch = ch; g.wear = null; this.group.add(as.root); } catch (e) { console.warn('Không dựng được nhân vật khách', e); this.people.delete(id); } }
   /** Gọi mỗi khung hình, sau khi nhân vật của mình đã cập nhật. */
   update(dt, camera) {
     if (!this.active) return; const { ch, room, ui } = this.a, seen = this.net.others(dt), alive = new Set(), me = ch.bodyPosition();

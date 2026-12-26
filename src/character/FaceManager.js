@@ -22,6 +22,7 @@ export class FaceManager {
     this.vT = (this.vT ?? 0) - dt; if (this.vT <= 0) { this.vT = 0.09 + Math.random() * 0.09; this.vw = [0, 0, 1, 2, 3, 3, 4][Math.floor(Math.random() * 7)]; } this.vv ??= [0, 0, 0, 0, 0]; const k = 1 - Math.exp(-dt * 20), open = Math.min(1, tk * 2.6);
     for (let i = 0; i < 5; i++) this.vv[i] += ((i === this.vw ? open : 0) - this.vv[i]) * k; const joy = Math.min(1, (this.val.ALL_Joy ?? 0) + (this.val.EYE_Joy ?? 0) * 0.5), talk = Math.min(1, open * 1.5);
     for (const m of this.ch.morphs) { const D = m.morphTargetDictionary, I = m.morphTargetInfluences; for (const n of names) if (n in D) I[D[n]] = this.val[n] * (n.startsWith('MTH_') ? 1 - 0.7 * talk : 1); if ('EYE_Close' in D) I[D.EYE_Close] = bl * (1 - joy); VOWEL.forEach((n, i) => { if (n in D) I[D[n]] = this.vv[i]; }); }
+    if (this.ch.costume?.on) this.ch.costume.face(this.val, bl, this.vv, joy);
   }
   /** Nét mặt thoáng qua, hết giờ thì trở lại nét mặt đang chọn. */
   brief(mood, s = 2.5) { this.flash = mood; this.flashT = s; }

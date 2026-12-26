@@ -40,6 +40,7 @@ export function parseOne(raw) {
     const on = has(/\b(bat|mo|thap)\b/), off = has(/\b(tat|dong|khep)\b/); if (on !== off) { if (has(/\btu\b/) && /(^|\s)tủ(\s|$)/i.test(raw.normalize('NFC')) || has(/\btu (quan )?ao\b/)) return I('closet', { on }); const w = has(/\bled\b/) ? 'led' : has(/\b(den|den ngu|den ban)\b/) && !/(^|\s)đến(\s|$)/i.test(raw.normalize('NFC')) ? 'lamp' : has(/\b(may tinh|man hinh)\b/) ? 'pc' : has(/\bcua\b/) && !has(/\bcua so\b/) ? 'door' : null; if (w) return I('switch', { what: w, on }); }
     if (has(/\b(chuyen|doi|sang|bat)\b/) && has(/\bban (dem|ngay)\b/)) return I('mood', { mood: has(/\bban dem\b/) ? 'night' : 'day' });
   }
+  { const own = [[/\b(chinh|sua|day) (lai )?(gong )?kinh\b/, 'AdjustGlasses', 'chỉnh kính'], [/\bdung doc sach\b/, 'ReadStand', 'đứng đọc sách'], [/\b(ghi chep|ghi bai|viet bai)\b/, 'Write', 'ghi chép'], [/\bom (quyen )?sach\b/, 'HoldBook', 'ôm sách']].find(x => has(x[0])); if (own) return I('clip', { name: own[1], label: own[2] }); }
   const wear = parseWear(raw); if (wear) return I('wear', { wear });
   if (has(/\b(chong cam|chong tay|tua cam)\b/)) return I('chin');
   if (has(/\b(dung len|dung day|dung thang)\b/) || t === 'dung') return I('stand');

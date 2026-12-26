@@ -4,6 +4,7 @@ import { addPoses, CLOSED, READING } from './Poses.js';
 import { Blanket } from './Blanket.js';
 import { FaceManager } from './FaceManager.js';
 import { PLACES, SEAT, SEATS, LIE, seatAt } from '../environment/Space.js';
+import { DOWN } from './Costume.js';
 const keyOf = s => Object.keys(SEATS).find(k => SEATS[k] === s) ?? 'desk', wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const STANDING = ['Idle', 'IdleLong', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'Wait', 'MoveLeg'], DESK = ['SitRelax', 'SitWait', 'SitBreathe'], pick = l => l[Math.floor(Math.random() * l.length)], v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 const WALK = 1.214, RUN = 2.269; // tốc độ thật của motion capture (m/s) để chân không trượt
@@ -24,7 +25,7 @@ export class CharacterController {
   setOutfit(shirt, skirt) { this.outfit.cShirt.value.set(shirt); this.outfit.cSkirt.value.set(skirt); this.tint?.bow?.value.set(skirt); }
   /** Mở đầu ở tư thế ngồi chống cằm như ảnh mẫu. */
   startSeated() { const p = seatAt(SEAT, SEAT.slide); this.seat = SEAT; this.pos.set(p.x, 0, p.z); this.slide = SEAT.slide; this.room.setChairSlide(SEAT.slide); this.heading = SEAT.heading; this.state = 'seated'; this.sitK = 1; this.anim.play('Chin', { fade: 0 }); this._apply(); }
-  _apply() { this.root.position.copy(this.pos); this.root.position.y += (this.seat.lift ?? 0) * (this.sitK ?? 0); this.root.rotation.y = this.heading; }
+  _apply() { this.root.position.copy(this.pos); const k = this.costume?.on ? this.costume.size : 1; this.root.scale.setScalar(k); this.root.position.y += (this.seat.lift ?? 0) * (this.sitK ?? 0) + (1 - k) * 0.48 * (this.sitK ?? 0); this.root.rotation.y = this.heading; }
   /** Tư thế ngồi nền: có bàn thì tay để trên bàn, ngồi giường thì tay để trên đùi. */
   get sitBase() { return !this.seat.free ? 'SitDesk' : this.seat.lift ? 'SitBed' : 'SitChair'; }
   get sitMore() { return this.seat.lift ? ['SitBed', 'SitBed2'] : ['SitChair', 'SitChair2']; }
@@ -34,26 +35,26 @@ export class CharacterController {
   // ---------- cập nhật mỗi khung hình
   update(dt, camera) {
     const t = this.ticks; this.ticks = []; for (const r of t) r(dt);
-    if (this.state === 'stand') { this.idleT += dt; if (this.idleT > (this.nextIdle ?? 6)) { this.idleT = 0; this.nextIdle = 8 + Math.random() * 6; const l = this._have(STANDING).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1 }); } }
+    if (this.state === 'stand') { this.idleT += dt; if (this.idleT > (this.nextIdle ?? 6)) { this.idleT = 0; this.nextIdle = 8 + Math.random() * 6; const X = this.costume?.on && !this.didX ? this.costume.extras : null; this.didX = !!X; if (X) { this.xi = ((this.xi ?? -1) + 1) % X.length; const n = X[this.xi], a = this.anim.play(n, { fade: 0.7 }); if (/Glasses|Around/.test(n)) this.nextIdle = a.getClip().duration - 0.6; } const l = X ? [] : this._have(STANDING).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1 }); } }
     const ks = this.seated ? 1 : 0; this.sitK = (this.sitK ?? 0) + (ks - (this.sitK ?? 0)) * (1 - Math.exp(-dt * 2.2));
     if (this.state === 'seated') { this.deskT = (this.deskT ?? 0) + dt; if (this.anim.name === this.sitBase || /^Sit(Bed|Chair)/.test(this.anim.name) || DESK.includes(this.anim.name)) { if (this.deskT > 11) { this.deskT = 0; const l = this._have(this.seat.free ? this.sitMore : [this.sitBase, ...DESK]).filter(n => n !== this.anim.name); if (l.length) this.anim.play(pick(l), { fade: 1.1 }); } } else this.deskT = 0; }
-    this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = this.anim.name === 'Look' || CLOSED.includes(this.anim.name) || READING.includes(this.anim.name) ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt);
+    this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = /^Look/.test(this.anim.name) || DOWN.includes(this.anim.name) || CLOSED.includes(this.anim.name) || READING.includes(this.anim.name) ? 0 : this.anim.name === 'Chin' ? 0.85 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt); if (this.costume?.on) this.costume.update(dt, this.anim.name, this.sitW ?? 0);
   }
   /** Sách, giày và mắt nhắm theo tư thế đang diễn. */
-  _props(dt) { const n = this.anim.name; this.asleep = CLOSED.includes(n); if (this.book) this.book.visible = READING.includes(n); this.blanket?.update(dt, CLOSED.includes(n) || READING.includes(n), READING.includes(n)); }
+  _props(dt) { const n = this.anim.name; this.asleep = CLOSED.includes(n); if (this.book) this.book.visible = READING.includes(n); if (this.blanket) this.blanket.mesh.position.y = this.costume?.on ? 0.035 : 0; this.blanket?.update(dt, CLOSED.includes(n) || READING.includes(n), READING.includes(n)); }
   _have(l) { return l.filter(n => this.anim.actions[n]); }
   /** Tóc và váy lò xo; khi ngồi thì váy phủ lên đùi theo góc gập của chân. */
   _cloth(dt) {
     const B = this.bones; let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } const w = this.anim.name === 'Lie' ? (this.lieW = Math.max(0, (this.lieW ?? 1) - dt * 1.2)) : (this.lieW = 1) && (this.seated || this.puppetSit || this.state === 'rising') ? THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35) : 0;
-    const S = this.skirt; if (S) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = this.sets.skirt.find(o => o.userData.line); if (l) l.visible = w < 0.3; }
-    if (this.jump && this.jump.distanceTo(this.pos) > 0.6) this.phys.reset(); (this.jump ??= new THREE.Vector3()).copy(this.pos); this.root.updateMatrixWorld(true); this.phys.update(dt); if (w > 0.01) for (const b of this.phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
+    const S = this.skirt; if (S) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = this.sets.skirt.find(o => o.userData.line); if (l) l.visible = w < 0.3 && !this.costume?.on; }
+    this.sitW = w; if (this.jump && this.jump.distanceTo(this.pos) > 0.6) this.phys.reset(); (this.jump ??= new THREE.Vector3()).copy(this.pos); this.root.updateMatrixWorld(true); this.phys.update(dt); if (w > 0.01) for (const b of this.phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
   }
   /** Hoán đổi tư thế qua mạng: bản của người khác chỉ diễn lại những gì máy họ gửi. */
   snapshot() { const a = this.anim.current; return { x: this.pos.x, z: this.pos.z, heading: this.heading, slide: this.slide, clip: this.anim.name, seq: this.anim.seq, once: a?.loop === THREE.LoopOnce, speed: a?.timeScale ?? 1, mood: this.face.flash ?? this.face.mood }; }
   puppet(dt, camera, s) {
     this.pos.set(s.x, 0, s.z); this.heading = s.heading; const lie = s.seat === 'lie'; this.seat = SEATS[lie ? 'bed' : s.seat] ?? SEAT; this.state = lie ? 'lying' : s.seat ? 'seated' : 'puppet'; this.body = lie ? (this._lb ??= new THREE.Vector3()).copy(this.pos) : null; this.sitK = (this.sitK ?? 0) + ((s.seat ? 1 : 0) - (this.sitK ?? 0)) * (1 - Math.exp(-dt * 2.2));
     if (this.anim.actions[s.clip] && (s.clip !== this.anim.name || s.seq !== this.seenSeq)) this.anim.play(s.clip, { fade: 0.35, once: s.once, speed: s.speed, restart: true }); else if (this.anim.current) this.anim.current.timeScale = s.speed; this.seenSeq = s.seq; this.face.mood = s.mood || 'smile';
-    this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = /^(Look|Lie|ReadBed)$/.test(this.anim.name) ? 0 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt);
+    this.face.restore(); this.anim.update(dt); this._props(dt); this.face.weight = /^(Look|LookAround|ReadStand|Write|Lie|ReadBed)$/.test(this.anim.name) ? 0 : 1; this._apply(); this.face.update(dt, camera); if (this.phys) this._cloth(dt); if (this.costume?.on) this.costume.update(dt, this.anim.name, this.sitW ?? 0);
   }
   /** Đặt lại vào tư thế đứng ở một chỗ, dùng khi vào phòng nhiều người. */
   place(x, z, heading) { this.state = 'stand'; this.body = null; this.sitK = 0; if (this.slide) this.room.setChairSlide(0); this.slide = 0; this.seat = SEAT; this.pos.set(x, 0, z); this.heading = heading; this.idle(0); this._apply(); this.phys?.reset(); }

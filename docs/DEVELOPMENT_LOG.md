@@ -116,3 +116,10 @@
 - Phòng nhiều người: cách bày dùng chung, giao thức 3; đồ đang có người dùng thì không dời được.
 - Giới hạn: quầng đèn ngủ trên tường không đi theo đèn khi dời; bóng cũ trên thảm vẫn còn.
 - Trang vẫn vào được máy chủ giao thức 2 (chưa cập nhật trên Render); khi đó phần sắp xếp chung tạm khóa. Render không tự cập nhật thì bấm Manual Deploy, Deploy latest commit.
+
+## 0.13.0 (26/12/2026)
+
+- Thêm nhân vật Ngọc, lấy từ `nu-3` ở nhánh `nhan-vat-nu-3` của Interactive 3D Campus: kính tròn, hai bím tóc, cardigan xanh ngọc. Tệp `public/models/ngoc.glb` chỉ tải khi có người chọn.
+- `src/character/Costume.js`: gắn hình của nhân vật khác lên bộ xương sẵn có, dùng chung mọi động tác, thêm bím tóc đung đưa, vật cầm tay và nét mặt.
+- Động tác riêng: chỉnh kính, đứng đọc sách, ghi chép, ôm sách, nhìn quanh.
+- Giới hạn: Ngọc chưa thay từng món đồ được; dùng chung giọng nói và trí nhớ với Linh.

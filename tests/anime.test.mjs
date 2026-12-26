@@ -7,3 +7,9 @@ test('mọi khung quaternion chuẩn hóa', () => { const bin = 28 + b.readUInt3
 test('có hình váy khi ngồi, váy dài, khẩu hình', () => { const t = g.meshes.flatMap(m => m.extras?.targetNames ?? []); for (const n of ['sit', 'long', 'EYE_Close', 'MTH_A', 'MTH_O', 'ALL_Joy', 'BRW_Sorrow']) assert.ok(t.includes(n), n); });
 test('cử chỉ theo nội dung', () => { const all = () => true, r = () => 0; assert.equal(chooseTalk('Chúc mừng bạn, chính xác!', all, null, r).mood, 'joy'); assert.equal(chooseTalk('Mình rất tiếc về chuyện đó.', all, null, r).clip, 'TalkSad'); assert.match(chooseTalk('Ví dụ, dòng điện giống dòng nước.', all, null, r).clip, /^Present/); assert.notEqual(chooseTalk('Chào bạn', all, 'Talk', r).clip, 'Talk'); assert.equal(chooseTalk('Chúc mừng', n => n === 'Talk2', null, r).clip, 'Talk2'); });
 test('lệnh động tác mới', () => { assert.equal(parseCommand('vuốt tóc đi').intents[0].name, 'TouchHair'); assert.equal(parseCommand('em ngáp đi').intents[0].name, 'Yawn'); });
+
+test('Ngọc: đủ khớp dùng chung với Linh, đủ lưới, biến hình và động tác riêng', async () => {
+  const read = f => { const b = readFileSync(new URL('../public/models/' + f, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); }, A = read('anime.glb'), N = read('ngoc.glb'), names = new Set(A.nodes.map(n => n.name));
+  for (const j of N.skins[0].joints) { const n = N.nodes[j].name; assert.ok(names.has(n) || /^(Braid_|Prop_)/.test(n), n); } for (const m of ['LOD0_body', 'LOD0_face', 'LOD0_glasses', 'PROP_BookOpen', 'PROP_BookClosed', 'PROP_Pen']) assert.ok(N.nodes.some(n => n.name === m && n.mesh !== undefined), m);
+  for (const t of ['blink', 'vui', 'ngacNhien', 'buon', 'aa', 'oo', 'mim']) assert.ok(N.meshes[1].extras.targetNames.includes(t), t); for (const c of ['AdjustGlasses', 'ReadStand', 'HoldBook', 'LookAround', 'Write']) assert.ok(N.animations.some(a => a.name === c), c);
+});

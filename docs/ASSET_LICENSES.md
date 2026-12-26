@@ -41,3 +41,7 @@ Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dự
 |---|---|
 | Colyseus (sdk, core, schema, ws-transport) | MIT |
 | livekit-client, livekit-server-sdk | Apache 2.0 |
+
+## Ngọc (0.13.0)
+
+- `public/models/ngoc.glb`: rút gọn từ `nu-3.glb` của Interactive 3D Campus bằng `tools/ngoc/rut_gon.py`. Lưới nền VRoid CC0, chuyển động nền Microsoft Rocketbox (MIT), tóc, trang phục, kính, sách do dự án tự dựng. Chi tiết: `tools/ngoc/LICENSE.txt`.

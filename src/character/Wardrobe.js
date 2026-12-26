@@ -11,6 +11,7 @@ const REAL = {
 };
 /** Đồ của nhân vật anime. */
 const TOON = {
+  who: [['linh', 'Linh'], ['ngoc', 'Ngọc']],
   hair: [['long', 'Tóc dài'], ['bob', 'Tóc ngắn'], ['pony', 'Hai bím']], top: [['vest', 'Áo len gi-lê'], ['shirt', 'Sơ mi']], bottom: [['skirt', 'Váy xếp ly'], ['longskirt', 'Váy dài']],
   glasses: REAL.glasses, shoes: [['loafer', 'Giày lười']], bow: REAL.bow,
 };
@@ -21,7 +22,7 @@ export const COLORS = {
   shoeC: [['#ffffff', 'Trắng'], ['#2c2a2c', 'Đen'], ['#7a4b30', 'Nâu'], ['#e7a9b4', 'Hồng'], ['#5b7fb0', 'Xanh']],
   frameC: [['#1f1f23', 'Đen'], ['#b08d4a', 'Vàng'], ['#8a4b35', 'Đồi mồi']],
 };
-export const DEFAULT = ANIME ? { hair: 'long', top: 'vest', bottom: 'skirt', glasses: 'none', shoes: 'loafer', bow: 'on', hairC: '#2e2c42', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' } : { hair: 'long', top: 'shirt', bottom: 'skirt', glasses: 'none', shoes: 'sneaker', bow: 'on', hairC: '#1c1817', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' };
+export const DEFAULT = ANIME ? { who: 'linh', hair: 'long', top: 'vest', bottom: 'skirt', glasses: 'none', shoes: 'loafer', bow: 'on', hairC: '#2e2c42', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' } : { hair: 'long', top: 'shirt', bottom: 'skirt', glasses: 'none', shoes: 'sneaker', bow: 'on', hairC: '#1c1817', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' };
 /** Chỉ giữ lựa chọn có trong danh mục. */
 export function validWear(o) { const r = { ...DEFAULT }; for (const k in WEAR) if (WEAR[k].some(v => v[0] === o?.[k])) r[k] = o[k]; for (const k in COLORS) if (COLORS[k].some(v => v[0] === o?.[k])) r[k] = o[k]; return r; }
 const NEED = { hair: ['bob', 'pony'], top: ['vest', 'jacket'], bottom: ['longskirt', 'pants'], glasses: ['round', 'square'] };
