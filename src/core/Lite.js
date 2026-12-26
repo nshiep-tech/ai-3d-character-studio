@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { SoftSkin } from './SoftSkin.js';
 /** Tên card cho thấy trình duyệt đang vẽ 3D bằng bộ xử lý, không có card đồ họa giúp. */
 export const isSoftware = name => /basic render|swiftshader|llvmpipe|softpipe|software/i.test(name ?? '');
 const V = () => new THREE.Vector3(), WHITE = new THREE.Color('#fff'), NONE = /ShadowMaterial/, DEPTHS = ['DEPTH_COMPONENT24', 'DEPTH24_STENCIL8', 'DEPTH_COMPONENT16', 'DEPTH_COMPONENT32F'];
 /** Chế độ siêu nhẹ: lúc vẽ thì thay vật liệu bằng bản đơn giản rồi trả lại ngay, nên các phần khác không cần biết. Phòng đứng yên thì vẽ một lần rồi dùng lại. */
 export class Lite {
-  constructor(renderer) { this.r = renderer; this.map = new WeakMap(); this.L = { uSun: { value: V() }, uUp: { value: V() }, uSc: { value: new THREE.Color() }, uAc: { value: new THREE.Color() } }; this.sun = V().set(-0.35, 0.72, 0.6).normalize(); this.sig = new Float64Array(0); this.hits = this.miss = 0;
+  constructor(renderer) { this.r = renderer; this.map = new WeakMap(); this.skins = new WeakMap(); this.soft = new THREE.Group(); this.soft.name = 'soft'; this.soft.matrixWorldAutoUpdate = false; this.L = { uSun: { value: V() }, uUp: { value: V() }, uSc: { value: new THREE.Color() }, uAc: { value: new THREE.Color() } }; this.sun = V().set(-0.35, 0.72, 0.6).normalize(); this.sig = new Float64Array(0); this.hits = this.miss = 0;
     const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), a = q.createRadialGradient(32, 32, 4, 32, 32, 31); a.addColorStop(0, 'rgba(60,34,40,.5)'); a.addColorStop(1, 'rgba(60,34,40,0)'); q.fillStyle = a; q.fillRect(0, 0, 64, 64);
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); this.blob.visible = false; this.blob.renderOrder = 1; }
   /** Bản nhẹ của một vật liệu; null nghĩa là không vẽ. */
@@ -23,8 +24,8 @@ export class Lite {
   }
   /** Màu đèn của nhân vật: lấy từ đèn chính và ánh sáng trời đang có. */
   lights(light) { const k = this.L, i = light.key.intensity; k.uSc.value.copy(light.key.color).lerp(WHITE, 0.45).multiplyScalar(0.44 + i * 0.022); k.uAc.value.copy(light.hemi.color).lerp(WHITE, 0.45).multiplyScalar(0.05 + light.hemi.intensity * 0.12); }
-  swap(scene) { const was = this.was = []; scene.traverseVisible(o => { if (!o.isMesh || !o.material) return; if (o.isReflector) { was.push([o, null]); return; } if (Array.isArray(o.material)) { was.push([o, o.material]); o.material = o.material.map(m => this.of(m) ?? m); return; } const l = this.of(o.material); if (l === o.material) return; was.push([o, l && o.material]); if (l) { l.opacity = o.material.opacity; o.material = l; } }); for (const [o, m] of was) if (!m) o.visible = false; }
-  back() { for (const [o, m] of this.was) if (m) o.material = m; else o.visible = true; }
+  swap(scene) { const was = this.was = [], add = []; scene.traverseVisible(o => { if (!o.isMesh || !o.material) return; if (o.isReflector) { was.push([o, null]); return; } if (Array.isArray(o.material)) { was.push([o, o.material]); o.material = o.material.map(m => this.of(m) ?? m); return; } const l = this.of(o.material); if (l && o.isSkinnedMesh && o.geometry.attributes.normal && o.geometry.attributes.skinWeight) { let k = this.skins.get(o); if (!k) this.skins.set(o, k = new SoftSkin(o)); k.update(); k.mesh.material = l; l.opacity = o.material.opacity; add.push(k.mesh); was.push([o, null]); return; } if (l === o.material) return; was.push([o, l && o.material]); if (l) { l.opacity = o.material.opacity; o.material = l; } }); for (const [o, m] of was) if (!m) o.visible = false; this.soft.children = add; for (const m of add) m.parent = this.soft; if (this.soft.parent !== scene) scene.add(this.soft); }
+  back() { for (const [o, m] of this.was) if (m) o.material = m; else o.visible = true; this.soft.children = []; }
   aim(camera) { camera.updateMatrixWorld(); this.L.uSun.value.copy(this.sun).transformDirection(camera.matrixWorldInverse); this.L.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); }
   /** Dấu vết của phần đứng yên; khác lần trước thì phải vẽ lại phòng. */
   same(room, camera, extra) {
