@@ -11,18 +11,20 @@ const SHADE = { face: '#ffe3dd', body: '#ffd9d1', eyewhite: '#dcd8e6', mouth: '#
 const FLAT = /iris|eyehi|eyewhite|eyeline|lash|brow|mouth/, CUT = /eyeline|lash|brow|iris|eyehi/;
 /** Nạp nhân vật anime. Cùng giao diện với loadCharacter để phần điều khiển dùng chung. */
 let source = null;
-export async function loadAnime(url, onProgress) {
+export async function loadAnime(url, onProgress, lite = null) { // lite: { hair, simple(geometry, tên) }: bản nhẹ cho cư dân
   source ??= fetchBytes(url, onProgress).then(b => new GLTFLoader().parseAsync(b, '')).catch(e => { source = null; throw e; }); const src = await source, g = { scene: clone(src.scene), animations: [...src.animations] }, root = g.scene, // giữ bản gốc: mỗi người là một bản sao dùng chung lưới và ảnh
     bones = {}, morphs = [], sets = {}, aux = {}; root.name = 'character';
   const outfit = { cShirt: U('#fafaff'), cSkirt: U('#3b3e4c'), }, tint = { hair: U('#2b2a3a'), top: U('#2f3950'), shoe: U('#ffffff'), bow: U('#3b3e4c'), vest: { value: 1 } }, meshes = [];
   root.traverse(o => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, '')] = o; if (o.isMesh) meshes.push(o); });
   for (const o of meshes.filter(o => o.material.name.startsWith('_'))) { aux[o.material.name.slice(1)] = o.material.map; o.removeFromParent(); }
+  const bony = meshes.find(o => o.skeleton).skeleton; for (const o of meshes) if (o.skeleton && o.skeleton !== bony && o.skeleton.bones.every((b, i) => b === bony.bones[i])) o.bind(bony, o.bindMatrix); // clone tách mỗi lưới một bộ xương, gộp lại cho nhẹ
   if (aux.topmask) aux.topmask.colorSpace = THREE.NoColorSpace; let skirt = null;
   for (const o of meshes) {
-    const n = o.material.name; if (n.startsWith('_')) continue; const m = toon(n, o.material.map, { outfit, tint, aux }); o.material = m; o.frustumCulled = false; o.castShadow = !FLAT.test(n); o.receiveShadow = /body|tops|skirt|shoes/.test(n); if (CUT.test(n)) o.renderOrder = { eyeline: 3, lash: 4, brow: 5, iris: 1, eyehi: 2 }[n];
-    const key = o.name.replace(/_[a-z]+$/, ''); (sets[key] ??= []).push(o); if (o.morphTargetDictionary) { if (n === 'skirt') skirt = o; else morphs.push(o); }
+    const n = o.material.name; if (n.startsWith('_')) continue; if (lite?.plain && /^(bow|skirt|lash|clip)$/.test(n)) { o.removeFromParent(); continue; } const m = toon(n, lite?.map?.(n, o.material.map, o.geometry) ?? o.material.map, { outfit, tint, aux }); o.material = m; o.frustumCulled = false; o.castShadow = !FLAT.test(n); o.receiveShadow = /body|tops|skirt|shoes/.test(n); if (CUT.test(n)) o.renderOrder = { eyeline: 3, lash: 4, brow: 5, iris: 1, eyehi: 2 }[n];
+    const key = o.name.replace(/_[a-z]+$/, ''); if (lite) { if (/^(hair|clip)_/.test(key) && !key.endsWith(lite.hair)) { o.removeFromParent(); continue; } o.geometry = lite.simple(o.geometry, n); o.castShadow = /body|tops|skirt|hair$/.test(n); } (sets[key] ??= []).push(o); if (o.morphTargetDictionary) { if (n === 'skirt') skirt = o; else morphs.push(o); }
     if (!FLAT.test(n) && n !== 'clip') { const w = { face: 0.0011, body: 0.0012, hair: 0.0013, hairback: 0.0012 }[n] ?? 0.0014, om = toon(n, m.map, { outfit, tint, aux }); om.isOutline = true; om.side = THREE.BackSide; om.outlineWidthMode = 'worldCoordinates'; om.outlineWidthFactor = w; om.outlineColorFactor = C(n === 'face' || n === 'body' ? '#7a4038' : '#1a1826'); om.outlineLightingMixFactor = 0; const l = new THREE.SkinnedMesh(o.geometry, om); l.name = o.name + '_line'; l.bind(o.skeleton, o.bindMatrix); l.morphTargetInfluences = o.morphTargetInfluences; l.morphTargetDictionary = o.morphTargetDictionary; l.frustumCulled = false; l.userData.line = true; o.parent.add(l); sets[key].push(l); }
   }
+  if (lite?.pants) { const b = sets.body?.[0] ?? sets.body_body?.[0], paint = { value: C('#3a4256') }; for (const line of [false, true]) { const m = toon('pants', null, { outfit, tint, aux }); m.uniforms.litFactor = paint; m.uniforms.shadeColorFactor = tint.pantsShade ??= U('#22283a'); if (line) { m.isOutline = true; m.side = THREE.BackSide; m.outlineWidthMode = 'worldCoordinates'; m.outlineWidthFactor = 0.0014; m.outlineColorFactor = C('#1a1826'); m.outlineLightingMixFactor = 0; } const p = new THREE.SkinnedMesh(lite.pants(b.geometry), m); p.name = line ? 'pants_line' : 'pants_pants'; p.bind(b.skeleton, b.bindMatrix); p.frustumCulled = false; p.castShadow = p.receiveShadow = !line; p.userData.line = line; b.parent.add(p); (sets.pants ??= []).push(p); } tint.pants = paint; }
   const phys = springs(root, root.getObjectByName('Anime')?.userData.springs ?? g.scene.children[0]?.userData.springs ?? []);
   return { root, bones, morphs, outfit, tint, sets, skirt, phys, clips: g.animations, anime: true, hair: { uSway: { value: new THREE.Vector3() }, uTime: { value: 0 } } };
 }
@@ -52,5 +54,5 @@ function springs(root, data) {
   }
   root.updateMatrixWorld(true); for (const k in sets) { sets[k].setInitState(); }
   return { sets, on: 'long', skirt: ['L', 'R'].flatMap(s => ['Front', 'Side', 'Back'].map(k => by(`J_Sec_${s}_Skirt${k}`))).filter(Boolean),
-    update(dt) { const m = this.sets[this.on]; if (!m) return; if (dt > 0) m.update(Math.min(dt, 1 / 30)); }, reset() { for (const k in this.sets) this.sets[k].reset(); } };
+    update(dt) { const m = this.sets[this.on]; if (!m || this.rest) return; if (dt > 0) m.update(Math.min(dt, 1 / 30)); }, reset() { for (const k in this.sets) this.sets[k].reset(); } };
 }

@@ -17,6 +17,8 @@ export const saveWear = w => { try { localStorage.setItem('a3cs-wear-anime', JSO
 
 export class Avatar {
   static async make(url) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}), url); }
+  /** Cư dân: cùng nhân vật nhưng lưới nhẹ, chỉ giữ một kiểu tóc. */
+  static async lite(url, form) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}, form), url); }
   constructor(asset, url) {
     addMoves(asset); this.bells = dumbbells(asset.bones); this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.morphs = asset.morphs; this.hair = asset.hair; this.anime = true; this.heading = 0; this.wearing = {}; this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
     this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('Idle'); this.ward = new AnimeWardrobe(asset, this, url); this.face = new FaceManager(this);
@@ -30,9 +32,16 @@ export class Avatar {
   get packed() { return { ...this.ward.now, shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
   /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
   perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
+    if (this.act && this.seated && !SITTING.test(clip)) { this.then = [clip, { loop, mood, lift }]; this.rise(); return true; } // đang ngồi thì đứng lên đã
+    if (clip === 'SitGround' || clip === 'SitChair') { if (this.seated) return true; this.act = { clip: clip + 'In', next: clip, mood, air: false }; this.lift = lift; this.anim.play(clip + 'In', { fade: 0.2, once: true, restart: true }); return true; }
     if (!this.anim.actions[clip]) return false; const air = AIR.test(clip); this.act = { clip, loop, mood, air }; this.lift = lift;
     this.anim.play(clip, { fade: air ? 0.07 : 0.25, once: !loop, restart: true }); return true;
   }
+  /** Đứng lên từ từ. */
+  rise() { const a = this.act; if (!a || a.out || !this.seated) return; const base = a.next ?? a.clip, from = a.next ? this.anim.progress() : 1; this.act = { clip: base + 'Out', out: true, mood: a.mood, air: false }; this.lift = 0; this.anim.play(base + 'Out', { fade: 0.12, once: true, restart: true }); this.anim.current.time = (1 - from) * this.anim.current.getClip().duration; }
+  get rising() { return !!this.act?.out; }
+  /** Đã lùi vào ghế bao nhiêu, 0..1, khớp với bàn chân trong clip. */
+  get sunk() { const a = this.act; if (!a || !/^SitChair/.test(a.clip)) return 0; if (!a.next && !a.out) return 1; const u = Math.min(1, this.anim.progress()), s = u * u * (3 - 2 * u); return a.out ? 1 - s : s; }
   /** Đổi giữa đi và chạy thì giữ nguyên nhịp chân, không bị khựng. */
   gait(clip, o) { const a = this.anim, u = GAIT.test(clip) && GAIT.test(a.name) && clip !== a.name ? a.progress() : null; a.play(clip, o); if (u !== null) a.current.time = u * a.current.getClip().duration; }
   /** Đang bay thì chưa nhảy tiếp được. */
@@ -41,7 +50,7 @@ export class Avatar {
   stop() { this.act = null; this.lift = 0; this.still = 0; }
   /** Nhân vật của mình: tự chọn động tác theo tốc độ đi (m/s) và việc đang làm. */
   place(dt, x, y, z, heading, speed, look) {
-    const a = this.act, moving = speed >= 0.15; if (a) { const c = this.anim.current, left = c.getClip().duration - c.time; if (moving && !a.air || !a.loop && (left < 0.22 || !c.isRunning())) this.stop(); }
+    const a = this.act, moving = speed >= 0.15; if (a) { const c = this.anim.current, left = c.getClip().duration - c.time; if (a.next) { if (left < 0.02) { this.act = { clip: a.next, loop: true, mood: a.mood, air: false }; this.anim.play(a.next, { fade: 0.1, restart: true }); } } else if (a.out) { if (left < 0.04) { this.stop(); const t = this.then; this.then = null; if (t) this.perform(...t); } } else if (this.seated) { if (moving) this.rise(); } else if (moving && !a.air || !a.loop && (left < 0.22 || !c.isRunning())) this.stop(); }
     if (!this.act) {
       if (moving) { this.still = 0; const clip = speed > (this.anim.name === 'Run' ? 1.7 : 2) ? 'Run' : 'Walk'; this.anim.play(clip, { fade: 0.24, speed: Math.max(0.35, speed / SPEED[clip]) }); }
       else if (!IDLES.includes(this.anim.name)) { this.anim.play('Idle', { fade: 0.32 }); this.still = 0; }
@@ -57,7 +66,7 @@ export class Avatar {
   _pose(dt, x, y, z, heading, look) {
     const p = this.root.position, dy = y - this.y, far = Math.hypot(x - p.x, z - p.z) > 0.6; this.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.h = (this.h ?? 0) + (this.lift - (this.h ?? 0)) * (1 - Math.exp(-dt * 8)); this.heading = heading;
     p.set(x, this.y + this.h, z); this.root.rotation.y = heading; const own = this.ward.now.who !== 'linh'; this.root.scale.setScalar(own && this.costume ? this.costume.size : 1);
-    this.face.restore(); this.anim.update(dt); for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
+    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(r); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
   }
   /** Tóc và váy lò xo; ngồi thì váy phủ lên đùi. */
   _cloth(dt, far) {

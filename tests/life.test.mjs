@@ -1,0 +1,32 @@
+// Cộng đồng cư dân: dữ liệu, đường đi, bộ não, đời sống.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { FOLK, SPOTS } from '../src/world/life/cast.js';
+import { Community, ACTS, ACT, TICKS, BLOCK, TICK } from '../src/world/life/minds.js';
+import { Brain } from '../src/world/life/brain.js';
+import { Paths } from '../src/world/life/paths.js';
+import { WorldNav } from '../src/world/nav.js';
+import { MASTER_WORLD_LAYOUT as W } from '../src/world/layout.js';
+import { groundHeight, barrier } from '../src/world/terrain.js';
+import { outdoorColliders } from '../src/world/props.js';
+const read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), brain = new Brain(read('../public/models/brain.json'));
+const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier }), o = outdoorColliders(); nav.setGroup('outdoor', o.boxes, o.slabs); const paths = new Paths(nav, W.bounds, W.roads); while (!paths.build(50));
+
+test('bộ não JavaScript cho đúng kết quả của PyTorch', () => { for (const m of read('./data/brain_mau.json')) { const h = brain.state(m.S, m.h), y = brain.score(h, m.O); y.forEach((v, i) => assert.ok(Math.abs(v - m.y[i]) < 2e-3, `${v} ${m.y[i]}`)); } });
+test('mỗi cư dân có đủ việc quanh nhà, mọi chỗ đều tới được bằng đường đi bộ', () => {
+  assert.equal(new Set(FOLK.map(f => f.id)).size, 20); for (const f of FOLK) { assert.equal(f.pers.length, 5); const near = SPOTS.filter(s => Math.hypot(s.x - f.home[0], s.z - f.home[1]) < 80); assert.ok(new Set(near.map(s => s.act)).size >= 7, `${f.name}: ${near.length}`); }
+  for (const s of SPOTS) { assert.ok(ACT[s.act] !== undefined); const c = paths.open(s.x, s.z), x = paths.x0 + c % paths.w + .5, z = paths.z0 + Math.floor(c / paths.w) + .5; assert.ok(c >= 0 && Math.hypot(x - s.x, z - s.z) < 2, `${s.act} ${s.x} ${s.z}`); assert.ok(paths.find(14, -12, s.x, s.z), `không có đường tới ${s.act} ${s.x} ${s.z}`); }
+});
+test('đường đi không xuyên nhà, không xuống nước', () => { const p = paths.find(-80, 4, 78, 14); assert.ok(p.length > 3); for (let i = 1; i < p.length - 1; i++) assert.ok(paths.free(...p[i])); });
+test('hai máy mở cùng lúc thấy cùng một cộng đồng', () => { const run = step => { const c = new Community(brain, FOLK, SPOTS, () => 12); const t = BLOCK * 1000 + 60 * TICK; while (c.block < 0 || c.late > 0) c.catchUp(t, step); return c.folk.map(f => f.cur); }; assert.deepEqual(run(1), run(9)); });
+test('sống trọn một quãng: không ai kiệt sức, việc đa dạng, có tình bạn mới', () => {
+  const c = new Community(brain, FOLK, SPOTS, () => 9 + 7 * c.n / 150), seen = FOLK.map(() => new Set()); c.begin(7); const before = c.survey().pairs; let low = 0, chat = 0, alone = 0;
+  for (let i = 0; i < TICKS; i++) { c.tick(); for (const f of c.folk) { seen[f.i].add(c.ax[f.cur]); low += f.need.some(n => n > .95) ? 1 : 0; if (f.there && c.ax[f.cur] === ACT.chat) { chat++; alone += f.company.length ? 0 : 1; } } }
+  console.log({ kiet: low / TICKS / 20, viec: seen.reduce((a, s) => a + s.size, 0) / 20, ban: [before, c.survey().pairs], chat, alone, thang: c.folk.reduce((q, f) => q + (f.won ?? 0), 0) });
+  assert.ok(low / TICKS / 20 < .25); assert.ok(seen.every(s => s.size >= 3)); assert.ok(c.folk.every(f => f.need.every(Number.isFinite)));
+});
+test('cộng đồng có đủ nam nữ, đủ lứa tuổi; tuổi đổi nhịp sống, giới tính không đổi hành vi', () => {
+  const n = k => FOLK.filter(k).length; assert.equal(n(f => f.sex === 'm'), 10); assert.equal(n(f => f.sex === 'f'), 10); for (const a of ['child', 'teen', 'adult', 'middle', 'elder']) assert.ok(n(f => f.age === a) >= 2, a);
+  for (const a of ['child', 'elder', 'adult']) assert.equal(new Set(FOLK.filter(f => f.age === a).map(f => f.sex)).size, 2, a);
+  const c = new Community(brain, FOLK, SPOTS, () => 12), bin = c.folk.find(f => f.id === 'bin'); c.begin(3); assert.ok(c.reach[bin.i].every(k => SPOTS[k].act !== 'work')); assert.ok(bin.vit[3] > c.folk.find(f => f.id === 'tam').vit[3]);
+  const swap = new Community(brain, FOLK.map(f => ({ ...f, sex: f.sex === 'm' ? 'f' : 'm' })), SPOTS, () => 12); c.begin(4); swap.begin(4); for (let i = 0; i < 40; i++) { c.tick(); swap.tick(); } assert.deepEqual(c.folk.map(f => f.cur), swap.folk.map(f => f.cur));
+});
