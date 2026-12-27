@@ -17,7 +17,7 @@ import { isSoftware } from '../core/Lite.js';
 import { TOUCH, LITE, begin, finish, pause } from './quality.js';
 
 const $ = id => document.getElementById(id), url = p => new URL(p, document.baseURI).href;
-const WALK = 1.4, RUN = 3.2;
+const START = 'Bãi cát', WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà bên biển', -21.8, 73.2, -2.2], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
@@ -44,7 +44,7 @@ export async function start() {
   let time = 'day';
   const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier });
   const out = outdoorColliders(); nav.setGroup('outdoor', out.boxes, out.slabs);
-  const modules = new ModuleManager({ scene, nav, url });
+  const modules = new ModuleManager({ scene, nav, url, warm: g => Promise.race([gl.compileAsync(g, camera, scene), new Promise(r => setTimeout(r, 6000))]) });
   nav.stateOf = box => modules.stateOf(box);
 
   // ---- nhân vật đang chọn ở studio
@@ -57,11 +57,8 @@ export async function start() {
   let yaw = 0, pitch = 0.22, dist = 4.5, first = false;
   const eye = new THREE.Vector3(), focus = new THREE.Vector3();
   const teleport = (x, z, h = 0) => { Object.assign(actor, { x, z, heading: h, y: nav.floorAt(x, z, 1e3) }); yaw = h; pitch = 0.22; };
-  const bedroom = modules.get('bedroom');
-  teleport(...PLACES[0].slice(1));
+  { const [, x, z, h, shot] = PLACES.find(p => p[0] === START && p[4]); teleport(x, z, h); [pitch, dist] = shot; } // mở mắt ra là thấy biển và núi; phòng ngủ ở gần đó tự tải sau
   sky.set(time); scenery.setTime(sky.t);
-  await say('Đang tải phòng ngủ'); await modules.load(bedroom, () => sky.t);
-  if (bedroom.status !== 'ready') throw new Error('Không tải được phòng ngủ');
 
   // ---- giao diện
   let net = null; const shared = {}; // cửa, đèn dùng chung khi đi cùng nhau
@@ -154,7 +151,7 @@ export async function start() {
   const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
   // ---- vòng lặp
-  const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0, pace = 0; const go2 = new THREE.Vector2();
+  const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0, pace = 0, half = false; if (TOUCH) { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; } const go2 = new THREE.Vector2();
   const step = dt => {
     let ix = stick.x, iy = stick.y; for (const k of keys) if (STEER[k]) { ix += STEER[k][0]; iy += STEER[k][1]; }
     const n = Math.hypot(ix, iy), run = running || keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -195,6 +192,7 @@ export async function start() {
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
       drawMap();
     }
+    if (TOUCH) gl.shadowMap.needsUpdate = (half = !half); // điện thoại: bóng đổ vẽ lại cách khung, mắt không nhận ra
     gl.render(scene, camera);
   };
   await say('Đang chuẩn bị ánh sáng và chất liệu'); await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 15000))]);

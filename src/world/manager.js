@@ -9,9 +9,21 @@ const LOADERS = {
   auditorium: () => import('./modules/auditorium.js'),
 };
 
+/** Giải phóng mọi hình khối, vật liệu, ảnh và khung vẽ nằm trong danh sách. */
+export function release(roots) {
+  const seen = new Set(), go = (v, deep) => {
+    if (!v || typeof v !== 'object' || seen.has(v) || deep > 4) return; seen.add(v);
+    if (v.isObject3D) return v.traverse(o => { o.geometry?.dispose(); [].concat(o.material ?? []).forEach(m => go(m, 0)); if (o.isInstancedMesh || o.isReflector) o.dispose(); });
+    if (v.isTexture || v.isRenderTarget) return v.dispose();
+    if (v.isMaterial) { for (const k of Object.values(v)) if (k?.isTexture) go(k, deep); go(v.uniforms, deep + 1); return v.dispose(); }
+    if (v.constructor === Object) for (const k of Object.values(v)) go(k?.value ?? k, deep + 1);
+  };
+  roots.forEach(v => go(v, 0));
+}
+
 export class ModuleManager {
-  constructor({ scene, nav, url, onChange }) {
-    Object.assign(this, { scene, nav, url, onChange });
+  constructor({ scene, nav, url, onChange, warm }) {
+    Object.assign(this, { scene, nav, url, onChange, warm });
     this.items = MODULES.map(def => {
       const rect = toWorldRect(def, def.local.x, def.local.z), y = def.position[1];
       const m = { def, id: def.id, status: LOADERS[def.id] ? 'unloaded' : 'ready', visible: false, api: null, states: { ...def.states }, sig: '',
@@ -34,10 +46,17 @@ export class ModuleManager {
       try {
         const api = await (await LOADERS[m.id]()).load({ url: this.url, progress: () => {} }), g = new THREE.Group();
         g.name = 'module:' + m.id; g.position.set(...m.def.position); g.rotation.y = m.def.rotationY * Math.PI / 180; g.add(api.group);
-        g.updateMatrixWorld(true); this.scene.add(g); Object.assign(m, { api, group: g, status: 'ready', visible: true }); api.setTime(time(), true); this._collide(m);
+        g.updateMatrixWorld(true); api.setTime(time(), true); await this.warm?.(g); this.scene.add(g); Object.assign(m, { api, group: g, status: 'ready', visible: true }); api.setTime(time(), true);
+        for (const it of api.interactions()) if (m.kept && m.kept[it.id] !== undefined && m.kept[it.id] !== it.on) it.act({ pos: { x: 99, z: 99 } }); // cửa, đèn như lúc rời đi
+        Object.assign(m.states, api.state()); this._collide(m);
       } catch (e) { console.error(e); m.status = 'error'; }
       this.onChange?.(m);
     })());
+  }
+  /** Đi xa hẳn thì trả lại bộ nhớ; quay lại sẽ nạp từ bộ nhớ đệm của trình duyệt. */
+  unload(m) {
+    if (m.status !== 'ready' || !m.api) return; m.kept = Object.fromEntries(m.api.interactions().map(i => [i.id, i.on])); release([m.group, ...(m.api.extra?.() ?? [])]);
+    m.group.removeFromParent(); Object.assign(m, { api: null, group: null, visible: false, status: 'unloaded', ready: null }); this._collide(m); this.onChange?.(m);
   }
   /** Khoảng cách trên mặt đất từ người tới hộp bao của module. */
   distance(m, x, z) { return Math.hypot(Math.max(m.bbox.min.x - x, 0, x - m.bbox.max.x), Math.max(m.bbox.min.z - z, 0, z - m.bbox.max.z)); }
@@ -63,7 +82,7 @@ export class ModuleManager {
     for (const m of this.items) {
       if (!LOADERS[m.id]) continue; const d = this.distance(m, x, z);
       if (d < m.def.loadRadius && m.status === 'unloaded') this.load(m, time);
-      if (m.status === 'ready') { const vis = m.visible ? d < m.def.unloadRadius : d < m.def.loadRadius; if (vis !== m.visible) { m.visible = m.group.visible = vis; this.onChange?.(m); } if (vis) m.api.tick(dt, ctx); }
+      if (m.status === 'ready') { const vis = m.visible ? d < m.def.unloadRadius : d < m.def.loadRadius; if (vis !== m.visible) { m.visible = m.group.visible = vis; this.onChange?.(m); } if (vis) m.api.tick(dt, ctx); else if (d > m.def.unloadRadius + 18) this.unload(m); }
     }
   }
 }

@@ -1,5 +1,6 @@
 // Công trình của chín khu, dựng theo bảng tham khảo: nhà mái ngói hai tầng, phố cửa hàng, trường có tháp đồng hồ, làng chài, hải đăng...
 import * as THREE from 'three';
+import { tiles } from './crowd.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { boat, yacht, ferry, lanternBoat, rowboat } from './boats.js';
 import { pagoda, toriiGate, wisteria, carpRope, shopDress, carBody } from './scenic.js';
@@ -176,7 +177,7 @@ export function buildDistricts(root) {
       const nx = n ? n.x - p.x : p.x - line[i - 1].x, nz = n ? n.z - p.z : p.z - line[i - 1].z, L = Math.hypot(nx, nz), s = [-nz / L, nx / L]; for (const h of [7.7, 7.1]) k.beam([p.x - s[0] * 0.8, y + h, p.z - s[1] * 0.8], [p.x + s[0] * 0.8, y + h, p.z + s[1] * 0.8], 0.1, '#8d8794');
       if (!n) return; const y2 = gh(n.x, n.z); for (const [o, h] of [[-0.7, 7.75], [0.7, 7.75], [-0.6, 7.15], [0.6, 7.15], [0, 6.3]]) { const P = t => [p.x + s[0] * o + nx * t, y + h + (y2 - y) * t - 0.55 * 4 * t * (1 - t), p.z + s[1] * o + nz * t]; for (let j = 0; j < 6; j++) k.beam(P(j / 6), P((j + 1) / 6), 0.028, '#3a3652'); } }); }
 
-  for (const [id, k] of kits) { const g = k.geometry(), m = new THREE.Mesh(g, dress(g)); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); root.add(m); }
+  for (const [id, k] of kits) { const g = k.geometry(), mat = dress(g); for (const part of tiles(g, 34)) { const m = new THREE.Mesh(part, mat); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; root.add(m); } } // ô nào ngoài tầm nhìn thì khỏi vẽ
 
   // ---- vật chuyển động: thuyền nhấp nhô, tàu hai toa
   const make = fn => { const k = new Kit(); fn(k); const g = k.geometry(), m = new THREE.Mesh(g, dress(g)); m.castShadow = true; root.add(m); return m; };

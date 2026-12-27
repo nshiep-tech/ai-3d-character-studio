@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { tiles } from '../src/world/crowd.js';
 import { readFileSync } from 'node:fs';
 import test from 'node:test'; import { mixAt } from '../src/world/ambience.js'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
@@ -107,6 +109,10 @@ test('âm thanh đổi theo khu và ngày đêm', () => {
 });
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });
 
+test('chia khu nhà thành ô: đủ tam giác, đúng nhóm chất liệu', () => {
+  const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < 300; i++) { const x = (i * 37) % 200 - 100, z = (i * 53) % 160 - 80; p.push(x, 0, z, x + 1, 0, z, x, 1, z); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.addGroup(0, 600, 0); g.addGroup(600, 300, 1);
+  const t = tiles(g, 34), sum = m => t.reduce((s, q) => s + q.groups.filter(a => a.materialIndex === m).reduce((a, b) => a + b.count, 0), 0); assert.ok(t.length > 10); assert.equal(sum(0), 600); assert.equal(sum(1), 300); for (const q of t) assert.ok(q.boundingSphere.radius < 40);
+});
 test('động tác phòng gym: đủ đoạn, vòng lặp khép kín, góc xoay hợp lệ', () => {
   const G = JSON.parse(readFileSync(new URL('../src/world/gym.json', import.meta.url)));
   for (const k of ['Walk', 'Run', 'Stand', 'JumpSquat']) { const d = G[k], n = d.p.length / 3; assert.ok(n > 20);

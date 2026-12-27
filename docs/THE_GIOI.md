@@ -38,6 +38,13 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Bàn ghế trong lớp và đồ trong phòng ngủ là vật cản theo hộp; lớp học nhận ánh sáng ngoài trời nên khác trang studio.
 - Chưa đo tốc độ khung hình trên máy có card đồ họa và điện thoại thật.
 
+## Tải và hiệu năng
+
+- Vào trang là đứng trên bãi cát (`START` trong `main.js`). Phòng ngủ, lớp học, hội trường tự tải khi tới gần (`loadRadius`), ẩn khi quá `unloadRadius`, trả bộ nhớ khi xa thêm 18 m (`ModuleManager.unload`); cửa và đèn giữ trạng thái.
+- `crowd.js`: `Crowd` chỉ vẽ bản nhiều chi tiết của cây, bụi, đá trong tầm `NEAR`, ngoài tầm dùng bản đơn giản; `tiles` chia khu nhà thành ô 34 m để ô khuất tầm nhìn thì bỏ qua.
+- Điện thoại: cỏ ít tam giác hơn, bóng đổ vẽ lại cách khung.
+- Ánh sáng đèn của phòng ngủ (`sang-den-2`, `trong-den-2`) lưu hai lớp xám xếp chồng, `Bedroom.js` ghép lại thành kênh đỏ và lục.
+
 ## Động tác từ nhân vật phòng gym
 
 - `tools/gym/motions.py` rút gọn dữ liệu của kho xlths thành `src/world/gym.json`; `gym.js` chuyển sang bộ xương anime lúc nạp: `StandG`, `WalkG`, `RunG`, `JumpSquat`, `Squat`, `Curl` (kèm tạ tay), `RaiseArms`.

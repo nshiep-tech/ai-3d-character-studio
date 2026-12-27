@@ -10,6 +10,7 @@ import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
 import { buildVista } from './vista.js';
 import { boulder } from './shapes.js';
+import { Crowd } from './crowd.js';
 import { grassCard, grassMat, wind } from './grass.js';
 import { SMALL, LITE } from './quality.js';
 
@@ -17,17 +18,20 @@ const C = c => new THREE.Color(c);
 const flatten = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
 const merge = l => mergeGeometries(l, false);
 
+const NEAR = SMALL ? 20 : 34; // trong tầm này mới vẽ bản nhiều chi tiết, mét
 /** light = true (điện thoại): cỏ thưa hơn. say(chữ) báo tiến độ và nhường cho trình duyệt vẽ. */
 export async function buildScenery(scene, { light = false, say }) {
   await say('Đang vẽ mặt đất');
   const root = new THREE.Group(); root.name = 'scenery'; scene.add(root);
-  const waters = [], dummy = new THREE.Object3D(), r = rng(5), B = W.bounds, focus = { x: 0, z: 0 }, lods = [];
+  const waters = [], dummy = new THREE.Object3D(), r = rng(5), B = W.bounds, focus = { x: 0, z: 0 }, crowd = new Crowd();
   const mesh = (geo, material, { cast = false, recv = true, parent = root } = {}) => { const m = new THREE.Mesh(geo, material); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m; };
-  const inst = (geo, material, list, place, { color, cast = false, recv = true, parent = root } = {}) => {
+  const inst = (geo, material, list, place, { color, cast = false, recv = true, parent = root, from, to } = {}) => {
     if (!list.length) return null; const m = new THREE.InstancedMesh(geo, material, list.length);
     list.forEach((it, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); place(dummy, it, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); if (color) m.setColorAt(i, C(color(it, i))); });
-    m.castShadow = cast; m.receiveShadow = recv; m.computeBoundingSphere(); parent.add(m); return m;
+    m.castShadow = cast; m.receiveShadow = recv; m.computeBoundingSphere(); parent.add(m); if (from || to) crowd.add(m, from, to); return m;
   };
+  /** Khóm lá hai mức: gần thì dày tấm lá, xa thì ít tấm mà to hơn. */
+  const lush = (n, size, shape, seed, material, list, place, opt) => { inst(crown(n, size, shape, seed), material, list, place, { ...opt, to: NEAR }); inst(crown(Math.ceil(n / 3.4), size * 1.7, shape, seed), material, list, place, { ...opt, from: NEAR }); };
   const spanX = B.x[1] - B.x[0], spanZ = B.z[1] - B.z[0];
 
   // ---- mặt đất
@@ -123,12 +127,11 @@ export async function buildScenery(scene, { light = false, say }) {
   const trunk = merge([limb(0, -0.3, 0, 0.06, 1.8, 0.02, 0.27, 0.17), limb(0.06, 1.8, 0.02, 0.85, 3.2, 0.2, 0.13, 0.05), limb(0.06, 1.6, 0.02, -0.8, 3.15, -0.25, 0.12, 0.05), limb(0.06, 1.8, 0.02, 0, 3.9, 0, 0.15, 0.06)]);
   const palmTrunk = merge([limb(0, -0.3, 0, 0.1, 2, 0, 0.2, 0.15), limb(0.1, 2, 0, 0, 5, 0, 0.15, 0.12)]);
   const place = (o, t) => { o.position.set(t.x, gh(t.x, t.z), t.z); o.rotation.y = t.x * 3.7; o.scale.setScalar(t.s); };
+  // thân cây và tán xa chia theo khu để khuất tầm nhìn thì khỏi vẽ; tán dày chỉ vẽ cho cây ở gần
   for (const id of new Set(TREES.map(t => t.zone))) {
-    const set = TREES.filter(t => t.zone === id), near = new THREE.Group(), far = new THREE.Group(); root.add(near, far);
-    inst(trunk, toon('#8a6248'), set.filter(t => t.kind !== 'palm'), place, { cast: true }); inst(palmTrunk, toon('#a98564'), set.filter(t => t.kind === 'palm'), place, { cast: true });
-    for (const [kind, K] of Object.entries(KINDS)) K.geo.forEach((g, i) => inst(g, K.mat, set.filter(t => t.kind === kind), place, { color: (t, n) => K.colors[n % K.colors.length], cast: !i, recv: false, parent: i ? far : near }));
-    const xs = set.map(t => t.x), zs = set.map(t => t.z); lods.push({ near, far, x: [Math.min(...xs), Math.max(...xs)], z: [Math.min(...zs), Math.max(...zs)] });
+    const set = TREES.filter(t => t.zone === id); inst(trunk, toon('#8a6248'), set.filter(t => t.kind !== 'palm'), place, { cast: true }); inst(palmTrunk, toon('#a98564'), set.filter(t => t.kind === 'palm'), place, { cast: true });
   }
+  for (const [kind, K] of Object.entries(KINDS)) { const all = TREES.filter(t => t.kind === kind).map((t, n) => ({ ...t, n })), color = t => K.colors[t.n % K.colors.length], opt = { recv: false, color }; inst(K.geo[0], K.mat, all, place, { ...opt, cast: true, to: NEAR + 4 }); for (const id of new Set(all.map(t => t.zone))) inst(K.geo[1], K.mat, all.filter(t => t.zone === id), place, { ...opt, from: NEAR + 4 }); }
   { // bụi cây: bờ giậu sau tường, cẩm tú cầu trên triền dốc, bụi ven đường
     const green = [], hydra = [];
     for (const w of WALLS) if (w.kind === 'block' || w.kind === 'school') { const n = Math.floor(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / 0.85), side = w.a[0] === w.b[0] ? [w.a[0] < -80 || (w.a[0] > -47 && w.a[0] < -40) ? 0.6 : -0.6, 0] : [0, -0.6]; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = w.a[0] + (w.b[0] - w.a[0]) * t + side[0], z = w.a[1] + (w.b[1] - w.a[1]) * t + side[1]; if (roadGap(x, z) > 0.45) green.push({ x, z, s: 0.62 + r() * 0.16 }); } }
@@ -137,14 +140,14 @@ export async function buildScenery(scene, { light = false, say }) {
     for (let i = 0, top = hydra.length + 60; i < 900 && hydra.length < top; i++) { const x = -100 + r() * 200, z = 35 + r() * 8; if ((x < -48 || x > 38) && grassy(x, z, 0.7) && gh(x, z) > waterLevel(x, z) + 0.6) hydra.push({ x, z, s: 0.55 + r() * 0.45 }); }
     for (let i = 0; i < 1800 && green.length < 520; i++) { const x = B.x[0] + 2 + r() * (spanX - 4), z = B.z[0] + 2 + r() * (spanZ - 20); if (grassy(x, z, 0.6) && roadGap(x, z) < 6) green.push({ x, z, s: 0.45 + r() * 0.5 }); }
     const at = (o, k) => { o.position.set(k.x, gh(k.x, k.z), k.z); o.rotation.y = k.x * 5; o.scale.setScalar(k.s); };
-    inst(crown(32, 0.7, ball(0, 0.5, 0, 0.8, 0.6), 8), leaf, green, at, { color: (k, i) => ['#79c065', '#97d272', '#69b36a'][i % 3] });
-    const pot = (o, k) => { at(o, k); o.position.y = (k.y ?? o.position.y) + 0.34; }; inst(crown(40, 0.34, ball(0, 0.32, 0, 0.36, 0.34), 21), leaf, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#6fbf58', '#83c95c'][i % 2] }); inst(crown(9, 0.26, ball(0, 0.5, 0, 0.32, 0.2), 22), blossom, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#ff9cc0', '#ffe08a', '#ffffff', '#ff8a7a'][i % 4] });
-    inst(crown(30, 0.42, ball(0, 0, 0, 0.42, 0.34), 31), leaf, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 9; }, { color: () => '#7fc46a' }); inst(crown(14, 0.32, ball(0, 0, 0, 0.48, 0.4), 32), blossom, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 5; }, { color: (k, i) => ['#ff8fb4', '#ffffff', '#ffb3cd'][i % 3] });
-    inst(crown(52, 0.5, ball(0, 0.5, 0, 0.85, 0.6), 9), blossom, hydra, at, { color: (k, i) => k.c ?? ['#8fb2ff', '#b79cf0', '#f0a6d0', '#a9c8ff'][(Math.floor(k.x / 9) + 20 + (i % 5 === 0)) % 4] }); }
+    lush(32, 0.7, ball(0, 0.5, 0, 0.8, 0.6), 8, leaf, green, at, { color: (k, i) => ['#79c065', '#97d272', '#69b36a'][i % 3] });
+    const pot = (o, k) => { at(o, k); o.position.y = (k.y ?? o.position.y) + 0.34; }; lush(40, 0.34, ball(0, 0.32, 0, 0.36, 0.34), 21, leaf, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#6fbf58', '#83c95c'][i % 2] }); inst(crown(9, 0.26, ball(0, 0.5, 0, 0.32, 0.2), 22), blossom, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#ff9cc0', '#ffe08a', '#ffffff', '#ff8a7a'][i % 4] });
+    lush(30, 0.42, ball(0, 0, 0, 0.42, 0.34), 31, leaf, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 9; }, { color: () => '#7fc46a' }); lush(14, 0.32, ball(0, 0, 0, 0.48, 0.4), 32, blossom, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 5; }, { color: (k, i) => ['#ff8fb4', '#ffffff', '#ffb3cd'][i % 3] });
+    lush(52, 0.5, ball(0, 0.5, 0, 0.85, 0.6), 9, blossom, hydra, at, { color: (k, i) => k.c ?? ['#8fb2ff', '#b79cf0', '#f0a6d0', '#a9c8ff'][(Math.floor(k.x / 9) + 20 + (i % 5 === 0)) % 4] }); }
 
   await say('Đang trồng hoa và cỏ');
   // ---- cỏ: chỉ mọc quanh người đi, các ô được dời theo bước chân
-  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassCard(), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
+  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassCard(undefined, undefined, SMALL ? 1 : 2), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
   const sow = () => {
     const ci = Math.floor(focus.x / GC), cj = Math.floor(focus.z / GC); let dirty = 0;
     for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const s = (((i % GN) + GN) % GN) * GN + (((j % GN) + GN) % GN), k = i + ',' + j; if (slots[s] === k || dirty > 3 && slots[s]) continue; slots[s] = k; dirty++;
@@ -160,9 +163,9 @@ export async function buildScenery(scene, { light = false, say }) {
   { const beds = [], base = []; for (const s of SEASONS) for (let z = s.z[0]; z < s.z[1]; z += 0.36) for (let x = s.x[0]; x < s.x[1]; x += 0.34) { const px = x + r() * 0.25, pz = z + r() * 0.25; if (roadGap(px, pz) < 0.35 || Math.hypot(px - FOUNTAIN.x, pz - FOUNTAIN.z) < 6.4) continue; const band = Math.floor((pz * 0.55 + 1.6 * Math.sin(px * 0.5) + 30)) % 3; beds.push({ x: px, z: pz, c: s.colors[r() < 0.9 ? band : (band + 1) % 3], s: 0.95 + r() * 0.7 }); if (r() < 0.12) base.push({ x: px, z: pz, s: 0.34 + r() * 0.12 }); }
     for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 1.45; beds.push({ x: SCHOOL_COURT.x + Math.cos(a) * d, z: SCHOOL_COURT.z + Math.sin(a) * d, y: 0.42, c: d > 1 ? '#ffffff' : d > 0.55 ? '#ffb3cd' : '#ff7fa8', s: 0.9 + r() * 0.5 }); }
     for (const [x, z] of [...Array(130)].map(() => [-88.5 + r() * 25, 11.6 + r() * 19.6])) { const e = Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz); if (e > 1.06 && e < 1.25 && roadGap(x, z) > 0.2) for (let k = 0; k < 5; k++) beds.push({ x: x + r() * 0.5, z: z + r() * 0.5, c: ['#8f7fe8', '#b39df5', '#ffffff'][k % 3], s: 1.1 + r() * 0.8 }); } // diên vĩ quanh hồ
-    inst(bloom, petals, beds, plant, { color: k => k.c }); inst(crown(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12), leaf, base, plant, { color: () => '#5fae55' }); }
+    inst(bloom, petals, beds, plant, { color: k => k.c, to: SMALL ? 62 : 120 }); lush(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12, leaf, base, plant, { color: () => '#5fae55' }); }
   { const wild = []; for (let i = 0; i < 520; i++) { const headland = i % 4 === 0, cx = headland ? HEADLAND.x + (r() - 0.5) * 40 : B.x[0] + r() * spanX, cz = headland ? HEADLAND.z + (r() - 0.5) * 40 : B.z[0] + r() * (spanZ - 40), c = headland ? ['#ff9cc6', '#ffd0e2', '#ffe25a'][i % 3] : ['#ffffff', '#ffe25a', '#b9c8ff', '#ffb3cd'][Math.floor(r() * 4)]; for (let k = 0; k < 9; k++) { const x = cx + (r() - 0.5) * 2, z = cz + (r() - 0.5) * 2; if (Math.abs(x) < 107 && grassy(x, z, 0.15) && gh(x, z) > waterLevel(x, z)) wild.push({ x, z, c, s: 0.55 + r() * 0.5 }); } }
-    inst(bloom, petals, wild, plant, { color: k => k.c }); }
+    inst(bloom, petals, wild, plant, { color: k => k.c, to: SMALL ? 38 : 80 }); }
 
   // ---- đá: vách mũi đất, bãi đá dưới chân vách, đá ven hồ
   { const rough = seed => boulder(seed, SMALL ? 1 : 2);
@@ -173,7 +176,7 @@ export async function buildScenery(scene, { light = false, say }) {
     for (let i = 0; i < 78; i++) { const t = i / 77, x = 106 - t * t * 22, z = 74 + t * 32, e = i % 3 - 1; shore.push({ x: x + e * 1.7 + (r() - 0.5) * 0.6, z: z + (r() - 0.5) * 0.8, y: e ? -5 : -4.5, s: 0.85 + r() * 0.6 }); } // đê chắn sóng xếp đá
     for (let a = 0; a < 6.28; a += 0.14) { const x = p.x + Math.cos(a) * p.rx * (1.03 + r() * 0.05), z = p.z + Math.sin(a) * p.rz * (1.03 + r() * 0.05); if (roadGap(x, z) > 0.3 && Math.abs(x + 72) > 2) edge.push({ x, z, y: Math.max(gh(x, z), p.level), s: 0.25 + r() * 0.4 }); }
     const put = (o, k) => { o.position.set(k.x, k.y - k.s * 0.15, k.z); o.rotation.set(Math.sin(k.x * 3) * 0.22, k.z * 2, Math.sin(k.z * 5) * 0.22); o.scale.set(k.s * 1.15, k.s * (k.s > 1 ? 1.25 : 0.8), k.s); }, stone = toon('#ffffff', { vertexColors: true }), tone = (k, i) => ['#a09bac', '#8f8b9f', '#b1aab5', '#99939f'][i % 4];
-    inst(rough(1), stone, cliff, put, { color: tone, cast: true }); inst(rough(3), stone, shore, put, { color: tone, cast: true }); inst(rough(5), stone, edge, put, { color: (k, i) => ['#c9c5cc', '#b5b1bd'][i % 2] });
+    const pile = (seed, list) => { inst(rough(seed), stone, list, put, { color: tone, cast: true, to: NEAR + 8 }); inst(boulder(seed, 1), stone, list, put, { color: tone, from: NEAR + 8 }); }; pile(1, cliff); pile(3, shore); inst(rough(5), stone, edge, put, { color: (k, i) => ['#c9c5cc', '#b5b1bd'][i % 2] });
     const pads = []; for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = 0.45 + r() * 0.45, x = p.x + Math.cos(a) * p.rx * d, z = p.z + Math.sin(a) * p.rz * d; if (Math.abs(x + 72) > 2) pads.push({ x, z, s: 0.22 + r() * 0.26 }); }
     inst(flatten(new THREE.CircleGeometry(1, 12, 0.3, 5.8)).rotateX(-Math.PI / 2), toon('#5fb45e'), pads, (o, k) => { o.position.set(k.x, p.level + 0.012, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }); }
 
@@ -189,7 +192,7 @@ export async function buildScenery(scene, { light = false, say }) {
     const list = LITE ? town.racemes.filter((k, i) => i % 2) : town.racemes; inst(card, wind(toon('#ffffff', { map: drop, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#6a4a9a', emissiveIntensity: 0.3 }), '-position.y * .05', 'raceme'), list, (o, k) => { o.position.set(k.x, k.y, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }, { color: k => ['#b79af2', '#a583ea', '#cdb4fa', '#e6d3ff'][k.c], cast: false });
     inst(crown(14, 0.5, ball(0, 0, 0, 0.6, 0.12), 41), leaf, list.filter((k, i) => i % 7 === 0), (o, k) => { o.position.set(k.x, k.y + 0.12, k.z); o.rotation.y = k.x * 3; }, { color: (k, i) => ['#8fd06a', '#a9da78'][i % 2] }); }
   { const f = []; for (const t of TREES) if (t.kind === 'sakura') for (let i = 0; i < (LITE ? 22 : 60); i++) { const a = r() * 6.28, d = 0.5 + Math.sqrt(r()) * 3.6 * t.s, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (gh(x, z) > waterLevel(x, z) + 0.05) f.push({ x, z, s: 0.55 + r() * 0.7 }); }
-    inst(new THREE.CircleGeometry(0.055, 5).rotateX(-Math.PI / 2).scale(1, 1, 0.7), toon('#ffd3e2', { emissive: '#ffb3cd', emissiveIntensity: 0.18 }), f, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + paveLift(k.x, k.z) + 0.028, k.z); o.rotation.y = k.x * 31; o.scale.setScalar(k.s); }, { recv: true }); }
+    inst(new THREE.CircleGeometry(0.055, 5).rotateX(-Math.PI / 2).scale(1, 1, 0.7), toon('#ffd3e2', { emissive: '#ffb3cd', emissiveIntensity: 0.18 }), f, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + paveLift(k.x, k.z) + 0.028, k.z); o.rotation.y = k.x * 31; o.scale.setScalar(k.s); }, { recv: true, to: 40 }); }
 
   // ---- đèn: bóng, quầng sáng, vũng sáng dưới chân đèn, tia hải đăng
   const dot = softDot(), add = (o, size) => new THREE.PointsMaterial({ map: dot, color: '#ffcf86', size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, ...o }), halo = add({}, 2.4);
@@ -231,7 +234,7 @@ export async function buildScenery(scene, { light = false, say }) {
     },
     update(dt) {
       uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; sow(); vista.update(dt);
-      for (const l of lods) { const d = Math.hypot(Math.max(l.x[0] - focus.x, 0, focus.x - l.x[1]), Math.max(l.z[0] - focus.z, 0, focus.z - l.z[1])), n = l.near.visible ? d < 26 : d < 20; l.near.visible = n; l.far.visible = !n; }
+      crowd.update(focus.x, focus.z);
       beam.rotation.y = t * 0.35;
       town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; const u = b.userData; if (u.drift) { const o = Math.sin(t * 0.7 / u.drift + i) * u.drift; b.position.x = u.x + Math.cos(u.a) * o; b.position.z = u.z - Math.sin(u.a) * o; } });
       town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });

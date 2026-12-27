@@ -17,6 +17,7 @@ export async function load({ url, progress }) {
   const boxes = () => room.nav.boxes.map(b => ({ x: [b.x0, b.x1], z: [b.z0, b.z1], y: [0, b.kind === 'rug' ? 0.02 : 1.2] }));
   return {
     group: room.group, room, boxes,
+    extra: () => [room.tex, room.U, room.K, room.rts, room.mixer?.s],
     interactions: () => HOT.filter(h => h[4]).map(([id, , , b, sw]) => ({
       id: sw, on: !!room.on[sw], at: [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2], reach: sw === 'door' ? 1.6 : 1.1, label: SWITCH[sw][+room.on[sw]],
       act: actor => { const v = room.toggle(sw, actor); return v !== null; },

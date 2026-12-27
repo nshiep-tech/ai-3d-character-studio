@@ -37,8 +37,9 @@ for g in G:
     if r is None: r=cv2.bilateralFilter(np.sqrt(a),7,.12,2.5)**2
     L[g]=calm(r)
 t=dict(lamp=tint(np.load(O+'v_lamp.npy')),led=tint(np.load(O+'v_led.npy'))); print('sắc',t)
+def save2(a,n): b=(np.clip(a,0,1)[::-1]*255+.5).astype('u1'); Image.fromarray(np.concatenate([b[...,0],b[...,1]])).save(TX+n+'-2.webp',quality=94,method=6) # hai đèn: hai lớp xám xếp chồng
 def save(a,n,q=90,ll=False): Image.fromarray((np.clip(a,0,1)[::-1]*255+.5).astype('u1')).save(TX+n+'.webp',quality=q,method=6,lossless=ll); print(n,os.path.getsize(TX+n+'.webp')//1024,'KB')
-save(enc(L['day'],RNG['day']),'sang-ngay',92); save(enc4(L['night'],ATL['night']),'sang-dem',95); z=np.stack([enc4(L['lamp']@W3,ATL['lamp']),enc4(L['led']@W3,ATL['led']),np.zeros(L['day'].shape[:2])],-1); save(z,'sang-den',90,True)
+save(enc(L['day'],RNG['day']),'sang-ngay',92); save(enc4(L['night'],ATL['night']),'sang-dem',95); z=np.stack([enc4(L['lamp']@W3,ATL['lamp']),enc4(L['led']@W3,ATL['led']),np.zeros(L['day'].shape[:2])],-1); save2(z,'sang-den')
 for n,q,s in(('oak',86,None),('floor',86,None),('duvet',88,None),('rug',80,None),('art',88,None),('screen',88,None),('sky_d',86,None),('sky_n',88,None)):
     i=Image.open(f'/root/w/br/tex/{n}.png').convert('RGB')
     if n=='sky_d': a=np.array(i).astype(float); k=np.interp(np.arange(len(a)),[540,600,800],[0,.30,.12])[:,None,None]; i=Image.fromarray((a*(1-k)+np.array([222,236,238])*k).astype('u1'))

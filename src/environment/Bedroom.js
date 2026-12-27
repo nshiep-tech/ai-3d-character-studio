@@ -12,12 +12,18 @@ const KEY = ['day', 'night', 'lamp', 'led'], SURF = { // độ nhám, phản x�
 };
 /** Mặt gương: ảnh phản chiếu hơi ngả lạnh, không tăng tương phản như bản mặc định. */
 const GLASS = { name: 'Guong', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; void main() { vUv = textureMatrix * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec4 vUv; void main() { gl_FragColor = vec4(texture2DProj(tDiffuse, vUv).rgb * vec3(.92, .93, .95), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' };
+/** Ảnh xám cao gấp đôi (trên: đèn ngủ, dưới: đèn LED) ghép lại thành kênh đỏ và kênh lục. */
+function twoLayers(im) {
+  const w = im.width, h = im.height / 2, layer = (y, color) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }); g.drawImage(im, 0, y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'multiply'; g.fillStyle = color; g.fillRect(0, 0, w, h); return [c, g]; };
+  const [c, g] = layer(0, '#ff0000'), [d] = layer(h, '#00ff00'); g.globalCompositeOperation = 'lighter'; g.drawImage(d, 0, 0); d.width = d.height = 0; return c;
+}
 /** Phòng ngủ: hình khối và ánh sáng tính sẵn bằng Blender, bốn nhóm đèn cộng lại theo trọng số nên đổi ngày đêm và bật tắt đèn đều mượt. */
 export class Bedroom extends RoomBase {
   static async load(url, onProgress) {
     const L = new THREE.TextureLoader(), T = async (n, srgb = true, rep = false) => { const t = await L.loadAsync(url(`textures/phong-ngu/${n}.webp`)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-    const [glb, oak, floor, duvet, rug, art, screen, skyD, skyN, l0, l1, l2] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('models/phong-ngu.glb'), e => e.total && onProgress?.(e.loaded / e.total)), T('oak', true, true), T('floor', true, true), T('duvet', true, true), T('rug', true, true), T('art'), T('screen'), T('sky_d'), T('sky_n'), T('sang-ngay', false), T('sang-dem', false), T('sang-den', false)]);
-    for (const t of [l0, l1, l2]) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; } for (const t of [oak, floor, duvet, rug, art, screen, skyD, skyN]) ownMips(t); const room = new Bedroom(glb, { t_oak: oak, t_floor: floor, t_duvet: duvet, t_rug: rug, t_art: art, screen, skyD, skyN }, [l0, l1, l2]); room.bare = () => Promise.all(['trong-ngay', 'trong-dem', 'trong-den'].map(n => T(n, false))); return room;
+    const T2 = async n => { const t = await T(`${n}-2`, false); t.image = twoLayers(t.image); return t; }; // hai đèn chỉ cần hai lớp xám, nhẹ bằng một phần tư ảnh màu
+    const [glb, oak, floor, duvet, rug, art, screen, skyD, skyN, l0, l1, l2] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('models/phong-ngu.glb'), e => e.total && onProgress?.(e.loaded / e.total)), T('oak', true, true), T('floor', true, true), T('duvet', true, true), T('rug', true, true), T('art'), T('screen'), T('sky_d'), T('sky_n'), T('sang-ngay', false), T('sang-dem', false), T2('sang-den')]);
+    for (const t of [l0, l1, l2]) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; } for (const t of [oak, floor, duvet, rug, art, screen, skyD, skyN]) ownMips(t); const room = new Bedroom(glb, { t_oak: oak, t_floor: floor, t_duvet: duvet, t_rug: rug, t_art: art, screen, skyD, skyN }, [l0, l1, l2]); room.bare = () => Promise.all([T('trong-ngay', false), T('trong-dem', false), T2('trong-den')]); return room;
   }
   constructor(glb, tex, lm) {
     super({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: -2.78, maxZ: ROOM.maxZ, radius: 0.18, cell: 0.1 }, PLACES); this.baked = true; this.tex = tex; const { range: R, tint } = glb.scene.userData;

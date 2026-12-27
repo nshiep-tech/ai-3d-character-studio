@@ -7,8 +7,8 @@ import { rng, rampTexture, sway } from './anime.js';
 export function wind(m, amount, key) { m = m.clone(); m.onBeforeCompile = s => { sway(s, amount); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'world-' + key; return m; }
 
 /** Ba tấm bắt chéo, hơi ngả ra ngoài; pháp tuyến hướng lên để sáng như mặt đất. */
-export function grassCard(w = 0.95, h = 0.36) {
-  const parts = [0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(w, h, 1, 2).translate(0, h / 2, 0), p = g.attributes.position, n = g.attributes.normal; for (let v = 0; v < p.count; v++) { const t = p.getY(v) / h; p.setZ(v, 0.05 + t * t * h * 0.42); n.setXYZ(v, 0, 1, 0); } return g.rotateY(i * 2.094 + 0.3).translate(Math.sin(i * 2.1) * 0.12, -0.015, Math.cos(i * 2.1) * 0.12); });
+export function grassCard(w = 0.95, h = 0.36, bend = 2) {
+  const parts = [0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(w, h, 1, bend).translate(0, h / 2, 0), p = g.attributes.position, n = g.attributes.normal; for (let v = 0; v < p.count; v++) { const t = p.getY(v) / h; p.setZ(v, 0.05 + t * t * h * 0.42); n.setXYZ(v, 0, 1, 0); } return g.rotateY(i * 2.094 + 0.3).translate(Math.sin(i * 2.1) * 0.12, -0.015, Math.cos(i * 2.1) * 0.12); });
   return mergeGeometries(parts, false);
 }
 const blade = (g, x, y, len, lean, w, root, tip) => { const tx = x + lean, ty = y - len, d = g.createLinearGradient(0, y, 0, ty); d.addColorStop(0, root); d.addColorStop(1, tip); g.fillStyle = d; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.6 + lean * 0.15, y - len * 0.6, tx, ty); g.quadraticCurveTo(x + w * 0.9 + lean * 0.25, y - len * 0.5, x + w, y); g.fill(); };
