@@ -9,6 +9,7 @@ import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, waterMateri
 import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
 import { buildVista } from './vista.js';
+import { boulder } from './shapes.js';
 import { grassCard, grassMat, wind } from './grass.js';
 import { SMALL, LITE } from './quality.js';
 
@@ -137,7 +138,7 @@ export async function buildScenery(scene, { light = false, say }) {
     for (let i = 0; i < 1800 && green.length < 520; i++) { const x = B.x[0] + 2 + r() * (spanX - 4), z = B.z[0] + 2 + r() * (spanZ - 20); if (grassy(x, z, 0.6) && roadGap(x, z) < 6) green.push({ x, z, s: 0.45 + r() * 0.5 }); }
     const at = (o, k) => { o.position.set(k.x, gh(k.x, k.z), k.z); o.rotation.y = k.x * 5; o.scale.setScalar(k.s); };
     inst(crown(32, 0.7, ball(0, 0.5, 0, 0.8, 0.6), 8), leaf, green, at, { color: (k, i) => ['#79c065', '#97d272', '#69b36a'][i % 3] });
-    const pot = (o, k) => { at(o, k); o.position.y += 0.34; }; inst(crown(40, 0.34, ball(0, 0.32, 0, 0.36, 0.34), 21), leaf, town.pots.map(q => ({ ...q, s: 1 })), pot, { color: (k, i) => ['#6fbf58', '#83c95c'][i % 2] }); inst(crown(9, 0.26, ball(0, 0.5, 0, 0.32, 0.2), 22), blossom, town.pots.map(q => ({ ...q, s: 1 })), pot, { color: (k, i) => ['#ff9cc0', '#ffe08a', '#ffffff', '#ff8a7a'][i % 4] });
+    const pot = (o, k) => { at(o, k); o.position.y = (k.y ?? o.position.y) + 0.34; }; inst(crown(40, 0.34, ball(0, 0.32, 0, 0.36, 0.34), 21), leaf, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#6fbf58', '#83c95c'][i % 2] }); inst(crown(9, 0.26, ball(0, 0.5, 0, 0.32, 0.2), 22), blossom, town.pots.map(q => ({ s: 1, ...q })), pot, { color: (k, i) => ['#ff9cc0', '#ffe08a', '#ffffff', '#ff8a7a'][i % 4] });
     inst(crown(30, 0.42, ball(0, 0, 0, 0.42, 0.34), 31), leaf, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 9; }, { color: () => '#7fc46a' }); inst(crown(14, 0.32, ball(0, 0, 0, 0.48, 0.4), 32), blossom, town.vines, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + k.y, k.z); o.rotation.y = k.y * 5; }, { color: (k, i) => ['#ff8fb4', '#ffffff', '#ffb3cd'][i % 3] });
     inst(crown(52, 0.5, ball(0, 0.5, 0, 0.85, 0.6), 9), blossom, hydra, at, { color: (k, i) => k.c ?? ['#8fb2ff', '#b79cf0', '#f0a6d0', '#a9c8ff'][(Math.floor(k.x / 9) + 20 + (i % 5 === 0)) % 4] }); }
 
@@ -164,11 +165,12 @@ export async function buildScenery(scene, { light = false, say }) {
     inst(bloom, petals, wild, plant, { color: k => k.c }); }
 
   // ---- đá: vách mũi đất, bãi đá dưới chân vách, đá ven hồ
-  { const rough = (seed) => { const g = new THREE.BoxGeometry(1.7, 2.1, 1.7, 2, 3, 2), v = g.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), h = (a) => Math.sin(x * 12.9 * a + y * 7.7 + z * 31.3 * a + seed * 5) , t = 1 - 0.16 * Math.max(0, y); v.setXYZ(i, x * t + h(1) * 0.2, y + h(1.7) * 0.16, z * t + h(2.3) * 0.2); } g.computeVertexNormals(); const m = flatten(g), n = m.attributes.position.count, col = []; for (let i = 0; i < n; i++) { const t = THREE.MathUtils.clamp(0.72 + m.attributes.position.getY(i) * 0.28, 0.5, 1); col.push(t, t, t * 1.04); } m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return m; };
+  { const rough = seed => boulder(seed, SMALL ? 1 : 2);
     const cliff = [], shore = [], edge = [];
     for (let i = 0; i < 6000 && cliff.length < 230; i++) { const x = -108 + r() * 50, z = 46 + r() * 52, s = slope(x, z), y = gh(x, z); if (s > 0.85 && y > -7 && y < 4.3) cliff.push({ x, z, y: y - 0.5, s: 0.9 + r() * 1.3 }); }
     for (let i = 0; i < 2500 && shore.length < 90; i++) { const a = r() * 6.28, d = HEADLAND.r * (1 + r() * 0.4), x = HEADLAND.x + Math.cos(a) * d, z = HEADLAND.z + Math.sin(a) * d, y = gh(x, z); if (z > 74 && y < -4.4) shore.push({ x, z, y: Math.max(y, -5.6), s: 0.5 + r() * r() * 2.6 }); }
     for (let i = 0; i < 60; i++) { const x = 34 + (r() - 0.5) * 9, z = 68 + r() * 16; shore.push({ x, z, y: gh(x, z), s: 0.35 + r() * 0.9 }); }
+    for (let i = 0; i < 78; i++) { const t = i / 77, x = 106 - t * t * 22, z = 74 + t * 32, e = i % 3 - 1; shore.push({ x: x + e * 1.7 + (r() - 0.5) * 0.6, z: z + (r() - 0.5) * 0.8, y: e ? -5 : -4.5, s: 0.85 + r() * 0.6 }); } // đê chắn sóng xếp đá
     for (let a = 0; a < 6.28; a += 0.14) { const x = p.x + Math.cos(a) * p.rx * (1.03 + r() * 0.05), z = p.z + Math.sin(a) * p.rz * (1.03 + r() * 0.05); if (roadGap(x, z) > 0.3 && Math.abs(x + 72) > 2) edge.push({ x, z, y: Math.max(gh(x, z), p.level), s: 0.25 + r() * 0.4 }); }
     const put = (o, k) => { o.position.set(k.x, k.y - k.s * 0.15, k.z); o.rotation.set(Math.sin(k.x * 3) * 0.22, k.z * 2, Math.sin(k.z * 5) * 0.22); o.scale.set(k.s * 1.15, k.s * (k.s > 1 ? 1.25 : 0.8), k.s); }, stone = toon('#ffffff', { vertexColors: true }), tone = (k, i) => ['#a09bac', '#8f8b9f', '#b1aab5', '#99939f'][i % 4];
     inst(rough(1), stone, cliff, put, { color: tone, cast: true }); inst(rough(3), stone, shore, put, { color: tone, cast: true }); inst(rough(5), stone, edge, put, { color: (k, i) => ['#c9c5cc', '#b5b1bd'][i % 2] });
@@ -220,7 +222,7 @@ export async function buildScenery(scene, { light = false, say }) {
   const vista = buildVista(root, groundColor);
   let t = 0;
   return {
-    root, focus,
+    root, focus, near: { gates: 0, train: 0 },
     setTime(k) {
       for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05;
       bulb.emissiveIntensity = k.glow; halo.opacity = k.glow * 0.6; pool.opacity = k.night ? 0.55 : k.glow * 0.16; pools.visible = k.glow > 0.3; ray.opacity = k.night ? 0.42 : k.glow > 0.5 ? 0.12 : 0; beam.visible = ray.opacity > 0; fireflies.opacity = k.night ? 1 : 0.15;
@@ -235,6 +237,7 @@ export async function buildScenery(scene, { light = false, say }) {
       town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });
       // tàu chạy qua khu ven biển rồi nghỉ một lát trong hầm; gác chắn hạ khi tàu tới gần
       const T = 46, u = t % (2 * T), dir = u < T ? 1 : -1, x = dir > 0 ? -110 + (u / T) * 260 : 150 - ((u - T) / T) * 260; town.train.forEach((m, i) => { m.position.set(x - (i ? 12.3 : 0), RAIL.y + 0.08, RAIL.z); m.visible = m.position.x > -80 && m.position.x < 114; });
+      { const e = x - 6 - focus.x, dz = RAIL.z - focus.z, on = town.train[0].visible ? 1 : 0; this.near.train = on * Math.exp(-Math.hypot(Math.max(0, Math.abs(e) - 12), dz) / 14); this.near.gates = 0; for (const g of town.gates) { const d = (g.userData.at - x + 6) * dir; if (d > -14 && d < 42) this.near.gates = Math.max(this.near.gates, Math.exp(-Math.hypot(g.userData.at - focus.x, dz) / 20)); } }
       for (const g of town.gates) { const d = (g.userData.at - x + 6) * dir, down = d > -14 && d < 42, a = down ? 0 : 1.35; g.userData.a = (g.userData.a ?? 1.35) + (a - (g.userData.a ?? 1.35)) * (1 - Math.exp(-dt * 1.6)); g.rotation.z = -g.userData.s * g.userData.a; }
     },
   };

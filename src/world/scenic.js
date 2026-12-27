@@ -43,3 +43,11 @@ export function shopDress(k, { w, d, f, F, floors, tint, v, cloth, sign }) {
   // tường hông: ván ốp chân tường, cửa sổ, diềm gỗ giữa hai tầng
   for (const s of [90, -90]) k.at(0, 0, 0, s, q => { q.quad([-d / 2, 0, w / 2 + 0.03], [d / 2, 0, w / 2 + 0.03], [d / 2, 1.05, w / 2 + 0.03], [-d / 2, 1.05, w / 2 + 0.03], 'siding', '#e6cdb8', 4); q.box(d + 0.06, 0.09, 0.09, 0, 1.05, w / 2 + 0.03, 'plain', WOOD); q.box(d + 0.1, 0.16, 0.12, 0, F - 0.12, w / 2 + 0.02, 'plain', WOOD); for (const x of [-d * 0.26, d * 0.22]) q.window(x, 1.35, w / 2 + 0.01, 1.25, 1.05); if (floors > 1) for (const x of [-d * 0.28, d * 0.2]) { q.window(x, F + 1.05, w / 2 - 0.14, 1.3, 1.2); } });
 }
+/** Thân ô tô nhỏ bo tròn: mặt cắt siêu elip chạy từ đuôi (-Z) tới mũi (+Z), kính liền thân. */
+export function carBody(k, c) {
+  const P = [[0, 0.6], [0.03, 0.95], [0.09, 1.28], [0.17, 1.48], [0.34, 1.56], [0.52, 1.54], [0.64, 1.42], [0.8, 0.98], [0.94, 0.85], [0.985, 0.68], [1, 0.52]], top = s => { const i = Math.max(1, P.findIndex(p => p[0] >= s)), [a, b] = [P[i - 1], P[i]]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); }, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  const f = (s, t) => { const a = Math.PI * t, y = 0.24 + (top(s) - 0.24) * Math.max(0, Math.sin(a)) ** 0.42, w = 0.75 * (1 - 0.16 * Math.abs(2 * s - 1) ** 7) * (1 - 0.2 * Math.max(0, (y - 0.88) / 0.68)); return [pw(Math.cos(a), 0.3) * w, y, -1.62 + 3.24 * s]; };
+  const glass = (s, t) => { const y = f(s, t)[1], side = t < 0.28 || t > 0.72; return y > 0.93 && ((side && y < 1.42 && ((s > 0.12 && s < 0.41) || (s > 0.44 && s < 0.67))) || (!side && ((s > 0.64 && s < 0.79) || (s > 0.035 && s < 0.12)))); };
+  k.surf(f, [0, 0.03, 0.06, 0.12, 0.17, 0.25, 0.34, 0.41, 0.44, 0.52, 0.6, 0.67, 0.72, 0.79, 0.86, 0.94, 0.97, 0.985, 1], [0, 0.03, 0.065, 0.1, 0.15, 0.21, 0.28, 0.34, 0.42, 0.5, 0.58, 0.66, 0.72, 0.79, 0.85, 0.9, 0.935, 0.97, 1], { color: (s, t) => (glass(s, t) ? '#6f9cc8' : c), flip: -1 });
+  for (const z of [-1.6, 1.6]) k.box(1.24, 0.24, 0.1, 0, 0.26, z, 'plain', '#e9e6ea'); k.box(1.3, 0.1, 3, 0, 0.2, 0, 'plain', '#4a4560'); for (const s of [-1, 1]) k.box(0.12, 0.12, 0.18, s * 0.79, 0.95, 0.62, 'plain', c);
+}

@@ -2,6 +2,7 @@
 // Độ cao khi bật nhảy nằm luôn trong clip (vị trí hông), nên máy bạn bè chỉ cần tên clip là diễn lại đúng.
 import * as THREE from 'three';
 import { addPoses, poser } from '../character/Poses.js';
+import { addGym } from './gym.js';
 
 /** [clip, nhãn, biểu tượng, nét mặt, lặp]. Chín mục đầu có phím số 1 đến 9. */
 export const MOVES = [
@@ -9,8 +10,10 @@ export const MOVES = [
   ['Dance', 'Nhảy múa', '💃', 'joy', true], ['Spin', 'Xoay vòng', '🌀', 'joy'], ['LaughLoud', 'Cười to', '😂', 'joy'], ['Bow', 'Cúi chào', '🙇', 'smile'],
   ['SitGround', 'Ngồi xuống', '🏖️', 'smile', true], ['Present', 'Giới thiệu', '💁', 'smile'], ['Think', 'Suy nghĩ', '🤔', 'neutral'], ['Shrug', 'Nhún vai', '🤷', 'neutral'],
   ['Nod2', 'Đồng ý', '👍', 'smile'], ['Shake', 'Từ chối', '🙅', 'serious'], ['Stretch', 'Vươn vai', '🙆', 'smile'], ['Yawn', 'Ngáp', '🥱', 'neutral'],
+  // từ nhân vật phòng gym
+  ['Squat', 'Squat', '🏋️', 'serious', true], ['Curl', 'Nâng tạ', '💪', 'smile', true], ['RaiseArms', 'Giơ tay', '🤸', 'smile', true], ['JumpSquat', 'Bật nhảy liên tục', '🦘', 'joy', true],
 ];
-export const SITTING = /^Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
+export const SITTING = /^Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['StandG', 'Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
 /** Câu nhắn gợi ra động tác: chào thì vẫy tay, vui thì reo hò. */
 export const moodOf = t => { const s = t.toLowerCase().normalize('NFC'); return /(^|\s)(xin )?(chào|hi|hello|hê lô|tạm biệt|bye)/.test(s) ? 'Wave' : /ha ?ha|hi ?hi|kk+|buồn cười/.test(s) ? 'LaughLoud' : /cảm ơn|cám ơn|thank/.test(s) ? 'Bow' : /hoan hô|giỏi|xuất sắc|vỗ tay/.test(s) ? 'Clap' : /vui quá|tuyệt|yeah|zê|hay quá|thắng rồi/.test(s) ? 'HopJoy' : null; };
 
@@ -45,5 +48,6 @@ export function addMoves(asset) {
     const swing = k => side(k, k > 0 ? { HL: UP, HR: HIP } : { HL: HIP, HR: UP }), roll = k => side(k, { HL: [0.18, -0.25 + 0.14 * k, 0.55], HR: [0.18, -0.25 - 0.14 * k, 0.55], grip: 45 }), wave = k => side(k, { HL: [0.42 + 0.22 * k, 0.75, 0.1], HR: [0.42 - 0.22 * k, 0.75, 0.1], head: -0.06 }), beats = [swing(1), swing(-1), swing(1), swing(-1), roll(1), roll(-1), wave(1), wave(-1)], links = [mid({ HL: FIST, HR: FIST }), mid({ HL: FIST, HR: FIST }), mid({ HL: FIST, HR: FIST }), mid({ HL: [0.2, -0.2, 0.55], HR: [0.2, -0.2, 0.55] }), mid({ HL: [0.18, -0.2, 0.55], HR: [0.18, -0.3, 0.55], grip: 45 }), mid({ HL: FIST, HR: FIST }), mid({ HL: UP, HR: UP }), mid({ HL: FIST, HR: FIST })], ks = [], N = 0.46; beats.forEach((b, i) => ks.push([i * N, b], [(i + 0.5) * N, links[i]])); ks.push([8 * N, beats[0]]); smooth('Dance', ks); }
   // ---- ngồi bệt: chân duỗi, hai tay chống ra sau
   sample('Sit'); { pelvis(0, 0.1, 0); const t = wp(B.Spine2).sub(wp(B.Pelvis)); turn(B.Pelvis, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -(0.3 - Math.atan2(-t.z, t.y)))); pelvis(0, 0.1, 0); rot(B.Neck, 0.12); rot(B.Head, 0.08); const h = wp(B.L_Thigh), len = h.distanceTo(wp(B.L_Calf)) + wp(B.L_Calf).distanceTo(wp(B.L_Foot)); leg('L', V(0.07, 0.055, h.z + len * 0.985), V(0.12, 1, 0.1), V(0.2, 0.86, 0.5)); leg('R', V(-0.06, 0.05, h.z + len * 0.66), V(-0.1, 1, 0.1), V(-0.1, -0.1, 1)); for (const [s, k] of [['L', 1], ['R', -1]]) { arm(s, V(k * 0.27, 0.045, -0.3), V(k * 0.5, 0.15, -1), V(k * 0.5, -0.1, -0.85), V(0, 1, 0)); fingers(s, [4, 4, 5, 7], 7, [4, 4, 6]); } clip('SitGround', [[0, snap()]], 0.012); }
+  addGym(R);
   R.done(); made = asset.clips.slice(from);
 }

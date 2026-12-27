@@ -15,7 +15,8 @@ void main() {
   c = mix(c, mix(uLow, uMid, .25), (1. - smoothstep(.02, .62, vH)) * mix(.72, .5, uNight));
   float band = n(vec2(vP.x * .013 + uTime * .006, vH * 9.)) * .65 + n(vec2(vP.x * .034 - uTime * .004, vH * 24.)) * .35, belt = smoothstep(.50, .60, band) * smoothstep(.13, .20, vH) * smoothstep(.40, .28, vH);
   c = mix(c, uCloud, belt * mix(.85, .4, uNight));
-  gl_FragColor = vec4(c, smoothstep(.0, .13, vH));
+  float veil = smoothstep(.84, 1.02, vH + (band - .5) * .22); c = mix(c, mix(uCloud, uMid, .3), veil * .5); // sương vắt ngang miệng núi
+  gl_FragColor = vec4(c, smoothstep(.0, .13, vH) * (1. - .62 * veil));
   #include <colorspace_fragment>
 }`;
 

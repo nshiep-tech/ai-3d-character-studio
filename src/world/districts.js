@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { boat, yacht, ferry, lanternBoat, rowboat } from './boats.js';
-import { pagoda, toriiGate, wisteria, carpRope, shopDress } from './scenic.js';
+import { pagoda, toriiGate, wisteria, carpRope, shopDress, carBody } from './scenic.js';
 import { groundHeight as gh } from './terrain.js';
 import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
 import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES, PAGODA, CARPS, PERGOLA, ROWBOAT } from './props.js';
@@ -26,7 +26,7 @@ function house(k, { zone, w, d, floors, tint, v }) {
     k.box(3, 0.12, 1.1, side * w * 0.24, F + 0.5, f + 0.1, 'plain', '#efe9df'); for (let i = 0; i < 9; i++) k.box(0.05, 0.75, 0.05, side * w * 0.24 - 1.45 + i * 0.3625, F + 0.6, f + 0.6, 'plain', WOOD); k.box(3, 0.08, 0.1, side * w * 0.24, F + 1.32, f + 0.6, 'plain', WOOD);
     if (v > 0.35 && v < 0.75) k.gable(w - 0.7, d - 0.7, F * 2 + 0.1, 2.1, 0.6, roof, wall); else k.hip(w - 0.7, d - 0.7, F * 2 + 0.05, 1.7, 0.75, roof);
   } else if (v > 0.5) k.gable(w, d, F + 0.2, 2, 0.6, roof, wall); else k.hip(w, d, F + 0.2, 1.7, 0.75, roof);
-  for (let i = 0; i < 3; i++) { const x = side * (w * 0.24 - 1 + i); k.box(0.55, 0.3, 0.3, x, 0, f + 0.35, 'plain', '#d98f6f'); k.cyl(0.26, 0.12, 0.3, x, 0.28, f + 0.35, ['#ff9cc0', '#ffe08a', '#ffffff'][i], 7); }
+  for (let i = 0; i < 3; i++) { const x = side * (w * 0.24 - 1 + i); k.box(0.55, 0.3, 0.3, x, 0, f + 0.35, 'plain', '#d98f6f'); }
   k.box(0.7, 0.75, 0.35, side * (w / 2 - 0.6), 0.1, -f - 0.3, 'shutter');
 }
 /** Cửa hàng: mặt kính sáng, mái hiên sọc, biển đứng, tầng hai ở. */
@@ -71,7 +71,7 @@ export function buildDistricts(root) {
     for (const [[x0, x1], [z0, z1]] of SEA_RAILS) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.9)); for (let i = 0; i <= n; i++) k.box(0.07, 0.86, 0.07, x0 + (x1 - x0) * i / n, Y - 0.02, z0 + (z1 - z0) * i / n, 'plain', white); for (const [h, t] of [[0.86, 0.08], [0.58, 0.025], [0.32, 0.025]]) k.beam([x0, Y + h, z0], [x1, Y + h, z1], t, h > 0.8 ? WOOD : white); }
     // ghế dài ngắm biển và bàn nhỏ ở hiên gian tây
     k.box(1.7, 0.08, 0.5, -35.2, Y + 0.4, 73.75, 'plank'); for (const s of [-0.7, 0.7]) k.box(0.08, 0.4, 0.42, -35.2 + s, Y, 73.75, 'plain', WOOD); k.cyl(0.28, 0.28, 0.05, -33.7, Y + 0.45, 74.1, white, 12); k.cyl(0.04, 0.04, 0.45, -33.7, Y, 74.1, DARK, 6);
-    for (const x of [-32.1, -26.6]) { k.cyl(0.2, 0.26, 0.36, x, Y, 66.05, '#c97b57', 8); k.cyl(0.3, 0.12, 0.42, x, Y + 0.34, 66.05, '#7dbb67', 7); } }
+    for (const x of [-32.1, -26.6]) { k.cyl(0.2, 0.26, 0.36, x, Y, 66.05, '#c97b57', 8); } }
 
   // ---- trường học: dãy ba tầng ôm lớp học ở tầng một, tháp đồng hồ trên trục cổng, hội trường là cánh tây
   { const k = kit('school'), F = 3.7, CX = 14, CZ = -60, w = 34, d = 10, f = d / 2, L = -w / 2, R0 = 18.2 - CX, R1 = 28.95 - CX, R = w / 2;
@@ -141,7 +141,7 @@ export function buildDistricts(root) {
     for (let i = 0; i < 26; i++) { const a = i / 25, x = 106 - a * a * 22, z = 74 + a * 32; k.at(x, 0, z, -34 * a, q => q.box(3.4, 5.4, 2.2, 0, -9.2 + (i % 2) * 0.05, 0, 'rock', '#dcd8e2')); } k.cyl(0.9, 0.6, 4.6, 84, -4, 106, '#e2574c', 10); k.cyl(0.5, 0.5, 0.8, 84, 0.6, 106, '#fff4c4', 8);
     // hải đăng và nhà canh đèn
     const L = LIGHTHOUSE, by = gh(L.x, L.z); k.at(L.x, by, L.z, 0, q => { q.cyl(2.9, 2.7, 0.7, 0, -0.4, 0, '#d9d5dd', 20); q.cyl(1.95, 1.35, 10.4, 0, 0.2, 0, '#fffdf8', 20); for (const y of [2.4, 5, 7.6]) q.window(0, y, 1.93 - y * 0.055, 0.55, 0.95); q.window(0, 0.3, 1.96, 1, 2, 'door'); q.cyl(1.4, 1.95, 0.6, 0, 10.5, 0, '#4a4560', 20); q.cyl(2.05, 2.05, 0.16, 0, 11.1, 0, '#f2ede8', 20); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; q.box(0.05, 0.9, 0.05, Math.sin(a) * 1.95, 11.2, Math.cos(a) * 1.95, 'plain', DARK); } q.cyl(1.98, 1.98, 0.06, 0, 12.05, 0, '#d8483f', 20); q.cyl(1.05, 1.05, 0.5, 0, 11.2, 0, '#d8483f', 14); q.cyl(1.5, 0.12, 1.25, 0, 13.4, 0, '#d8483f', 14); q.cyl(0.16, 0.16, 0.5, 0, 14.5, 0, '#4a4560', 8); });
-    k.at(-95.5, gh(-95.5, 73), 73, 0, q => { q.box(5.6, 2.9, 3.8, 0, -0.3, 0, 'plaster', '#fffdf6'); q.window(-1.4, 0.7, 1.9, 1.5, 1.2); q.window(1.2, 0, 1.9, 1.1, 2, 'door'); q.hip(5.6, 3.8, 2.6, 1.4, 0.5, '#e0604e'); });
+    k.at(-95.5, gh(-95.5, 73), 73, 0, q => { q.box(5.6, 2.9, 3.8, 0, -0.3, 0, 'plaster', '#fffdf6'); q.window(-1.4, 0.7, 1.9, 1.5, 1.2); q.window(1.2, 0, 1.9, 1.1, 2, 'door'); q.box(5.66, 0.8, 3.86, 0, -0.3, 0, 'siding', '#e8d2c0', 2); for (const a of [90, 180, -90]) q.at(0, 0, 0, a, u => { for (const x of a === 180 ? [-1.4, 1.4] : [0]) u.window(x, 0.85, a === 180 ? 1.9 : 2.8, 1.4, 1.1); }); q.hip(5.6, 3.8, 2.6, 1.4, 0.5, '#e0604e'); });
     // đường tàu, dây điện tàu, đường ngang, cửa hầm
     const RY = RAIL.y; k.box(RAIL.x[1] - RAIL.x[0], 0.12, 2.9, (RAIL.x[0] + RAIL.x[1]) / 2, RY - 0.08, RAIL.z, 'plain', '#b9aeb0'); for (const s of [-0.62, 0.62]) k.box(RAIL.x[1] - RAIL.x[0], 0.11, 0.08, (RAIL.x[0] + RAIL.x[1]) / 2, RY + 0.05, RAIL.z + s, 'plain', '#8a7a80'); for (let x = RAIL.x[0]; x < RAIL.x[1]; x += 1.1) k.box(0.26, 0.05, 2.1, x, RY + 0.03, RAIL.z, 'plain', '#7d6058');
     for (let x = -64; x <= 104; x += 14) if (Math.abs(x - 46) > 5) { k.box(0.2, 6, 0.2, x, RY, 57.2, 'plain', '#b8bccb'); k.box(0.1, 0.1, 2.4, x, RY + 5.6, 58.3, 'plain', '#b8bccb'); } k.beam([-70, RY + 5.3, 59], [106, RY + 5.3, 59], 0.035, DARK); k.beam([-70, RY + 5.9, 59], [106, RY + 5.9, 59], 0.03, DARK); k.box(20, 0.6, 3.4, 46, RY - 0.7, RAIL.z, 'plain', '#8f94a8');
@@ -156,7 +156,7 @@ export function buildDistricts(root) {
   const vines = [], racemes = []; wisteria(kit('flower'), PERGOLA, racemes);
   { const [x, z, a] = ROWBOAT; kit('seaside').at(x, gh(x, z), z, a, k => rowboat(k)); }
   { for (const [x, z, a, c] of CARS) kit(z > 40 ? 'seaside' : 'residential').at(x, gh(x, z), z, a, k => {
-      k.box(1.46, 0.62, 3.2, 0, 0.26, 0, 'plain', c); const A = [[-0.68, 0.88, -1.4], [0.68, 0.88, -1.4], [0.68, 0.88, 1.0], [-0.68, 0.88, 1.0]], T = [[-0.58, 1.5, -1.2], [0.58, 1.5, -1.2], [0.58, 1.5, 0.45], [-0.58, 1.5, 0.45]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; k.quad(A[j], A[i], T[i], T[j], 'window', '#dfe9f2'); } k.box(1.22, 0.07, 1.72, 0, 1.48, -0.38, 'plain', c);
+      carBody(k, c);
       for (const s of [-0.5, 0.5]) { k.box(0.26, 0.16, 0.05, s, 0.58, 1.61, 'plain', '#fff6d8'); k.box(0.2, 0.18, 0.05, s, 0.58, -1.61, 'plain', '#d8483f'); } k.box(0.6, 0.14, 0.04, 0, 0.36, 1.62, 'plain', '#fffdf6');
       for (const s of [-0.7, 0.7]) for (const z1 of [-1, 1.02]) k.with(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s + 0.08, 0.29, z1), w => w.cyl(0.29, 0.29, 0.16, 0, 0, 0, '#3a3548', 12)); });
     for (const [x, z, a] of VENDING) kit(z > 40 ? 'seaside' : z > 5 ? 'shopping' : 'residential').at(x, gh(x, z), z, a, k => { k.box(0.95, 1.85, 0.7, 0, 0, 0, 'plain', x % 2 ? '#e2574c' : '#ffffff'); k.quad([-0.45, 0.06, 0.37], [0.45, 0.06, 0.37], [0.45, 1.8, 0.37], [-0.45, 1.8, 0.37], 'vend'); });
@@ -190,6 +190,8 @@ export function buildDistricts(root) {
   const cut = material.clone(); cut.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 70.6), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 105.6)]; for (const m of train) m.material = cut;
   const gates = arms.map(([x, y, z, s, at, half]) => { const m = make(k => { for (let i = 0; i < 6; i++) k.box(half * 2 * 0.155, 0.09, 0.09, -s * (i + 0.5) * half * 2 * 0.155, 0, 0, 'plain', i % 2 ? '#3a3548' : '#ffd23f'); }); m.position.set(x, y, z); m.userData = { s, at }; return m; });
   const pots = HOUSES.filter(h => h.kind === 'shop').flatMap(h => [-1, 1].map(s => { const f = h.rot === 180 ? -1 : 1; return { x: h.x + s * h.w * 0.4 * f, z: h.z + f * (h.d / 2 + 0.75) }; }));
+  for (const h of HOUSES) if (h.kind === 'house') for (let i = 0; i < 3; i++) { const a = h.rot * Math.PI / 180, lx = (h.v > 0.5 ? 1 : -1) * (h.w * 0.24 - 1 + i), lz = h.d / 2 + 0.35; pots.push({ x: h.x + lx * Math.cos(a) + lz * Math.sin(a), z: h.z - lx * Math.sin(a) + lz * Math.cos(a), s: 0.72 }); }
+  for (const x of [-32.1, -26.6]) pots.push({ x, z: 66.05, y: SEA_HOUSE.floor, s: 1 });
   return { vines, pots, material, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
 }
 

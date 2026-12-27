@@ -2,16 +2,18 @@
 import * as THREE from 'three';
 import { buildFuji } from './fuji.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { uTime, rng, toon } from './anime.js';
+import { uTime, rng, toon, foliage, leafTexture, crown, ball } from './anime.js';
+import { Kit, buildingMaterial, roofMaterial } from './kit.js';
+import { island, gullGeometry, gullMaterial } from './shapes.js';
+import { LITE } from './quality.js';
 import { LEVEL, shoreline, MASTER_WORLD_LAYOUT as W } from './layout.js';
 import { rawHeight } from './terrain.js';
 
 const C = c => new THREE.Color(c), smooth = THREE.MathUtils.smoothstep, SEA = LEVEL.sea, B = W.bounds;
 const flatten = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
-const box = (w, h, d, x = 0, y = 0, z = 0) => flatten(new THREE.BoxGeometry(w, h, d)).translate(x, y, z);
 
 export function buildVista(root, groundColor) {
-  const r = rng(131), dummy = new THREE.Object3D(), glow = [];
+  const r = rng(131), dummy = new THREE.Object3D();
   const mesh = (geo, material) => { const m = new THREE.Mesh(geo, material); root.add(m); return m; };
   const inst = (geo, material, list, place, color) => {
     const m = new THREE.InstancedMesh(geo, material, list.length);
@@ -27,24 +29,28 @@ export function buildVista(root, groundColor) {
 
   // ---- phố xa: hộp và mái đơn giản, sáng đèn khi tối
   const houses = [], clusters = [[-150, -10, 34, 44, 34], [150, 0, 34, 44, 34], [-20, -98, 110, 16, 46], [-150, 72, 30, 22, 14], [150, 76, 30, 24, 14]];
-  for (const [cx, cz, rx, rz, n] of clusters) for (let k = 0, t = 0; k < n && t < n * 20; t++) { const x = cx + (r() * 2 - 1) * rx, z = cz + (r() * 2 - 1) * rz, y = rawHeight(x, z);
-    if ((Math.abs(x) < 114 && z > -80) || y < SEA + 1.4 || Math.abs(x - 46) < 11 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 9)) continue; houses.push({ x, y, z, a: (r() - 0.5) * 0.4, w: 6 + r() * 3, d: 5.5 + r() * 2, h: r() > 0.45 ? 5.6 : 3, wall: Math.floor(r() * 5), roof: Math.floor(r() * 6) }); k++; }
-  const at = (o, h) => { o.position.set(h.x, h.y, h.z); o.rotation.y = h.a; }, hip = (() => { const g = new THREE.ConeGeometry(0.7072, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0); return flatten(g); })();
-  inst(box(1, 1, 1, 0, 0.5, 0), toon('#ffffff'), houses, (o, h) => { at(o, h); o.position.y -= 1.5; o.scale.set(h.w, h.h + 1.5, h.d); }, h => ['#fffaf0', '#fbe9cf', '#e8f0f6', '#f8ded6', '#eee6d8'][h.wall]);
-  inst(hip, toon('#ffffff'), houses, (o, h) => { at(o, h); o.position.y += h.h; o.scale.set(h.w + 1.4, 2, h.d + 1.4); }, h => ['#5a6a8e', '#4e5a78', '#66769a', '#505f70', '#9a5646', '#5b6e8c'][h.roof]);
-  const pane = toon('#6f9cc8', { emissive: '#ffc070', emissiveIntensity: 0 }); glow.push(pane);
-  const windows = houses.flatMap(h => [1, -1].flatMap(s => [-0.24, 0.24].flatMap(dx => (h.h > 4 ? [1.4, 4.1] : [1.4]).map(dy => ({ ...h, dx, dy, s })))));
-  inst(box(1, 1, 0.12), pane, windows, (o, w) => { const c = Math.cos(w.a), s = Math.sin(w.a), lx = w.dx * w.w, lz = w.s * (w.d / 2 + 0.02); o.position.set(w.x + lx * c + lz * s, w.y + w.dy, w.z - lx * s + lz * c); o.rotation.y = w.a; o.scale.set(w.w * 0.24, 1.1, 1); });
+  for (const c of clusters) for (let k = 0, t = 0, [cx, cz, rx, rz, n] = c; k < n && t < n * 20; t++) { const x = cx + (r() * 2 - 1) * rx, z = cz + (r() * 2 - 1) * rz, y = rawHeight(x, z);
+    if ((Math.abs(x) < 114 && z > -80) || y < SEA + 1.4 || Math.abs(x - 46) < 11 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 9)) continue; houses.push({ c, x, y, z, a: (r() - 0.5) * 0.4, w: 6 + r() * 3, d: 5.5 + r() * 2, h: r() > 0.45 ? 5.6 : 3, wall: Math.floor(r() * 5), roof: Math.floor(r() * 6) }); k++; }
+  // mỗi cụm một lưới: tường vữa, chân ốp gỗ, cửa kính, mái ngói cong, hiên trước
+  const wallM = buildingMaterial(), roofM = roofMaterial(), WALLS = ['#fffaf0', '#fbecd8', '#eef3f8', '#f9e4dd', '#f1ebe0'], TILE = ['#7b8bb0', '#c07a5c', '#717f9c', '#6f9aa0', '#a8705c', '#8d92ab'];
+  const farHouse = (k, h) => k.at(h.x, h.y, h.z, h.a * 57.3, q => { const F = 2.8, two = h.h > 4, f = h.d / 2, wall = WALLS[h.wall], roof = TILE[h.roof], s = h.roof % 2 ? 1 : -1, w2 = h.w - 1, d2 = h.d - 1;
+    q.box(h.w, F + 1.5, h.d, 0, -1.5, 0, 'plaster', wall); q.box(h.w + 0.06, 0.9, h.d + 0.06, 0, 0, 0, 'siding', '#e6cdb8', 2);
+    const pane = (u, x, y, z, w, t, name = 'window') => u.quad([x - w / 2, y, z + 0.05], [x + w / 2, y, z + 0.05], [x + w / 2, y + t, z + 0.05], [x - w / 2, y + t, z + 0.05], name);
+    for (const a of [0, 180]) q.at(0, 0, 0, a, u => { pane(u, s * h.w * 0.23, 0.6, f, 2, 1.7); a ? pane(u, -s * h.w * 0.23, 0.95, f, 1.5, 1.1) : pane(u, -s * h.w * 0.23, 0.05, f, 1.1, 2.05, 'door'); if (two) for (const e of [-1, 1]) pane(u, e * w2 * 0.24, F + 1, d2 / 2, 1.6, 1.25); });
+    for (const a of [90, -90]) q.at(0, 0, 0, a, u => { pane(u, 0, 0.95, h.w / 2, 1.4, 1.15); if (two) pane(u, 0, F + 1, w2 / 2, 1.4, 1.15); });
+    q.box(1.9, 0.1, 1, -s * h.w * 0.23, 2.3, f + 0.5, 'plain', '#5a5570');
+    if (two) { q.hip(h.w, h.d, F, 0.7, 0.5, roof); q.box(w2, F, d2, 0, F, 0, 'plaster', wall); } const y = two ? F * 2 : F, w = two ? w2 : h.w, d = two ? d2 : h.d; h.wall % 2 ? q.gable(w, d, y, 1.9, 0.55, roof, wall) : q.hip(w, d, y, 1.6, 0.65, roof); });
+  for (const c of clusters) { const k = new Kit(true), list = houses.filter(h => h.c === c); if (!list.length) continue; for (const h of list) farHouse(k, h); const m = mesh(k.geometry(), [wallM, roofM]); m.geometry.computeBoundingSphere(); }
 
-  // ---- rừng xa: tán khối mềm
-  { const g = new THREE.IcosahedronGeometry(1, 1), v = g.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), k = 1 + 0.16 * Math.sin(x * 7) * Math.sin(y * 6 + 1) * Math.sin(z * 8); v.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); const blob = flatten(g), n = blob.attributes.position.count, col = []; for (let i = 0; i < n; i++) { const t = 0.72 + 0.32 * smooth(blob.attributes.position.getY(i), -0.6, 0.9); col.push(t, t, t); } blob.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const tree = []; for (let i = 0; i < 9000 && tree.length < 620; i++) { const x = (r() * 2 - 1) * 320, z = -215 + r() * 440, y = rawHeight(x, z), edge = Math.max(Math.abs(x) - 108, -74 - z); if (edge < 2 || y < SEA + 1.2 || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 7.5)) continue; tree.push({ x, y, z, s: 2 + r() * 1.7 }); }
-    inst(blob, toon('#ffffff', { vertexColors: true }), tree, (o, t) => { o.position.set(t.x, t.y + t.s * 0.75, t.z); o.rotation.y = t.x; o.scale.set(t.s, t.s * 1.1, t.s); }, (t, i) => ['#5fae58', '#74c058', '#4b9a5c', '#8bcf5e', '#ffc0d6'][i % 19 === 0 ? 4 : i % 4]); }
+  // ---- rừng xa: tán lá thật như cây gần nhưng thưa tấm hơn, có thân
+  { const tree = []; for (let i = 0; i < 9000 && tree.length < (LITE ? 380 : 620); i++) { const x = (r() * 2 - 1) * 320, z = -215 + r() * 440, y = rawHeight(x, z), edge = Math.max(Math.abs(x) - 108, -74 - z); if (edge < 2 || y < SEA + 1.2 || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 6.5)) continue; tree.push({ x, y, z, s: 0.95 + r() * 0.75, k: i % 19 === 0 ? 'blossom' : r() < 0.24 ? 'needle' : 'leaf' }); }
+    const puff = [ball(0, 3.2, 0, 1.9, 1.5), ball(1.2, 2.6, 0.5, 1.4, 1.1), ball(-1.2, 2.7, -0.4, 1.4, 1.2), ball(0.1, 4.4, 0, 1.2, 1)], round = q => puff[Math.floor(q() * 4)](q), spire = q => { const t = q() ** 1.2, a = q() * 6.28, d = (1 - t * 0.9) * 1.7 * Math.sqrt(q()); return [[Math.cos(a) * d, 1 + t * 5.4, Math.sin(a) * d], [0, 0.6 + t * 5.4, 0]]; };
+    const put = (o, t) => { o.position.set(t.x, t.y - 0.1, t.z); o.rotation.y = t.x; o.scale.setScalar(t.s); };
+    for (const [k, shape, tint] of [['leaf', round, ['#8fd06a', '#abdc74', '#74bf6a', '#9ad67c']], ['needle', spire, ['#3b9a62', '#4aa867']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(k === 'needle' ? 44 : 50, 1.55, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }
+    inst(flatten(new THREE.CylinderGeometry(0.12, 0.24, 3, 6)).translate(0, 1.3, 0), toon('#8a6248'), tree, put); }
 
   // ---- chim biển
-  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -1.1, 0.35, -0.2, -0.15, 0, 0.35, 0, 0, 0, 0.15, 0, 0.35, 1.1, 0.35, -0.2], 3));
-  const gullMat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide });
-  const gulls = Array.from({ length: 9 }, (_, i) => { const m = mesh(wing, gullMat); m.userData = { cx: -60 + r() * 130, cz: 82 + r() * 50, rad: 10 + r() * 22, y: 7 + r() * 9, sp: 0.12 + r() * 0.1, ph: i * 2.3 }; return m; });
+  const flock = Array.from({ length: LITE ? 8 : 16 }, (_, i) => ({ cx: -52 + r() * 150, cz: 78 + r() * 46, rad: 9 + r() * 24, y: 8 + r() * 11, sp: (0.13 + r() * 0.1) * (i % 3 ? 1 : -1), ph: i * 2.3 })), gg = gullGeometry(), gulls = new THREE.InstancedMesh(gg, gullMaterial(), flock.length); gg.setAttribute('ph', new THREE.InstancedBufferAttribute(new Float32Array(flock.map(d => d.ph)), 1)); gulls.frustumCulled = false; gulls.name = 'gulls'; root.add(gulls);
 
   // ---- đảo xa và ba lớp núi (tô sẵn sáng tối, xa thì ngả xanh)
   const ranges = [];
@@ -66,17 +72,32 @@ export function buildVista(root, groundColor) {
       for (let k = 0; k < 3; k++) { v.set(n.getX(i + k), n.getY(i + k), n.getZ(i + k)); if (v.y < 0) v.negate(); const c = C(dark).lerp(C(sunlit), smooth(v.dot(light), 0.55, 0.92)); const h = THREE.MathUtils.clamp(p.getY(i + k) / height, 0, 1), m = c.clone().lerp(C('#bfe0ff'), haze + (1 - h) * 0.22); col.push(m.r, m.g, m.b); }
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }); mesh(g, m); ranges.push({ m, far: haze });
+    const m = mistMaterial(height, haze); mesh(g, m).renderOrder = -0.9 + (0.45 - haze) * 0.5; ranges.push({ m, far: haze });
   };
   range(0, 0, 215, 130, 34, 41, '#86c46a', '#3f8468', 0.08);
   range(0, 0, 330, 200, 72, 77, '#6fb58c', '#366c86', 0.25);
   range(0, 0, 560, 280, 135, 12, '#8fb6e4', '#5a7cbc', 0.45);
   range(-40, -60, 640, 70, 20, 5, '#8fb7d8', '#6f97c8', 0.5, -0.62, 0.42); // dải bờ bên kia vịnh, dưới chân núi Phú Sĩ
   const fuji = buildFuji(root, uTime);
-  for (const [x, z, rad, h, s] of [[-150, 330, 10, 16, 5], [150, 430, 30, 30, 9], [60, 560, 40, 22, 3]]) { const g = new THREE.ConeGeometry(rad * 2.2, h, 14, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.3 * Math.sin(p.getX(i) * 0.3 + p.getZ(i) * 0.5 + s); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); mesh(g.translate(x, SEA + h / 2 - 1, z), toon('#6fa3a0')); }
+  const rockIsle = toon('#ffffff', { vertexColors: true }); for (const [x, z, rad, h, s] of [[-150, 330, 24, 17, 5], [-128, 352, 9, 7, 2], [150, 430, 62, 30, 9], [60, 560, 74, 22, 3]]) mesh(island(rad, h, s), rockIsle).position.set(x, SEA - 0.3, z);
 
   return {
-    setTime(tm) { fuji(tm); for (const g of glow) g.emissiveIntensity = tm.glow; for (const q of ranges) q.m.color.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.moon ? 0.2 : tm.night ? 0.4 : 1); },
-    update() { for (const g of gulls) { const d = g.userData, a = uTime.value * d.sp + d.ph; g.position.set(d.cx + Math.cos(a) * d.rad, d.y + Math.sin(a * 3) * 0.6, d.cz + Math.sin(a) * d.rad); g.rotation.y = -a; g.scale.y = 0.4 + Math.abs(Math.sin(uTime.value * 4 + d.ph)) * 1.4; } },
+    setTime(tm) { fuji(tm); gulls.visible = !tm.night; for (const q of ranges) { q.m.uniforms.uTint.value.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.moon ? 0.2 : tm.night ? 0.4 : 1); q.m.uniforms.uMist.value.set(tm.low).lerp(C(tm.mid), 0.22); } },
+    update() { flock.forEach((d, i) => { const a = uTime.value * d.sp + d.ph; dummy.position.set(d.cx + Math.cos(a) * d.rad, d.y + Math.sin(a * 3) * 0.8, d.cz + Math.sin(a) * d.rad); dummy.rotation.set(0, -a + (d.sp < 0 ? Math.PI : 0), d.sp < 0 ? -0.22 : 0.22, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix(); gulls.setMatrixAt(i, dummy.matrix); }); gulls.instanceMatrix.needsUpdate = true; dummy.rotation.order = 'XYZ'; },
   };
+}
+
+/** Núi xa: đỉnh chìm dần vào sương, chân núi có dải mù trôi chậm. */
+function mistMaterial(height, far) {
+  return new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, fog: false, uniforms: { uTint: { value: C('#fff') }, uMist: { value: C('#c3ecff') }, uH: { value: height }, uFar: { value: far }, uTime },
+    vertexShader: 'attribute vec3 color; varying vec3 vC, vP; void main() { vC = color; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 uTint, uMist; uniform float uH, uFar, uTime; varying vec3 vC, vP;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
+      void main() { float a = atan(vP.x, vP.z) * 14., h = vP.y / uH, q = n(vec2(a + uTime * .012, h * 3.)) * .6 + n(vec2(a * 2.7 - uTime * .01, h * 7.)) * .4 - .5;
+        float top = smoothstep(.38, .92, h + q * .55), base = smoothstep(.30, .02, h + q * .3) * uFar;
+        vec3 c = mix(vC * uTint, uMist, clamp(top * (.55 + uFar) + base, 0., .94));
+        gl_FragColor = vec4(c, 1. - smoothstep(.55, 1.02, h + q * .5) * (.78 + uFar * .45));
+        #include <colorspace_fragment>
+      }` });
 }

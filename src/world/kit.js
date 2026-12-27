@@ -61,7 +61,7 @@ const uvOf = (name, u, v) => { const i = CELLS.indexOf(name), e = 0.012; return 
 const colors = new Map(), col = c => { if (!colors.has(c)) colors.set(c, new THREE.Color(c)); return colors.get(c); };
 
 export class Kit {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.r = { p: [], n: [], uv: [], c: [] }; this.base = new THREE.Matrix4(); }
+  constructor(simple = false) { this.simple = simple; this.p = []; this.n = []; this.uv = []; this.c = []; this.r = { p: [], n: [], uv: [], c: [] }; this.base = new THREE.Matrix4(); }
   /** Đặt gốc tạm: vị trí và góc xoay quanh Y (độ), rồi dựng trong fn. */
   at(x, y, z, rot, fn) { const old = this.base; this.base = old.clone().multiply(new THREE.Matrix4().makeRotationY(rot * Math.PI / 180).setPosition(x, y, z)); fn(this); this.base = old; return this; }
   tri(a, b, c, name, color, ua, ub, uc, nrm) {
@@ -82,6 +82,7 @@ export class Kit {
     return this;
   }
   cyl(r0, r1, h, x, y, z, color = '#ffffff', seg = 12, name = 'plain') {
+    if (seg > 6 && Math.max(r0, r1) > 0.15) seg = Math.max(seg, 16); // vật to thì bo tròn hơn
     for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, b = (i + 1) / seg * Math.PI * 2, P = (t, r, yy) => [x + Math.sin(t) * r, yy, z + Math.cos(t) * r]; const nA = [Math.sin((a + b) / 2), (r0 - r1) / h, Math.cos((a + b) / 2)];
       if (r0 > 0) this.tri(P(a, r0, y), P(b, r0, y), P(b, r1, y + h), name, color, [0, 0], [1, 0], [1, 1], nA); if (r1 > 0) { this.tri(P(a, r0, y), P(b, r1, y + h), P(a, r1, y + h), name, color, [0, 0], [1, 1], [0, 1], nA); this.tri(P(a, r1, y + h), P(b, r1, y + h), [x, y + h, z], 'plain', color, [0, 0], [1, 0], [0.5, 1]); } }
     return this;
@@ -105,13 +106,14 @@ export class Kit {
   slope(a, b, c, d, color, lift = 0.16, along = false) {
     const L = Math.hypot(b[0] - a[0], b[2] - a[2]), dir = [(b[0] - a[0]) / L, (b[2] - a[2]) / L], run = Math.hypot((d[0] + c[0] - a[0] - b[0]) / 2, (d[2] + c[2] - a[2] - b[2]) / 2), H = d[1] - a[1], len = Math.hypot(run, H), M = 1.15;
     const xz = (s, t, i) => (a[i] * (1 - s) + b[i] * s) * (1 - t) + (d[i] * (1 - s) + c[i] * s) * t, f = (s, t) => [xz(s, t, 0), a[1] + H * (t - 0.34 * t * (1 - t)) + lift * Math.abs(2 * s - 1) ** 4 * (along ? 1 - 0.3 * t : (1 - t) ** 2), xz(s, t, 2)];
-    this.surf(f, [0, 0.07, 0.18, 0.4, 0.6, 0.82, 0.93, 1], [0, 0.12, 0.3, 0.52, 0.76, 1], { color, roof: (s, t) => [((xz(s, t, 0) - a[0]) * dir[0] + (xz(s, t, 2) - a[2]) * dir[1]) / M, t * len / M] });
-    const n = Math.max(3, Math.round(L / 1.15)), o = [dir[1] * -0.03, dir[0] * 0.03], E = (s, y, k = 1) => { const p = f(s, 0); return [p[0] + o[0] * k, p[1] + y, p[2] + o[1] * k]; };
+    this.surf(f, this.simple ? [0, 0.12, 0.5, 0.88, 1] : [0, 0.07, 0.18, 0.4, 0.6, 0.82, 0.93, 1], this.simple ? [0, 0.35, 0.7, 1] : [0, 0.12, 0.3, 0.52, 0.76, 1], { color, roof: (s, t) => [((xz(s, t, 0) - a[0]) * dir[0] + (xz(s, t, 2) - a[2]) * dir[1]) / M, t * len / M] });
+    const n = this.simple ? 4 : Math.max(3, Math.round(L / 1.15)), o = [dir[1] * -0.03, dir[0] * 0.03], E = (s, y, k = 1) => { const p = f(s, 0); return [p[0] + o[0] * k, p[1] + y, p[2] + o[1] * k]; };
     for (let i = 0; i < n; i++) { const s = i / n, u = (i + 1) / n; this.quad(E(s, -0.11), E(u, -0.11), E(u, 0.045), E(s, 0.045), 'eave', color); this.quad(E(s, -0.26, -2), E(u, -0.26, -2), E(u, -0.1, -2), E(s, -0.1, -2), 'plain', '#efe6d8'); }
     return f;
   }
   /** Gờ nóc nhiều lớp với ngói đầu nóc (onigawara) ở hai đầu. */
   crest(pts, color, big = 1) {
+    if (this.simple) return this.tube(pts.filter((q, i) => pts.length < 5 || i % 2 === 0).map(q => [q[0], q[1] + 0.08, q[2]]), big ? 0.17 : 0.11, color, 4);
     const up = (q, y) => [q[0], q[1] + y, q[2]], k = 0.7 + 0.3 * big; for (let i = 0; i < pts.length - 1; i++) this.beam(up(pts[i], 0.05 * k), up(pts[i + 1], 0.05 * k), 0.24 * k, '#e4e1e8'); this.tube(pts.map(q => up(q, 0.2 * k)), 0.125 * k, color, 7);
     for (const [e, n] of [[0, 1], [pts.length - 1, pts.length - 2]]) { const p = pts[e], q = pts[n], L = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) || 1, d = [0, 1, 2].map(i => (p[i] - q[i]) / L), P = t => [p[0] + d[0] * t, p[1] + 0.16 * k + d[1] * t, p[2] + d[2] * t]; if (big > 0 || e === 0) { this.beam(P(-0.04), P(0.07), 0.4 * k, color); this.beam(P(0.06), P(0.1), 0.2 * k, '#cfd0da'); } }
     return this;

@@ -1,4 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test'; import { mixAt } from '../src/world/ambience.js'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
 import { groundHeight, waterLevel, barrier, rawHeight } from '../src/world/terrain.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
@@ -99,4 +100,16 @@ test('lối đi qua hầm cổng đỏ và giàn tử đằng thông suốt, đ�
   const eye = [86, groundHeight(86, -31) + 1.5, -31], peak = [-120, 170, 770];
   for (let i = 1; i < 60; i++) { const t = i / 400, x = eye[0] + (peak[0] - eye[0]) * t, y = eye[1] + (peak[1] - eye[1]) * t, z = eye[2] + (peak[2] - eye[2]) * t; assert.ok(!TREES.some(k => Math.hypot(k.x - x, k.z - z) < 1.9 * k.s && groundHeight(k.x, k.z) + 6 * k.s > y), `cây che núi tại ${x},${z}`); }
 });
+test('âm thanh đổi theo khu và ngày đêm', () => {
+  const beach = mixAt(-13, 74), hill = mixAt(84, -33), street = mixAt(-10, 20), night = mixAt(84, -33, true);
+  assert.ok(beach.sea > 0.7 && hill.sea < 0.05 && beach.gulls > 0.7); assert.ok(hill.birds > 0.9 && hill.wind > beach.wind && hill.temple > 0.5); assert.ok(street.town > 0.9 && street.music > 0.9 && hill.town < 0.1);
+  assert.ok(night.birds === 0 && night.crickets > 0.9 && hill.crickets === 0); for (const m of [beach, hill, street, night]) for (const v of Object.values(m)) assert.ok(v >= 0 && v <= 1);
+});
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });
+
+test('động tác phòng gym: đủ đoạn, vòng lặp khép kín, góc xoay hợp lệ', () => {
+  const G = JSON.parse(readFileSync(new URL('../src/world/gym.json', import.meta.url)));
+  for (const k of ['Walk', 'Run', 'Stand', 'JumpSquat']) { const d = G[k], n = d.p.length / 3; assert.ok(n > 20);
+    for (const [b, q] of Object.entries(d.q)) { assert.equal(q.length, n * 4, b); const at = i => q.slice(i * 4, i * 4 + 4); for (let i = 0; i < n; i++) { const a = at(i), c = at((i + 1) % n), dot = Math.abs(a.reduce((s, v, j) => s + v * c[j], 0)) / 1e6; assert.ok(Math.abs(Math.hypot(...a) - 1000) < 3); assert.ok(2 * Math.acos(Math.min(1, dot)) * 57.3 < 45, `${k} ${b} khựng ở khung ${i}`); } } }
+  assert.ok(G.Run.speed > G.Walk.speed * 2);
+});

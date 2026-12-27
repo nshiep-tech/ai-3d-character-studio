@@ -38,7 +38,20 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Bàn ghế trong lớp và đồ trong phòng ngủ là vật cản theo hộp; lớp học nhận ánh sáng ngoài trời nên khác trang studio.
 - Chưa đo tốc độ khung hình trên máy có card đồ họa và điện thoại thật.
 
+## Động tác từ nhân vật phòng gym
+
+- `tools/gym/motions.py` rút gọn dữ liệu của kho xlths thành `src/world/gym.json`; `gym.js` chuyển sang bộ xương anime lúc nạp: `StandG`, `WalkG`, `RunG`, `JumpSquat`, `Squat`, `Curl` (kèm tạ tay), `RaiseArms`.
+- Tốc độ gốc của đi và chạy (`GYM_SPEED`) đo từ quãng bàn chân chạm đất lùi lại, nên chân bám đất. Đi và chạy đổi nhau vẫn giữ nhịp chân. Nhân vật tăng tốc và hãm mềm (`pace` trong `main.js`).
+
+## Âm thanh theo khu
+
+- `ambience.js` tổng hợp mọi tiếng bằng Web Audio, không có tệp âm thanh. `mixAt(x, z, night)` cho độ to từng lớp: sóng, gió, nước, chim, ve, dế, hải âu, chuông gió, đàn, chuông trường, chuông chùa. Tàu và chắn tàu lấy từ `scenery.near`.
+- Trình duyệt chỉ cho phát sau lần chạm hoặc bấm phím đầu tiên. Chỉnh ở Cài đặt, lưu trong máy.
+
 ## Cảnh Nhật Bản
+
+- `shapes.js` đá mòn cạnh, đảo, chim biển. Nhà ở xa dựng bằng `new Kit(true)` (ít tam giác); núi xa dùng `mistMaterial` để đỉnh chìm vào sương.
+- `PLACES` có phần tử thứ năm `[độ nghiêng, khoảng cách]` thì nằm ở nhóm Ngắm núi Phú Sĩ.
 
 - `fuji.js` núi Phú Sĩ bên kia vịnh, tuyết và sương đổi màu theo thời điểm. Chỉ để ngắm. Thấy rõ từ đồi rừng, bãi cát, bến cá, cửa sổ phòng ngủ và trục phố ra biển.
 - `scenic.js` chùa năm tầng, hầm cổng torii, giàn tử đằng, cờ cá chép qua sông, rèm noren và lồng đèn trước cửa hàng. Vị trí và vật cản khai báo ở `props.js` (`PAGODA`, `TORII`, `PERGOLA`, `CARPS`, `ROWBOAT`).
