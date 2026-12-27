@@ -1,5 +1,5 @@
 """PPO dùng chung trọng số cho mọi nhân vật. python train.py <cấu hình> <hạt giống> <số vòng> <thư mục ra>"""
-import sys, json, time, resource, torch
+import os, sys, json, time, resource, torch
 from sim import *; from model import Brain, Reader
 FULL = dict(gru=True, central=False, intr=.25, div=.3, abl=[])
 CONFIGS = {'full': {}, 'mlp': dict(gru=False), 'mappo': dict(central=True), 'no_personality': dict(abl=['personality'], div=0.), 'no_memory': dict(abl=['memory']),
@@ -27,7 +27,7 @@ def run(name, seed, iters, out):
                     for t in range(T): hh = net.state(B['S'][t][idx], hh); Y.append(hh)
                     H = torch.stack(Y)
                 else: H = net.state(B['S'][:, idx], None)
-                O = B['O'][:, idx]; y = net.o3(torch.relu(net.o2(torch.relu(net.o1(torch.cat([H[..., None, :].expand(*O.shape[:-1], net.H), O], -1))))))[..., 0]; SS = B['S'][:, idx]
+                O = B['O'][:, idx]; y = net.score(H, O); SS = B['S'][:, idx]
                 v = net.v(torch.cat([H, O.mean(-2)] + ([SS.mean(-2, keepdim=True).expand_as(SS)] if c['central'] else []), -1))[..., 0]; p = y.log_softmax(-1); lp = p.gather(-1, B['a'][:, idx][..., None])[..., 0]; q = (lp - B['l'][:, idx]).exp(); ad = adv[:, idx]
                 ent = -(p.exp() * p).sum(-1).mean(); loss = -p.gather(-1, B['u'][:, idx][..., None]).mean() if teach else -torch.min(q * ad, q.clamp(1 - P['clip'], 1 + P['clip']) * ad).mean() + .5 * (v - ret[:, idx]).pow(2).mean() - P['ent'] * ent
                 opt.zero_grad(); loss.backward(); nn_clip(net, .5); opt.step()
@@ -37,4 +37,4 @@ def run(name, seed, iters, out):
     cost = dict(seconds=round(time.time() - t0, 1), cpu_threads=1, gpu=str(DEV) if DEV.type == 'cuda' else False, gpu_mb=torch.cuda.max_memory_allocated() >> 20 if DEV.type == 'cuda' else 0, peak_ram_mb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
     torch.save(dict(name=name, seed=seed, cfg=c, hyper=P, iters=iters, model=net.state_dict(), log=log, cost=cost), f'{out}/{name}_{seed}.pt'); print(name, seed, log[0][1], '->', log[-1][1], cost, flush=True)
 def nn_clip(net, m): torch.nn.utils.clip_grad_norm_(net.parameters(), m)
-if __name__ == '__main__': run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+if __name__ == '__main__': os.makedirs(sys.argv[4], exist_ok=True); run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])

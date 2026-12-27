@@ -10,8 +10,11 @@ class Brain(nn.Module):
         with torch.no_grad(): s.o3.weight *= .1
     def state(s, S, h):
         x = torch.tanh(s.enc(S)); return s.mem(x.reshape(-1, s.H), h.reshape(-1, s.H)).view_as(x) if s.gru else torch.tanh(s.mem(x))
+    def score(s, h, O):
+        """Điểm từng chỗ; chỗ đang không được chọn (đợi mãi không ai tới) bị loại. Lúc chơi và lúc học đều đi qua đây."""
+        x = torch.cat([h[..., None, :].expand(*O.shape[:-1], s.H), O], -1); return s.o3(torch.relu(s.o2(torch.relu(s.o1(x)))))[..., 0] - 50. * (O[..., A + 9] < 0)
     def forward(s, S, O, h):
-        h = s.state(S, h); x = torch.cat([h[..., None, :].expand(*O.shape[:-1], s.H), O], -1); y = s.o3(torch.relu(s.o2(torch.relu(s.o1(x)))))[..., 0] - 50. * (O[..., A + 9] < 0)   # chỗ đang không được chọn (đợi mãi không ai tới)
+        h = s.state(S, h); y = s.score(h, O)
         c = [h, O.mean(-2)] + ([S.mean(-2, keepdim=True).expand_as(S)] if s.central else []); return y, s.v(torch.cat(c, -1))[..., 0], h
     def actor_params(s): return sum(p.numel() for n, p in s.named_parameters() if not n.startswith('v.'))
 class Reader(nn.Module):
