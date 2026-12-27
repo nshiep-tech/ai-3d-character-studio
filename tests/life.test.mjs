@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { FOLK, SPOTS, born, custom, HABITS } from '../src/world/life/cast.js';
 import { Community, ACTS, ACT, TICKS, BLOCK, TICK } from '../src/world/life/minds.js';
+import { TALE, Tale } from '../src/world/life/tale.js';
 import { Story, KIN } from '../src/world/life/story.js';
 import { Brain } from '../src/world/life/brain.js';
 import { Paths } from '../src/world/life/paths.js';
@@ -47,4 +48,7 @@ test('làng riêng nhớ lâu: người nhà thân nhau, có chuyện để kể
 test('việc cư dân nhờ làm đổi quan hệ thật: xin lỗi thì làm lành, giới thiệu thì thành quen', () => {
   const { c, st } = village(); c.catchUp(1e6, 1); const f = c.folk[0], g = c.folk[9], k = [f.id, g.id].sort().join('|'); st.s.grudge[k] = c.n + 99; assert.ok(st.mad(f.i, g.i)); const q = st.ask(f); assert.equal(q.k, 'sorry'); st.accept(q); assert.equal(st.ask(f), null); assert.equal(st.deliver(c.folk[3]), null); const r = c.rel[f.i][g.i], d = st.deliver(g); assert.equal(d.pay, 30); assert.ok(!st.mad(f.i, g.i)); assert.ok(c.rel[f.i][g.i] > r); assert.equal(st.s.coins, 30); assert.match(st.greet(f), /Cảm ơn|Chào/); assert.match(st.gift(f), /cảm ơn/); assert.equal(st.s.coins, 20);
   const h = c.folk[13]; for (const x of c.folk) if (x !== h) st._rel(h.i, x.i, 0); const m = st.ask(h); assert.equal(m.k, 'meet'); st.accept(m); st.deliver(st.by.get(m.to)); assert.ok(c.rel[h.i][st.by.get(m.to).i] > .34);
+});
+test('cốt truyện: người trong truyện có thật, đi hết được, tắt mở vẫn đúng chỗ, làm lại được', () => {
+  for (const t of TALE) { assert.ok(t.lines.length && t.todo && (t.who ? FOLK.some(f => f.id === t.who) : t.at && t.act)); } assert.ok(TALE.at(-1).end); const { c, st, box } = village(); c.catchUp(1e6, 1); const t = new Tale(st); t.next(); t.next(); t.hide(true); assert.equal(t.now, null); const u = new Tale(new Story({ get: () => box.v, set() {} })); assert.equal(u.i, 2); t.hide(false); while (!t.done) t.next(); assert.equal(t.i, TALE.length); assert.equal(st.s.coins, 100); t.again(); assert.equal(t.i, 0);
 });

@@ -74,3 +74,9 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Chơi một mình thì làng lưu trong máy, vắng lâu thì sống bù tối đa một ngày của làng. Chơi chung thì tạm dùng cộng đồng theo giờ để mọi máy thấy giống nhau, chưa có việc nhờ và trí nhớ.
 - Lời thoại ghép từ mẫu câu và trí nhớ thật, chưa dùng mô hình ngôn ngữ.
 - Số đo trong báo cáo huấn luyện là của bộ não khi chưa có lớp này.
+
+## Xe đạp, thuyền, cốt truyện
+
+- `src/world/ride.js`: 6 xe đạp và 2 thuyền máy tự dựng. Xe dùng va chạm của người đi bộ; thuyền chỉ đi ở chỗ đủ sâu, tránh bến, thuyền neo, chân cổng đỏ, đê và người đang tắm. Lên bờ được khi cách chỗ đứng được dưới 4 m. Chỉ dùng khi đi một mình vì máy bạn bè chưa thấy xe.
+- `src/world/life/tale.js`: cốt truyện gốc "Đêm đèn sáng", 5 chương, 10 bước, lời viết sẵn. Tiến độ lưu cùng chuyện làng. Ẩn, tiếp tục hoặc kể lại trong mục Cư dân.
+- `src/world/glow.js`: cột sáng ở chỗ cần tới và đêm thả đèn.
