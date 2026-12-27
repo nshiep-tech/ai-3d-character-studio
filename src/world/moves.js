@@ -13,7 +13,7 @@ export const MOVES = [
   // từ nhân vật phòng gym
   ['Squat', 'Squat', '🏋️', 'serious', true], ['Curl', 'Nâng tạ', '💪', 'smile', true], ['RaiseArms', 'Giơ tay', '🤸', 'smile', true], ['JumpSquat', 'Bật nhảy liên tục', '🦘', 'joy', true],
 ];
-export const SITTING = /^Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['StandG', 'Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
+export const SITTING = /^Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
 /** Câu nhắn gợi ra động tác: chào thì vẫy tay, vui thì reo hò. */
 export const moodOf = t => { const s = t.toLowerCase().normalize('NFC'); return /(^|\s)(xin )?(chào|hi|hello|hê lô|tạm biệt|bye)/.test(s) ? 'Wave' : /ha ?ha|hi ?hi|kk+|buồn cười/.test(s) ? 'LaughLoud' : /cảm ơn|cám ơn|thank/.test(s) ? 'Bow' : /hoan hô|giỏi|xuất sắc|vỗ tay/.test(s) ? 'Clap' : /vui quá|tuyệt|yeah|zê|hay quá|thắng rồi/.test(s) ? 'HopJoy' : null; };
 

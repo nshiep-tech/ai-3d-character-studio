@@ -43,7 +43,7 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Vào trang là đứng trên bãi cát (`START` trong `main.js`). Phòng ngủ, lớp học, hội trường tự tải khi tới gần (`loadRadius`), ẩn khi quá `unloadRadius`, trả bộ nhớ khi xa thêm 18 m (`ModuleManager.unload`); cửa và đèn giữ trạng thái.
 - `crowd.js`: `Crowd` chỉ vẽ bản nhiều chi tiết của cây, bụi, đá trong tầm `NEAR`, ngoài tầm dùng bản đơn giản; `tiles` chia khu nhà thành ô 34 m để ô khuất tầm nhìn thì bỏ qua.
 - `sharp.js`: độ nét tối đa 2 điểm ảnh, chỉ hạ khi máy chậm đều nhiều giây (không thấp hơn 1,4 trên điện thoại, 1 trên máy tính), tự nét lại. Chi tiết cảnh chỉ cắt ở bản nhẹ (`?nhe=1`).
-- Đi và chạy dùng clip gốc `Walk`, `Run`. `WalkG`, `RunG` ghép từ nhân vật phòng gym làm hai chân bắt chéo, chỉ giữ để người đang mở bản cũ vẫn hiện được trong phòng chung.
+- Đứng, đi, chạy dùng clip gốc `Idle`, `Walk`, `Run`. `StandG`, `WalkG`, `RunG` ghép từ nhân vật phòng gym làm cổ tay chìm vào váy và hai chân bắt chéo, chỉ giữ để người đang mở bản cũ vẫn hiện được trong phòng chung.
 - Ánh sáng đèn của phòng ngủ (`sang-den-2`, `trong-den-2`) lưu hai lớp xám xếp chồng, `Bedroom.js` ghép lại thành kênh đỏ và lục.
 
 ## Động tác từ nhân vật phòng gym

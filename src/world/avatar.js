@@ -19,7 +19,7 @@ export class Avatar {
   static async make(url) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}), url); }
   constructor(asset, url) {
     addMoves(asset); this.bells = dumbbells(asset.bones); this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.morphs = asset.morphs; this.hair = asset.hair; this.anime = true; this.heading = 0; this.wearing = {}; this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
-    this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('StandG'); this.ward = new AnimeWardrobe(asset, this, url); this.face = new FaceManager(this);
+    this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('Idle'); this.ward = new AnimeWardrobe(asset, this, url); this.face = new FaceManager(this);
   }
   /** Mặc đồ: đối tượng, hoặc chuỗi nhận từ phòng chung. */
   async wear(w) {
@@ -44,7 +44,7 @@ export class Avatar {
     const a = this.act, moving = speed >= 0.15; if (a) { const c = this.anim.current, left = c.getClip().duration - c.time; if (moving && !a.air || !a.loop && (left < 0.22 || !c.isRunning())) this.stop(); }
     if (!this.act) {
       if (moving) { this.still = 0; const clip = speed > (this.anim.name === 'Run' ? 1.7 : 2) ? 'Run' : 'Walk'; this.anim.play(clip, { fade: 0.24, speed: Math.max(0.35, speed / SPEED[clip]) }); }
-      else if (!IDLES.includes(this.anim.name)) { this.anim.play('StandG', { fade: 0.32 }); this.still = 0; }
+      else if (!IDLES.includes(this.anim.name)) { this.anim.play('Idle', { fade: 0.32 }); this.still = 0; }
       else if ((this.still += dt) > 9) { this.still = 0; const l = IDLES.filter(n => n !== this.anim.name); this.anim.play(l[Math.floor(Math.random() * l.length)], { fade: 0.9 }); }
     }
     this.face.mood = this.act?.mood ?? this.mood ?? 'smile'; this._pose(dt, x, y, z, heading, look);
