@@ -5,7 +5,7 @@ from sim import *; from model import Brain
 SCEN = {'quen': dict(E=24, N=10, L=20), 'dong_nguoi_ban_do_lon': dict(E=12, N=20, L=30, size=(240, 300)), 'it_nguoi': dict(E=40, N=3, L=16), 'mua_bao': dict(E=24, N=10, L=20, storm=4.)}
 # Điều kiện chọn, đặt TRƯỚC khi xem kết quả: thắng luật chấm điểm về điểm thưởng ở mọi tình huống lạ, và không thua về mục tiêu, đa dạng, nhất quán tính cách.
 BASE = int(os.environ.get('LIFE_TEST', 9000))   # hạt giống bản đồ kiểm tra; lần chấm cuối dùng số chưa ai nhìn
-CAND = ['full', 'mlp', 'mappo', 'no_diversity', 'no_intrinsic', 'plain']
+CAND = ['full', 'full_ban', 'mlp', 'mappo', 'no_diversity', 'no_intrinsic', 'plain']
 def jsd(P):
     a, b = P[:, :, None], P[:, None]; m = (a + b) / 2; k = lambda x: (x * ((x + 1e-9) / (m + 1e-9)).log2()).sum(-1); d = (k(a) + k(b)) / 2; n = P.shape[1]; return (d.sum((1, 2)) / (n * (n - 1))).mean().item()
 def corr(a, b): a = a - a.mean(-1, keepdim=True); b = b - b.mean(-1, keepdim=True); return ((a * b).sum(-1) / (a.norm(dim=-1) * b.norm(dim=-1) + 1e-6)).mean().item()

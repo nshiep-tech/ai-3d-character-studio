@@ -80,3 +80,5 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - `src/world/ride.js`: 6 xe đạp và 2 thuyền máy tự dựng. Xe dùng va chạm của người đi bộ; thuyền chỉ đi ở chỗ đủ sâu, tránh bến, thuyền neo, chân cổng đỏ, đê và người đang tắm. Lên bờ được khi cách chỗ đứng được dưới 4 m. Chỉ dùng khi đi một mình vì máy bạn bè chưa thấy xe.
 - `src/world/life/tale.js`: cốt truyện gốc "Đêm đèn sáng", 5 chương, 10 bước, lời viết sẵn. Tiến độ lưu cùng chuyện làng. Ẩn, tiếp tục hoặc kể lại trong mục Cư dân.
 - `src/world/glow.js`: cột sáng ở chỗ cần tới và đêm thả đèn.
+
+Bộ não đang dùng đã đạt đủ tiêu chuẩn đặt trước, xem [báo cáo](BAO_CAO_BO_NAO.md).

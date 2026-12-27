@@ -14,11 +14,11 @@ Một mạng nhỏ dùng chung cho mọi cư dân. Mạng chỉ chọn **đi đ�
 | `report.py`, `export.py` | Vẽ hình, phim phát lại; xuất trọng số cho trang web |
 | `make_notebook.py` | Gói tất cả thành sổ Kaggle |
 
-Chạy: `python train.py full 0 300 ck`, `LIFE_TEST=70000 python evaluate.py ck ra`, `python export.py ck/full_0.pt ../public/models/brain.json ../tests/data/brain_mau.json`.
+Chạy: `python train.py full 0 300 ck`, `LIFE_TEST=70000 python evaluate.py ck ra`, `python export.py ket_qua/full_ban_0.pt ../public/models/brain.json ../tests/data/brain_mau.json`.
 
 ## Đã chỉnh gì sau khi xem các lần chấm thử
 
-Các lần chấm thử dùng hạt giống 9000. Điều kiện đạt không đổi. Lần chấm cuối dùng hạt giống 70000 trở lên.
+Các lần chấm thử dùng hạt giống 9000. Điều kiện đạt không đổi. Lần chấm trên Kaggle dùng hạt 70000 trở lên (không bản nào đạt). Bản học tiếp `full_ban` chọn trên hạt 40000, chấm chốt trên hạt 110000 (đạt). Học tiếp: `LIFE_PALS=.15 LIFE_GUIDE=.6 LIFE_INIT=ck/full python train.py full_ban 0 100 ck2`. Báo cáo: `docs/BAO_CAO_BO_NAO.md`.
 
 - Trò chuyện chỉ tính khi có người cùng nói; đứng đợi một mình bị trừ điểm tăng dần.
 - Mục tiêu mới bốc theo tính cách và sở thích.

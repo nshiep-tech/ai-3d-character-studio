@@ -2,7 +2,7 @@
 import sys, json, os, glob, torch, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; from matplotlib.animation import FuncAnimation, PillowWriter
 from sim import *; from evaluate import play, load
 plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False, 'axes.grid': True, 'grid.color': '#e6e9f0', 'axes.axisbelow': True, 'figure.facecolor': 'white'}); COL = ['#2f6fe0', '#e07b2f', '#1d9a6c', '#a04fc0', '#c0392b', '#6b7280', '#b08900', '#0e8a9a', '#d6487e']
-NAME = {'full': 'Đầy đủ (GRU)', 'mlp': 'Không trí nhớ mạng', 'mappo': 'MAPPO', 'no_personality': 'Bỏ tính cách', 'no_memory': 'Bỏ trí nhớ', 'no_intrinsic': 'Bỏ tò mò', 'no_social': 'Bỏ quan hệ', 'no_diversity': 'Bỏ thưởng đa dạng', 'plain': 'PPO trơn', 'luat_cham_diem': 'Luật chấm điểm', 'thoi_khoa_bieu': 'Thời khóa biểu', 'ngau_nhien': 'Ngẫu nhiên'}
+NAME = {'full': 'Đầy đủ (GRU)', 'full_ban': 'Đầy đủ, học thêm giao tiếp', 'mlp': 'Không trí nhớ mạng', 'mappo': 'MAPPO', 'no_personality': 'Bỏ tính cách', 'no_memory': 'Bỏ trí nhớ', 'no_intrinsic': 'Bỏ tò mò', 'no_social': 'Bỏ quan hệ', 'no_diversity': 'Bỏ thưởng đa dạng', 'plain': 'PPO trơn', 'luat_cham_diem': 'Luật chấm điểm', 'thoi_khoa_bieu': 'Thời khóa biểu', 'ngau_nhien': 'Ngẫu nhiên'}
 VN = ['nghỉ', 'ăn', 'học', 'làm việc', 'mua sắm', 'trò chuyện', 'đi dạo', 'thể dục', 'đọc sách', 'ngắm cảnh', 'câu cá', 'chăm hoa']
 def head(f, t): f.suptitle(f'{t}\nNGUYỄN SỸ HIỆP, Trường Đại học CNTT&TT, Đại học Thái Nguyên', fontsize=11)
 def main(d, ck):
