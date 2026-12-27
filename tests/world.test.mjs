@@ -93,4 +93,10 @@ test('đi bộ được từ phòng ngủ tới mọi khu; không xuống đư�
 
 test('cầu và cầu tàu: bậc đủ thấp để bước', () => { for (const b of BRIDGES) { let y = b.base; for (const s of b.slabs) { assert.ok(Math.abs(s.y - y) <= STEP_UP, b.id); y = s.y; } } });
 
+test('lối đi qua hầm cổng đỏ và giàn tử đằng thông suốt, đỉnh đồi nhìn thấy núi Phú Sĩ', () => {
+  const { boxes } = outdoorColliders(), hit = (x, z) => boxes.some(b => { const y = groundHeight(x, z); return x > b.x[0] - 0.3 && x < b.x[1] + 0.3 && z > b.z[0] - 0.3 && z < b.z[1] + 0.3 && b.y[1] > y + 0.3 && b.y[0] < y + 1.6; });
+  for (const [a, b] of [[[72, 0], [70, -12]], [[70, -12], [64, -24]], [[84, 21], [101, 21]]]) for (let i = 0; i <= 60; i++) { const x = a[0] + (b[0] - a[0]) * i / 60, z = a[1] + (b[1] - a[1]) * i / 60; assert.ok(!hit(x, z), `${x},${z}`); }
+  const eye = [86, groundHeight(86, -31) + 1.5, -31], peak = [-120, 170, 770];
+  for (let i = 1; i < 60; i++) { const t = i / 400, x = eye[0] + (peak[0] - eye[0]) * t, y = eye[1] + (peak[1] - eye[1]) * t, z = eye[2] + (peak[2] - eye[2]) * t; assert.ok(!TREES.some(k => Math.hypot(k.x - x, k.z - z) < 1.9 * k.s && groundHeight(k.x, k.z) + 6 * k.s > y), `cây che núi tại ${x},${z}`); }
+});
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });

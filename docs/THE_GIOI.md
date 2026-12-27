@@ -15,7 +15,7 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 
 - `layout.js` bố cục, `terrain.js` cao độ và mực nước, `nav.js` va chạm, `props.js` vị trí nhà, tường, cây, cầu, đèn.
 - `kit.js` bộ dựng công trình (một tấm vật liệu chung, mỗi khu một lưới), `districts.js` công trình chín khu, thuyền, tàu.
-- `anime.js` chất liệu hoạt hình, tán lá, nước, biển. `ground.js` màu và loại mặt đất. `scenery.js` đất, đường, cây, hoa, đá, đèn. `vista.js` cảnh ngoài ranh giới (chỉ để ngắm). `sky.js` trời, mây, bốn thời điểm.
+- `anime.js` chất liệu hoạt hình, tán lá, nước, biển. `ground.js` màu và loại mặt đất. `scenery.js` đất, đường, cây, hoa, đá, đèn. `vista.js` cảnh ngoài ranh giới (chỉ để ngắm). `sky.js` trời, mây, năm thời điểm (thêm Ban đêm có trăng; nút trăng/mặt trời ở góc trái đổi nhanh).
 - `manager.js` nạp module theo khoảng cách.
 - `tools/world_docs.mjs` vẽ mặt bằng và mặt cắt từ bố cục.
 - `boot.js` hiện tiêu đề và tiến độ trước rồi mới tải 3D, `quality.js` chọn mức đồ họa. Máy hết bộ nhớ đồ họa thì trang tự mở bản nhẹ; mở tay bằng `?nhe=1`.
@@ -37,3 +37,11 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Ngồi, nằm, sắp xếp đồ, ra lệnh bằng chữ vẫn chỉ có ở trang studio.
 - Bàn ghế trong lớp và đồ trong phòng ngủ là vật cản theo hộp; lớp học nhận ánh sáng ngoài trời nên khác trang studio.
 - Chưa đo tốc độ khung hình trên máy có card đồ họa và điện thoại thật.
+
+## Cảnh Nhật Bản
+
+- `fuji.js` núi Phú Sĩ bên kia vịnh, tuyết và sương đổi màu theo thời điểm. Chỉ để ngắm. Thấy rõ từ đồi rừng, bãi cát, bến cá, cửa sổ phòng ngủ và trục phố ra biển.
+- `scenic.js` chùa năm tầng, hầm cổng torii, giàn tử đằng, cờ cá chép qua sông, rèm noren và lồng đèn trước cửa hàng. Vị trí và vật cản khai báo ở `props.js` (`PAGODA`, `TORII`, `PERGOLA`, `CARPS`, `ROWBOAT`).
+- `boats.js` thân thuyền cong nối từ các mặt cắt: thuyền câu, thuyền đèn câu mực, thuyền buồm, thuyền lồng đèn, phà, thuyền gỗ. Đội thuyền khai báo ở `FLEET` trong `districts.js`.
+- `grass.js` cỏ và lau: ba tấm cong bắt chéo mang ảnh lá vẽ tay, màu gốc lấy theo màu đất.
+- Mái ngói: `Kit.slope`, `Kit.hip`, `Kit.gable` dựng mặt võng, góc vểnh, gờ nóc; ngói lặp theo mét thật nhờ `roofMaterial()`, nên mỗi khu có hai nhóm vẽ.

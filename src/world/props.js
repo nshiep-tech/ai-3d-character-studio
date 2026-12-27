@@ -42,7 +42,12 @@ export const WALLS = [
 ];
 
 export const PAVILIONS = [{ zone: 'park', x: -97, z: 21.5, name: 'Đình bên hồ' }];
-export const TORII = [{ zone: 'forest', x: 71, z: -7, yaw: 0.1 }];
+/** Hầm cổng torii dọc hai đoạn đầu đường mòn lên đồi. */
+export const TORII = [[[72, 0], [70, -12], 0.2, 0.9, 10], [[70, -12], [64, -24], 0.12, 0.86, 9]].flatMap(([a, b, t0, t1, n]) => Array.from({ length: n }, (_, i) => { const t = t0 + (t1 - t0) * i / (n - 1); return { zone: 'forest', x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), half: i || a[1] ? 1.5 : 2 }; }));
+/** Chùa năm tầng trên sườn đồi, đứng cạnh núi Phú Sĩ khi nhìn từ đỉnh. */
+export const PAGODA = { x: 75.6, z: -19.5, half: 3.5, h: 15 };
+/** Dây cờ cá chép qua sông (z), giàn tử đằng, thuyền gỗ trên bãi: [x, z, góc]. */
+export const CARPS = [-9, -14.5], PERGOLA = { x: [86.4, 98.4], z: 21, half: 1.55, h: 2.75 }, ROWBOAT = [-4.5, 71.5, 28];
 export const TOWER = { x: HILL.x, z: HILL.z, half: 1.6, h: 9 };
 export const GAZEBO = { x: 78, z: 31, r: 2.7 }, FOUNTAIN = { x: 78, z: 21, r: 2.1 };
 export const DOOR = { x: -57, z: 70 };
@@ -66,7 +71,7 @@ const FIXED = [
   ...[-9, -16, -24.5, -32].flatMap(z => [['school', 'sakura', 9.9, z, 0.95], ['school', 'sakura', 18, z, 0.95]]), ...[-18, -11, -4].map(x => ['school', 'sakura', x, -7, 0.8]), ['school', 'broad', 24, -45, 1.1], ['school', 'broad', 31, -46, 1], ['school', 'broad', 28, -34, 1], ['school', 'sakura', 32.5, -38, 1], ['school', 'broad', 24, -33, 0.9], ['school', 'broad', 4, -47.4, 0.9], ['school', 'broad', 33.4, -56, 1],
   ...[-50, -40, -30, -20, -12, 9, 16, 27].map(z => ['riverside', 'sakura', 57.4, z, 1]), ...[-52, -42, -32, -22, -12].map(z => ['riverside', 'sakura', 40.4, z, 0.85]),
   ['park', 'sakura', -56, 8], ['park', 'sakura', -96, 8.5], ['park', 'sakura', -88, 31, 0.9], ['park', 'sakura', -56.5, 30], ['park', 'willow', -87.6, 14, 1.15], ['park', 'sakura', -84, 11.8, 1.25], ['park', 'willow', -65.5, 28.6, 1], ['residential', 'sakura', -49.9, -38.6, 0.8], ['residential', 'maple', -41.8, -29.8, 0.75], ['residential', 'sakura', -42, -7.6, 0.75],
-  ...[[68, 12], [88, 12], [67, 30], [90, 30]].map(p => ['flower', 'sakura', ...p]),
+  ...[[68, 12], [88, 12], [67, 30], [90, 30]].map(p => ['flower', 'sakura', ...p]), ...[[80.6, -22.5, 0.7], [70.4, -21, 0.85], [79.6, -15.4, 0.8], [72.4, -14.6, 0.75]].map(p => ['forest', 'sakura', ...p]),
   ...[-55, -41, -33, -21, -15, -7, 2, 8].map((x, i) => ['seaside', i % 3 === 1 ? 'palm' : 'shorepine', x, 60.4 + 6 * (i % 2), 0.9]),
 ];
 // cây lớn dọc phố chính, anh đào chỉ dành cho trục cảnh quan, bờ sông và lối ngắm biển
@@ -79,7 +84,7 @@ const HEAD = { id: 'headland', x: [-104, -68], z: [46, 88] };
 function trees() {
   const r = rng(97), l = FIXED.map(([zone, kind, x, z, s = 1]) => ({ zone, kind, x, z, s }));
   const busy = (x, z) => roadGap(x, z) < 1.3 || moduleRects.some(q => inRect(x, z, q, 2.4)) || BUILDINGS.some(q => inRect(x, z, q, 2.6)) || HOUSES.some(h => inRect(x, z, houseRect(h), 1.6)) || RESERVED.some(q => inRect(x, z, q, 1.4)) || Math.hypot(x - SHRINE_AT[0], z - SHRINE_AT[1]) < 7.5 || (Math.abs(x - AXIS) < 8 && z > 0) || (Math.abs(x - 78) < 7.5 && z > 0 && z < 18) || Math.hypot(x - DOOR.x, z - DOOR.z) < 3 || PLAZAS.some(q => inRect(x, z, q, 1)) ||
-    groundHeight(x, z) < waterLevel(x, z) + 0.7 || PAVILIONS.some(p => Math.hypot(x - p.x, z - p.z) < 5.5) || Math.hypot(x - TOWER.x, z - TOWER.z) < 6 || (Math.abs(x - 86) < 6.5 && z > -36 && z < -13) || Math.hypot(x - GAZEBO.x, z - GAZEBO.z) < 13 && z < 38 || Math.hypot(x - LIGHTHOUSE.x, z - LIGHTHOUSE.z) < 11 || Math.abs(z - 59) < 2.6 || BRIDGES.some(b => Math.abs((b.axis === 'z' ? x : z) - b.at) < b.half + 2 && (b.axis === 'z' ? z : x) > b.from - 2 && (b.axis === 'z' ? z : x) < b.to + 2);
+    groundHeight(x, z) < waterLevel(x, z) + 0.7 || PAVILIONS.some(p => Math.hypot(x - p.x, z - p.z) < 5.5) || Math.hypot(x - TOWER.x, z - TOWER.z) < 6 || Math.hypot(x - PAGODA.x, z - PAGODA.z) < 7 || segDist(x, z, [85, -33], [75, -18]) < 6 || (Math.abs(x - 86) < 6.5 && z > -36 && z < -13) || Math.hypot(x - GAZEBO.x, z - GAZEBO.z) < 13 && z < 38 || Math.hypot(x - LIGHTHOUSE.x, z - LIGHTHOUSE.z) < 11 || Math.abs(z - 59) < 2.6 || BRIDGES.some(b => Math.abs((b.axis === 'z' ? x : z) - b.at) < b.half + 2 && (b.axis === 'z' ? z : x) > b.from - 2 && (b.axis === 'z' ? z : x) < b.to + 2);
   for (const [id, kind, n] of PLANTING) {
     const Z = id === 'headland' ? HEAD : ZONES.find(z => z.id === id), gap = id === 'forest' ? 2.7 : 3.6;
     for (let k = 0, tries = 0; k < n && tries < n * 60; tries++) {
@@ -132,7 +137,8 @@ export function outdoorColliders() {
   for (const t of TREES) post(t.x, t.z, 0.22 * t.s);
   for (const l of [...LAMPS, ...POLE_LINES.flat()]) post(l.x, l.z, 0.12);
   for (const p of PAVILIONS) for (const sx of [-2.4, 2.4]) for (const sz of [-2.4, 2.4]) post(p.x + sx, p.z + sz, 0.16);
-  for (const t of TORII) for (const s of [-2, 2]) post(t.x + s * Math.cos(t.yaw), t.z - s * Math.sin(t.yaw), 0.2);
+  for (const t of TORII) for (const s of [-2, 2]) post(t.x + s / 2 * t.half * Math.cos(t.yaw), t.z - s / 2 * t.half * Math.sin(t.yaw), 0.17);
+  post(PAGODA.x, PAGODA.z, PAGODA.half, PAGODA.h); post(ROWBOAT[0], ROWBOAT[1], 1, 1); { const P = PERGOLA, n = Math.round((P.x[1] - P.x[0]) / 2.6); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) post(P.x[0] + (P.x[1] - P.x[0]) * i / n, P.z + s * P.half, 0.1); } for (const z of CARPS) for (const s of [-1, 1]) post(WATER.river.center(z) + s * 8.4, z, 0.12);
   post(TOWER.x, TOWER.z, TOWER.half, 9); post(LIGHTHOUSE.x, LIGHTHOUSE.z, 2, LIGHTHOUSE.tower); boxes.push({ x: [-98.5, -92.6], z: [71, 75], y: [3, 9] });
   post(FOUNTAIN.x, FOUNTAIN.z, FOUNTAIN.r, 1); for (let i = 0; i < 6; i++) post(GAZEBO.x + Math.cos(i * Math.PI / 3) * GAZEBO.r, GAZEBO.z + Math.sin(i * Math.PI / 3) * GAZEBO.r, 0.14);
   for (const [x, z, a] of CARS) { const flip = Math.abs(a) === 90; boxes.push({ x: [x - (flip ? 1.65 : 0.75), x + (flip ? 1.65 : 0.75)], z: [z - (flip ? 0.75 : 1.65), z + (flip ? 0.75 : 1.65)], y: [groundHeight(x, z) - 1, groundHeight(x, z) + 1.5] }); }

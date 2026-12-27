@@ -19,8 +19,8 @@ const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà bên biển', -21.8, 73.2, -2.2], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
-  ['Trường học', 14, -12, Math.PI], ['Sân trường', -7, -12, Math.PI], ['Lớp học', 20.1, -52, Math.PI], ['Hội trường', -18.5, -51.6, Math.PI], ['Bãi đất trống', 17, -20, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đỉnh đồi rừng', 84.5, -34, 0.1],
-  ['Điểm hẹn', 14, 9, 0], ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
+  ['Trường học', 14, -12, Math.PI], ['Sân trường', -7, -12, Math.PI], ['Lớp học', 20.1, -52, Math.PI], ['Hội trường', -18.5, -51.6, Math.PI], ['Bãi đất trống', 17, -20, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đồi ngắm Phú Sĩ', 86, -31, -0.33], ['Hầm cổng đỏ', 72.4, 2.6, 3.3], ['Giàn tử đằng', 85, 21, Math.PI / 2], ['Cờ cá chép', 47, -1.4, Math.PI],
+  ['Điểm hẹn', 14, 9, 0], ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Phú Sĩ bên vịnh', -13, 73.5, -0.14], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
 ];
 
 export async function start() {
@@ -61,7 +61,8 @@ export async function start() {
 
   // ---- giao diện
   let net = null; const shared = {}; // cửa, đèn dùng chung khi đi cùng nhau
-  const setTime = k => { time = k; panel?.press('time', k); sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
+  const paintSky = () => { const n = TIMES[time].night; $('sky').firstChild.innerHTML = n ? '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400l1.400-1.400M17 7l1.400-1.400"/>' : '<path d="M19.500 14.500A8 8 0 019.500 4.500a8 8 0 1010 10z"/>'; $('sky').lastChild.textContent = n ? 'Ban ngày' : 'Ban đêm'; };
+  const setTime = k => { time = k; paintSky(); panel?.press('time', k); sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
   $('map').onclick = () => $('map').classList.toggle('big');
   let near = null, turnTo = null, running = false, aim = null, before = null, panel = null;
   // ---- động tác: quay về phía bạn gần nhất, không có ai thì quay ra máy quay
@@ -84,7 +85,7 @@ export async function start() {
     quality: v => { if ((v === 'lite') === LITE) return; const u = new URL(location.href); v === 'lite' ? u.searchParams.set('nhe', 1) : u.searchParams.delete('nhe'); finish(); location.href = u; },
     /** Mở mục Nhân vật thì quay ra trước mặt để thấy đồ đang thay; đóng lại thì về góc cũ. */
     tab: name => { if (name === 'char') { before ??= [pitch, first ? 4.5 : dist]; look(actor.heading + Math.PI - 0.3, 0.05, 2.7); } else if (before) { look(actor.heading, ...before); before = null; } size(); },
-  }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
+  }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); paintSky(); $('sky').onclick = () => { setTime(TIMES[time].night ? 'day' : 'night'); net?.share(); }; panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
   /** Ghế gần thì ngồi, cửa hoặc đèn gần thì bật tắt. */
   const interact = () => { if (!near) return; if (near.seat) { const [x, z, h, y] = near.seat; Object.assign(actor, { x, z, y, heading: h }); turnTo = null; me.perform('SitChair', { loop: true, lift: 0.015 }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;

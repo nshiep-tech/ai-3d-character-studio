@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, WATER, LIGHTHOUSE, HEADLAND, RAIL, LEVEL, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
 import { groundHeight as gh, rawHeight, riverLevel, slope, waterLevel, STEP } from './terrain.js';
-import { TREES, SEASONS, DOOR, STONE_LANTERNS, WALLS, BRIDGES, FOUNTAIN, roadGap } from './props.js';
-import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, grassTuft, grassMaterial, waterMaterial, seaMaterial, softDot } from './anime.js';
+import { TREES, SEASONS, DOOR, STONE_LANTERNS, WALLS, BRIDGES, FOUNTAIN, roadGap, paveLift } from './props.js';
+import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, waterMaterial, seaMaterial, softDot } from './anime.js';
 import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
 import { buildVista } from './vista.js';
+import { grassCard, grassMat, wind } from './grass.js';
 import { SMALL, LITE } from './quality.js';
 
 const C = c => new THREE.Color(c);
@@ -142,12 +143,12 @@ export async function buildScenery(scene, { light = false, say }) {
 
   await say('Đang trồng hoa và cỏ');
   // ---- cỏ: chỉ mọc quanh người đi, các ô được dời theo bước chân
-  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassTuft(), grassMaterial(), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; root.add(tufts);
+  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassCard(), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
   const sow = () => {
     const ci = Math.floor(focus.x / GC), cj = Math.floor(focus.z / GC); let dirty = 0;
     for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const s = (((i % GN) + GN) % GN) * GN + (((j % GN) + GN) % GN), k = i + ',' + j; if (slots[s] === k || dirty > 3 && slots[s]) continue; slots[s] = k; dirty++;
-      const q = rng(Math.abs(i * 7919 + j * 104729) + 11); q(); for (let n = 0; n < GD; n++) { const x = (i + q()) * GC, z = (j + q()) * GC, h = 0.7 + q() * 0.9, ok = Math.abs(x) < 107.5 && z > -73.5 && z < 97 && grassy(x, z, 0.1); dummy.position.set(x, ok ? gh(x, z) : -50, z); dummy.rotation.set(0, x * 11, 0); dummy.scale.setScalar(ok ? h : 0); dummy.updateMatrix(); tufts.setMatrixAt(s * GD + n, dummy.matrix); } }
-    if (dirty) tufts.instanceMatrix.needsUpdate = true;
+      const q = rng(Math.abs(i * 7919 + j * 104729) + 11); q(); for (let n = 0; n < GD; n++) { const x = (i + q()) * GC, z = (j + q()) * GC, h = 0.7 + q() * 0.9, ok = Math.abs(x) < 107.5 && z > -73.5 && z < 97 && grassy(x, z, 0.1); dummy.position.set(x, ok ? gh(x, z) : -50, z); dummy.rotation.set(0, x * 11, 0); dummy.scale.setScalar(ok ? h : 0); dummy.updateMatrix(); tufts.setMatrixAt(s * GD + n, dummy.matrix); if (ok) { groundColor(x, z, hue); tufts.setColorAt(s * GD + n, hue.lerp(tipHue, 0.05 + 0.13 * q())); } } }
+    if (dirty) { tufts.instanceMatrix.needsUpdate = true; if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true; }
   };
 
   // ---- hoa: luống bốn mùa, hoa dại, hoa trên mũi đất
@@ -175,11 +176,18 @@ export async function buildScenery(scene, { light = false, say }) {
     inst(flatten(new THREE.CircleGeometry(1, 12, 0.3, 5.8)).rotateX(-Math.PI / 2), toon('#5fb45e'), pads, (o, k) => { o.position.set(k.x, p.level + 0.012, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }); }
 
   // ---- cỏ lau và đám cỏ cát ven bãi
-  { const reed = []; for (let i = 0; i < 3000 && reed.length < 260; i++) { const x = -62 + r() * 98, z = 65.4 + r() * 4; if (Math.sin(x * 0.9) + r() > 0.7 && roadGap(x, z) > 0.3 && Math.hypot(x - DOOR.x, z - DOOR.z) > 3 && !(x > -38.5 && x < -22)) reed.push({ x, z, s: 1.6 + r() * 1.6 }); } inst(grassTuft(), grassMaterial(), reed, plant, { color: () => '#e6e2a0' }); }
+  { const reed = []; for (let i = 0; i < 3000 && reed.length < 150; i++) { const x = -62 + r() * 98, z = 65.4 + r() * 4; if (Math.sin(x * 0.9) + r() > 0.7 && roadGap(x, z) > 0.3 && Math.hypot(x - DOOR.x, z - DOOR.z) > 3 && !(x > -38.5 && x < -22) && !(x > -18.5 && x < -7.5)) reed.push({ x, z, s: 0.7 + r() * 0.65 }); } inst(grassCard(1.15, 0.72), grassMat('reed'), reed, plant, { color: (k, i) => ['#d9d59a', '#c9d08c', '#e6d9a6'][i % 3] }); }
   { // ô, khăn trải và vỏ thuyền trên bãi cát
     const wedge = new THREE.ConeGeometry(1.25, 0.5, 12, 1, true).toNonIndexed(); wedge.deleteAttribute('uv'); const col = []; for (let i = 0; i < wedge.attributes.position.count; i++) { const c = Math.floor(i / 6) % 2 ? C('#fffaf0') : C('#ff7a6b'); col.push(c.r, c.g, c.b); } wedge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const spots = [[-34, 69.5], [-22, 70.5], [-9, 69], [2, 70.8], [24, 69]].map(([x, z]) => ({ x, z })); inst(wedge, toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), spots, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + 2.15, k.z); o.rotation.z = 0.12; }, { cast: true });
     inst(flatten(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6)).translate(0, 1.2, 0), toon('#ffffff'), spots, (o, k) => { o.position.set(k.x, gh(k.x, k.z) - 0.05, k.z); }); inst(flatten(new THREE.BoxGeometry(1.1, 0.03, 2)), toon('#ffffff'), spots, (o, k) => { o.position.set(k.x + 0.9, gh(k.x + 0.9, k.z) + 0.04, k.z); }, { color: (k, i) => ['#7fc4ea', '#ffd56b', '#ffffff', '#ff9d8a', '#9fdcc0'][i] }); }
+
+  // ---- chùm tử đằng rủ dưới giàn, cánh anh đào rơi trên đường và cỏ
+  { const drop = paint(64, 128, g => { const q = rng(23); for (let i = 0; i < 90; i++) { const t = i / 90, w = 26 * (1 - t) ** 0.7 + 3, v = 215 + Math.floor(q() * 40); g.fillStyle = i % 9 ? `rgb(${v},${v},${v})` : '#ffffff'; g.beginPath(); g.ellipse(32 + (q() - 0.5) * 2 * w, 4 + t * 116, 5.5 - t * 2, 4.4 - t * 1.4, q() * 3, 0, 6.28); g.fill(); } }), card = merge([0, 1.571].map(a => new THREE.PlaneGeometry(0.42, 1.05).translate(0, -0.52, 0).rotateY(a + 0.4))), n = card.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+    const list = LITE ? town.racemes.filter((k, i) => i % 2) : town.racemes; inst(card, wind(toon('#ffffff', { map: drop, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#6a4a9a', emissiveIntensity: 0.3 }), '-position.y * .05', 'raceme'), list, (o, k) => { o.position.set(k.x, k.y, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }, { color: k => ['#b79af2', '#a583ea', '#cdb4fa', '#e6d3ff'][k.c], cast: false });
+    inst(crown(14, 0.5, ball(0, 0, 0, 0.6, 0.12), 41), leaf, list.filter((k, i) => i % 7 === 0), (o, k) => { o.position.set(k.x, k.y + 0.12, k.z); o.rotation.y = k.x * 3; }, { color: (k, i) => ['#8fd06a', '#a9da78'][i % 2] }); }
+  { const f = []; for (const t of TREES) if (t.kind === 'sakura') for (let i = 0; i < (LITE ? 22 : 60); i++) { const a = r() * 6.28, d = 0.5 + Math.sqrt(r()) * 3.6 * t.s, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (gh(x, z) > waterLevel(x, z) + 0.05) f.push({ x, z, s: 0.55 + r() * 0.7 }); }
+    inst(new THREE.CircleGeometry(0.055, 5).rotateX(-Math.PI / 2).scale(1, 1, 0.7), toon('#ffd3e2', { emissive: '#ffb3cd', emissiveIntensity: 0.18 }), f, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + paveLift(k.x, k.z) + 0.028, k.z); o.rotation.y = k.x * 31; o.scale.setScalar(k.s); }, { recv: true }); }
 
   // ---- đèn: bóng, quầng sáng, vũng sáng dưới chân đèn, tia hải đăng
   const dot = softDot(), add = (o, size) => new THREE.PointsMaterial({ map: dot, color: '#ffcf86', size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, ...o }), halo = add({}, 2.4);
@@ -216,14 +224,15 @@ export async function buildScenery(scene, { light = false, say }) {
     setTime(k) {
       for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05;
       bulb.emissiveIntensity = k.glow; halo.opacity = k.glow * 0.6; pool.opacity = k.night ? 0.55 : k.glow * 0.16; pools.visible = k.glow > 0.3; ray.opacity = k.night ? 0.42 : k.glow > 0.5 ? 0.12 : 0; beam.visible = ray.opacity > 0; fireflies.opacity = k.night ? 1 : 0.15;
-      for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
+      for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.moon ? 0.2 : k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
       sea.uniforms.uSun.value.set(...k.dir).normalize(); vista.setTime(k);
     },
     update(dt) {
       uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; sow(); vista.update(dt);
       for (const l of lods) { const d = Math.hypot(Math.max(l.x[0] - focus.x, 0, focus.x - l.x[1]), Math.max(l.z[0] - focus.z, 0, focus.z - l.z[1])), n = l.near.visible ? d < 26 : d < 20; l.near.visible = n; l.far.visible = !n; }
       beam.rotation.y = t * 0.35;
-      town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; });
+      town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; const u = b.userData; if (u.drift) { const o = Math.sin(t * 0.7 / u.drift + i) * u.drift; b.position.x = u.x + Math.cos(u.a) * o; b.position.z = u.z - Math.sin(u.a) * o; } });
+      town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });
       // tàu chạy qua khu ven biển rồi nghỉ một lát trong hầm; gác chắn hạ khi tàu tới gần
       const T = 46, u = t % (2 * T), dir = u < T ? 1 : -1, x = dir > 0 ? -110 + (u / T) * 260 : 150 - ((u - T) / T) * 260; town.train.forEach((m, i) => { m.position.set(x - (i ? 12.3 : 0), RAIL.y + 0.08, RAIL.z); m.visible = m.position.x > -80 && m.position.x < 114; });
       for (const g of town.gates) { const d = (g.userData.at - x + 6) * dir, down = d > -14 && d < 42, a = down ? 0 : 1.35; g.userData.a = (g.userData.a ?? 1.35) + (a - (g.userData.a ?? 1.35)) * (1 - Math.exp(-dt * 1.6)); g.rotation.z = -g.userData.s * g.userData.a; }

@@ -1,5 +1,6 @@
 // Cảnh nhìn xa ngoài ranh giới đi bộ: đất và rừng ven vịnh, phố xa, đảo, chim biển và ba lớp núi. Chỉ để ngắm, không va chạm.
 import * as THREE from 'three';
+import { buildFuji } from './fuji.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTime, rng, toon } from './anime.js';
 import { LEVEL, shoreline, MASTER_WORLD_LAYOUT as W } from './layout.js';
@@ -70,10 +71,12 @@ export function buildVista(root, groundColor) {
   range(0, 0, 215, 130, 34, 41, '#86c46a', '#3f8468', 0.08);
   range(0, 0, 330, 200, 72, 77, '#6fb58c', '#366c86', 0.25);
   range(0, 0, 560, 280, 135, 12, '#8fb6e4', '#5a7cbc', 0.45);
-  for (const [x, z, rad, h, s] of [[-90, 330, 10, 16, 5], [150, 430, 30, 30, 9], [60, 560, 40, 22, 3]]) { const g = new THREE.ConeGeometry(rad * 2.2, h, 14, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.3 * Math.sin(p.getX(i) * 0.3 + p.getZ(i) * 0.5 + s); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); mesh(g.translate(x, SEA + h / 2 - 1, z), toon('#6fa3a0')); }
+  range(-40, -60, 640, 70, 20, 5, '#8fb7d8', '#6f97c8', 0.5, -0.62, 0.42); // dải bờ bên kia vịnh, dưới chân núi Phú Sĩ
+  const fuji = buildFuji(root, uTime);
+  for (const [x, z, rad, h, s] of [[-150, 330, 10, 16, 5], [150, 430, 30, 30, 9], [60, 560, 40, 22, 3]]) { const g = new THREE.ConeGeometry(rad * 2.2, h, 14, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.3 * Math.sin(p.getX(i) * 0.3 + p.getZ(i) * 0.5 + s); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); mesh(g.translate(x, SEA + h / 2 - 1, z), toon('#6fa3a0')); }
 
   return {
-    setTime(tm) { for (const g of glow) g.emissiveIntensity = tm.glow; for (const q of ranges) q.m.color.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.night ? 0.4 : 1); },
+    setTime(tm) { fuji(tm); for (const g of glow) g.emissiveIntensity = tm.glow; for (const q of ranges) q.m.color.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.moon ? 0.2 : tm.night ? 0.4 : 1); },
     update() { for (const g of gulls) { const d = g.userData, a = uTime.value * d.sp + d.ph; g.position.set(d.cx + Math.cos(a) * d.rad, d.y + Math.sin(a * 3) * 0.6, d.cz + Math.sin(a) * d.rad); g.rotation.y = -a; g.scale.y = 0.4 + Math.abs(Math.sin(uTime.value * 4 + d.ph)) * 1.4; } },
   };
 }

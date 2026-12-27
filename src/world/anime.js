@@ -39,7 +39,7 @@ export function leafTexture(kind) {
   });
 }
 
-const sway = (shader, amount) => {
+export const sway = (shader, amount) => {
   shader.uniforms.uTime = uTime;
   shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
@@ -74,25 +74,6 @@ export const ball = (cx, cy, cz, rx, ry = rx) => r => {
   const a = r() * 6.28, u = r() * 2 - 1, d = 0.55 + 0.45 * Math.sqrt(r()), s = Math.sqrt(1 - u * u);
   return [[cx + Math.cos(a) * s * rx * d, cy + u * ry * d, cz + Math.sin(a) * s * rx * d], [cx, cy, cz]];
 };
-
-/** Bụi cỏ: vài lá nhọn, gốc đậm ngọn sáng. */
-export function grassTuft() {
-  const pos = [], col = [], nor = [], r = rng(19), base = C('#74b152'), tip = C('#d6ec94');
-  for (let i = 0; i < 7; i++) {
-    const a = r() * 6.28, d = r() * 0.14, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.16 + r() * 0.22, w = 0.022, lean = (r() - 0.5) * 0.16, b = r() * 6.28, dx = Math.cos(b) * w, dz = Math.sin(b) * w;
-    pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lean, h, z + lean * 0.6);
-    col.push(...base.toArray(), ...base.toArray(), ...tip.toArray()); for (let k = 0; k < 3; k++) nor.push(0, 1, 0);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return g;
-}
-export function grassMaterial() {
-  const m = new THREE.MeshToonMaterial({ gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide });
-  m.onBeforeCompile = s => { sway(s, 'position.y * position.y * .9'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
-  m.customProgramCacheKey = () => 'world-grass';
-  return m;
-}
 
 /** Nước kiểu vẽ: màu trời phản chiếu, gợn sóng ngang và đốm nắng. */
 export function waterMaterial({ deep, shallow, opacity = 0.92 }) {

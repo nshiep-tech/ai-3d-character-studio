@@ -1,13 +1,15 @@
 // Công trình của chín khu, dựng theo bảng tham khảo: nhà mái ngói hai tầng, phố cửa hàng, trường có tháp đồng hồ, làng chài, hải đăng...
 import * as THREE from 'three';
-import { Kit, buildingMaterial } from './kit.js';
+import { Kit, buildingMaterial, roofMaterial } from './kit.js';
+import { boat, yacht, ferry, lanternBoat, rowboat } from './boats.js';
+import { pagoda, toriiGate, wisteria, carpRope, shopDress } from './scenic.js';
 import { groundHeight as gh } from './terrain.js';
 import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
-import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES } from './props.js';
+import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES, PAGODA, CARPS, PERGOLA, ROWBOAT } from './props.js';
 import { rng } from './anime.js';
 
 // mỗi khu một họ màu mái để nhìn từ xa đã nhận ra khu: dân cư xanh xám, phố ấm, ven biển đất nung
-const ROOF = ['#9db0d8', '#adbddb', '#96a8cc', '#a3c2be', '#b6bfd6'], ROOFS = { shopping: ['#d0937c', '#8fa2c6', '#c98474', '#8fb0a4', '#b79a94'], seaside: ['#d98a6a', '#e09c78', '#cf7f66', '#7fb0b4', '#dc9270'] }, WALL = ['#ffffff', '#fbf1e2', '#eef4ff', '#fdeee8', '#f4f4f2'], SIGNS = ['sign', 'signFlower', 'signBook', 'signTea', 'signFish'], CLOTH = ['#e2574c', '#3f86b8', '#f0a63a', '#5fa463', '#a566a8'];
+const ROOF = ['#7b8bb0', '#8494b4', '#717f9c', '#7a98a0', '#8d92ab'], ROOFS = { shopping: ['#b57a62', '#7b8bb0', '#a86a56', '#7a9a92', '#94858c'], seaside: ['#c97f5e', '#d08a68', '#bf7458', '#6c9ea6', '#7b8bb0'] }, WALL = ['#ffffff', '#fbf1e2', '#eef4ff', '#fdeee8', '#f4f4f2'], SIGNS = ['sign', 'signFlower', 'signBook', 'signTea', 'signFish'], CLOTH = ['#e2574c', '#3f86b8', '#f0a63a', '#5fa463', '#a566a8'];
 const WOOD = '#8a6350', DARK = '#4a4560';
 
 /** Nhà hai tầng: chân tường gỗ, mái hiên quanh tầng một, ban công, mái hông. */
@@ -38,18 +40,11 @@ function shop(k, { w, d, floors, tint, v }) {
   k.at(w * 0.46, F + 0.4, f + 0.35, 90, q => q.box(0.75, 1.9, 0.16, 0, 0, 0, SIGNS[(tint * 2 + (v > 0.5)) % 5], '#ffffff')); k.box(0.1, 0.1, 0.5, w * 0.46, F + 2, f + 0.2, 'plain', DARK);
   for (const s of [-1, 1]) { k.cyl(0.24, 0.3, 0.4, s * w * 0.4, 0, f + 0.75, '#c97b57', 8); k.cyl(0.26, 0.26, 0.03, s * w * 0.4, 0.38, f + 0.75, '#6a5040', 8); }
   k.at(0, 0, 0, 180, q => { q.window(-w * 0.24, 0.95, f, 1.9, 1.3); q.window(w * 0.22, 0.1, f, 1.1, 2.1, 'door'); q.box(1.6, 0.1, 0.8, w * 0.22, 2.4, f + 0.4, 'awning', cloth); for (const x of [-0.2, -0.36]) q.box(0.7, 0.4, 0.4, w * x, 0, f + 0.35, 'plain', '#d98f6f'); if (floors > 1) for (const t of [-1, 1]) q.window(t * w * 0.23, F + 1.05, f, 1.9, 1.35); });
-  if (tint % 2) { k.box(0.9, 0.7, 0.05, -w * 0.12, 0.05, f + 1.2, SIGNS[tint]); } else k.box(0.95, 1.75, 0.7, w * 0.28, 0, f + 0.55, 'shopB', CLOTH[(tint + 1) % 5]);
-}
-function boat(k, len, color, cabin = true) {
-  const h = 1, w = len * 0.3, pts = [[-len / 2, w * 0.42], [len * 0.12, w / 2], [len / 2, 0]];
-  for (const s of [1, -1]) for (let i = 0; i < 2; i++) { const [a, b] = [pts[i], pts[i + 1]], A = [a[0], h, a[1] * s], B = [b[0], h + (i ? 0.45 : 0), b[1] * s], C = [b[0] * 0.9, -0.3, b[1] * 0.6 * s], D = [a[0] * 0.95, -0.3, a[1] * 0.6 * s]; k.quad(D, C, B, A, 'plain', '#fbf8f0'); const m = (p, q, t) => p.map((x, j) => x + (q[j] - x) * t), o = p => [p[0], p[1], p[2] + s * 0.03]; k.quad(o(m(D, A, 0.72)), o(m(C, B, 0.72)), o(m(C, B, 0.92)), o(m(D, A, 0.92)), 'plain', color); }
-  k.quad([-len / 2, h, -pts[0][1]], [-len / 2, h, pts[0][1]], [-len / 2 * 0.95, -0.3, pts[0][1] * 0.6], [-len / 2 * 0.95, -0.3, -pts[0][1] * 0.6], 'plain', '#fbf8f0');
-  k.quad([-len / 2, 0.8, w * 0.42], [len * 0.12, 0.8, w / 2], [len * 0.12, 0.8, -w / 2], [-len / 2, 0.8, -w * 0.42], 'plank'); k.tri([len * 0.12, 0.8, w / 2], [len / 2, 1.2, 0], [len * 0.12, 0.8, -w / 2], 'plank', '#ffffff', [0, 0], [1, 0.5], [0, 1]);
-  if (cabin) { k.box(len * 0.26, 1.5, w * 0.62, -len * 0.14, 0.8, 0, 'plain', '#fffdf6'); k.box(len * 0.265, 0.55, w * 0.64, -len * 0.14, 1.5, 0, 'plain', '#5f8fbf'); k.box(len * 0.32, 0.12, w * 0.75, -len * 0.14, 2.3, 0, 'plain', color); k.box(0.09, 2.2, 0.09, -len * 0.02, 2.3, 0, 'plain', DARK); k.beam([-len * 0.02, 4.4, 0], [len * 0.45, 1.5, 0], 0.03, DARK); }
+  shopDress(k, { w, d, f, F, floors, tint, v, cloth, sign: SIGNS[tint] });
 }
 
 export function buildDistricts(root) {
-  const arms = [], material = buildingMaterial(), kits = new Map(), kit = id => kits.get(id) ?? kits.set(id, new Kit()).get(id), r = rng(29);
+  const arms = [], material = buildingMaterial(), roofs = roofMaterial(), dress = g => (g.userData.roof ? [material, roofs] : material), kits = new Map(), kit = id => kits.get(id) ?? kits.set(id, new Kit()).get(id), r = rng(29);
   for (const h of HOUSES) kit(h.zone).at(h.x, gh(h.x, h.z), h.z, h.rot, k => (h.kind === 'shop' ? shop : house)(k, h));
 
   // ---- nhà chính: gian đông có hiên cửa, khối hai tầng ôm quanh
@@ -128,7 +123,8 @@ export function buildDistricts(root) {
   for (const [id, x, z, rot, own] of BENCHES) if (!own) bench(id, x, z, rot);
 
   // ---- đồi rừng: cổng torii, tháp ngắm cảnh
-  { const k = kit('forest'), y = gh(TOWER.x, TOWER.z); for (const t of TORII) k.at(t.x, gh(t.x, t.z), t.z, t.yaw * 57.3, q => { for (const s of [-2, 2]) { q.cyl(0.2, 0.17, 3.7, s, 0, 0, '#e2573f', 10); q.cyl(0.32, 0.28, 0.35, s, 0, 0, DARK, 10); } q.box(5.4, 0.28, 0.42, 0, 3.65, 0, 'plain', '#e2573f'); q.box(5.9, 0.16, 0.6, 0, 3.93, 0, 'plain', DARK); q.box(4.6, 0.2, 0.26, 0, 2.95, 0, 'plain', '#e2573f'); q.box(0.4, 0.55, 0.1, 0, 3.12, 0, 'sign'); });
+  { const k = kit('forest'), y = gh(TOWER.x, TOWER.z); for (const t of TORII) k.at(t.x, gh(t.x, t.z), t.z, t.yaw * 57.3, q => toriiGate(q, t.half ?? 2));
+    k.at(PAGODA.x, gh(PAGODA.x, PAGODA.z), PAGODA.z, 0, q => pagoda(q));
     k.at(TOWER.x, y, TOWER.z, 0, q => { q.box(3.6, 0.5, 3.6, 0, -0.3, 0, 'block', '#cfcbd6', 2); for (const a of [-1.2, 1.2]) for (const b of [-1.2, 1.2]) q.beam([a * 1.25, 0, b * 1.25], [a, 6.4, b], 0.24, '#f4eee6'); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { q.beam([-1.4, i * 2.1 + 0.2, s * 1.4], [1.3, i * 2.1 + 2.2, s * 1.3], 0.1, '#e6e0ea'); q.beam([s * 1.4, i * 2.1 + 2.2, -1.3], [s * 1.4, i * 2.1 + 0.2, 1.4], 0.1, '#e6e0ea'); } q.box(4, 0.2, 4, 0, 6.4, 0, 'plank'); q.box(3, 2, 3, 0, 6.6, 0, 'window'); for (const s of [-1.95, 1.95]) { q.box(4, 0.08, 0.08, 0, 7.5, s, 'plain', WOOD); q.box(0.08, 0.08, 4, s, 7.5, 0, 'plain', WOOD); } q.hip(3, 3, 8.6, 1.5, 0.7, '#7a5a5c'); q.cyl(0.05, 0.05, 1.6, 0, 10, 0, '#cfd3de', 6); }); }
 
   // ---- vườn hoa: đài phun nước, chòi lục giác
@@ -152,12 +148,13 @@ export function buildDistricts(root) {
     k.box(5, 5.6, 7, 108.2, RY - 0.3, RAIL.z, 'block', '#d5d1da', 2.2); k.quad([105.65, RY + 0.02, 57], [105.65, RY + 0.02, 61], [105.65, RY + 4.6, 61], [105.65, RY + 4.6, 57], 'plain', '#2b2740'); k.box(5, 5.6, 6.4, -73, RY - 0.3, RAIL.z, 'block', '#d5d1da', 2.2); k.quad([-70.45, RY + 0.02, 61], [-70.45, RY + 0.02, 57], [-70.45, RY + 4.6, 57], [-70.45, RY + 4.6, 61], 'plain', '#2b2740');
     for (const [x, half] of [[-46, 3.4], [14, 2.7]]) for (const s of [-1, 1]) { const px = x + s * half, pz = RAIL.z - s * 2.6; k.at(px, RY, pz, 0, q => { for (let i = 0; i < 8; i++) q.box(0.16, 0.42, 0.16, 0, i * 0.42, 0, 'plain', i % 2 ? '#3a3548' : '#ffd23f'); q.beam([-0.55, 2.9, 0.12], [0.55, 3.5, 0.12], 0.14, '#ffd23f'); q.beam([-0.55, 3.5, 0.14], [0.55, 2.9, 0.14], 0.14, '#3a3548'); for (const y of [1.9, 2.45]) q.cyl(0.17, 0.17, 0.12, -0.22, y, 0.1, '#ff4b52', 10); q.box(0.4, 1, 0.5, s * 0.5, 0, 0, 'plain', '#f0a63a'); arms.push([px + s * 0.5, RY + 1, pz, s, x, half]); }); }
     // cổng đỏ giữa nước, điểm kết của trục cảnh quan
-    k.at(AXIS, LEVEL.sea - 3, 97, 0, q => { const V = '#e2503c'; for (const s of [-1, 1]) { q.cyl(0.62, 0.5, 11, s * 4.2, 0, 0, V, 12); q.cyl(0.85, 0.8, 1.2, s * 4.2, 2.4, 0, '#cfcad2', 12); for (const z of [-2, 2]) { q.cyl(0.32, 0.28, 6.6, s * 4.2, 0, z, V, 8); q.beam([s * 4.2, 5.6, z], [s * 4.2, 5.6, 0], 0.26, V); } } q.box(10.6, 0.55, 0.6, 0, 8.6, 0, 'plain', V); q.box(0.9, 1.6, 0.4, 0, 9.1, 0, 'plain', '#f2c14e'); for (const s of [-1, 1]) { q.beam([0, 11.1, 0], [s * 6.6, 11.6, 0], 0.85, V); q.beam([0, 11.65, 0], [s * 7, 12.2, 0], 0.5, '#4a4560'); } });
+    k.at(AXIS, LEVEL.sea - 3, 97, 0, q => { const V = '#e2503c'; for (const s of [-1, 1]) { q.cyl(0.62, 0.5, 11, s * 4.2, 0, 0, V, 12); q.cyl(0.85, 0.8, 1.2, s * 4.2, 2.4, 0, '#cfcad2', 12); for (const z of [-2, 2]) { q.cyl(0.32, 0.28, 6.6, s * 4.2, 0, z, V, 8); q.beam([s * 4.2, 5.6, z], [s * 4.2, 5.6, 0], 0.26, V); } } q.box(10.6, 0.55, 0.6, 0, 8.6, 0, 'plain', V); q.box(0.9, 1.6, 0.4, 0, 9.1, 0, 'plain', '#f2c14e'); const arc = (w, y) => i => { const t = i / 6 - 1; return [t * w, y + 0.62 * Math.abs(t) ** 2.6, 0]; }; for (let i = 0; i < 12; i++) { const a = arc(6.6, 11.05), b = arc(7.05, 11.62); q.beam(a(i), a(i + 1), 0.85, V); q.beam(b(i), b(i + 1), 0.55, '#3f3a52'); } });
     // cánh cửa đứng một mình trên bãi cát
     k.at(DOOR.x, gh(DOOR.x, DOOR.z), DOOR.z, 0, q => { q.box(2, 0.22, 1.3, 0, -0.14, 0, 'rock', '#e6e2e6'); for (const s of [-0.62, 0.62]) q.box(0.15, 2.35, 0.2, s, 0, 0, 'plain', '#fbf6ea'); q.box(1.5, 0.16, 0.24, 0, 2.35, 0, 'plain', '#fbf6ea'); q.at(-0.55, 0.06, 0, -105, u => { u.box(1.08, 2.25, 0.07, 0.54, 0, 0, 'plain', '#ffffff'); for (const y of [0.25, 1.25]) for (const z of [-0.045, 0.045]) u.box(0.72, 0.75, 0.012, 0.54, y, z, 'plain', '#e2d9c8'); u.box(0.07, 0.07, 0.2, 0.94, 1.05, 0, 'plain', '#e8b23c'); }); }); }
 
   // ---- đồ đường phố, đèn lồng, ga ven biển, miếu nhỏ, vòm hoa hồng
-  const vines = [];
+  const vines = [], racemes = []; wisteria(kit('flower'), PERGOLA, racemes);
+  { const [x, z, a] = ROWBOAT; kit('seaside').at(x, gh(x, z), z, a, k => rowboat(k)); }
   { for (const [x, z, a, c] of CARS) kit(z > 40 ? 'seaside' : 'residential').at(x, gh(x, z), z, a, k => {
       k.box(1.46, 0.62, 3.2, 0, 0.26, 0, 'plain', c); const A = [[-0.68, 0.88, -1.4], [0.68, 0.88, -1.4], [0.68, 0.88, 1.0], [-0.68, 0.88, 1.0]], T = [[-0.58, 1.5, -1.2], [0.58, 1.5, -1.2], [0.58, 1.5, 0.45], [-0.58, 1.5, 0.45]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; k.quad(A[j], A[i], T[i], T[j], 'window', '#dfe9f2'); } k.box(1.22, 0.07, 1.72, 0, 1.48, -0.38, 'plain', c);
       for (const s of [-0.5, 0.5]) { k.box(0.26, 0.16, 0.05, s, 0.58, 1.61, 'plain', '#fff6d8'); k.box(0.2, 0.18, 0.05, s, 0.58, -1.61, 'plain', '#d8483f'); } k.box(0.6, 0.14, 0.04, 0, 0.36, 1.62, 'plain', '#fffdf6');
@@ -179,17 +176,21 @@ export function buildDistricts(root) {
       const nx = n ? n.x - p.x : p.x - line[i - 1].x, nz = n ? n.z - p.z : p.z - line[i - 1].z, L = Math.hypot(nx, nz), s = [-nz / L, nx / L]; for (const h of [7.7, 7.1]) k.beam([p.x - s[0] * 0.8, y + h, p.z - s[1] * 0.8], [p.x + s[0] * 0.8, y + h, p.z + s[1] * 0.8], 0.1, '#8d8794');
       if (!n) return; const y2 = gh(n.x, n.z); for (const [o, h] of [[-0.7, 7.75], [0.7, 7.75], [-0.6, 7.15], [0.6, 7.15], [0, 6.3]]) { const P = t => [p.x + s[0] * o + nx * t, y + h + (y2 - y) * t - 0.55 * 4 * t * (1 - t), p.z + s[1] * o + nz * t]; for (let j = 0; j < 6; j++) k.beam(P(j / 6), P((j + 1) / 6), 0.028, '#3a3652'); } }); }
 
-  for (const [id, k] of kits) { const m = new THREE.Mesh(k.geometry(), material); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); root.add(m); }
+  for (const [id, k] of kits) { const g = k.geometry(), m = new THREE.Mesh(g, dress(g)); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); root.add(m); }
 
   // ---- vật chuyển động: thuyền nhấp nhô, tàu hai toa
-  const make = fn => { const k = new Kit(); fn(k); const m = new THREE.Mesh(k.geometry(), material); m.castShadow = true; root.add(m); return m; };
-  const boats = [[59.6, 80, 90, 7, '#3f86b8'], [67.2, 84, -90, 6.4, '#e2574c'], [73.6, 79, 90, 7.4, '#5fa463'], [81.2, 85, -90, 6, '#3f86b8'], [87.6, 81, 90, 7, '#e2574c'], [95.4, 84, 90, 5.6, '#f0a63a'], [40, 112, 20, 8, '#3f86b8'], [-14, 128, -30, 8, '#e2574c'], [10, 170, 10, 9, '#5fa463']].map(([x, z, a, len, c]) => { const m = make(k => boat(k, len, c)); m.position.set(x, LEVEL.sea + 0.1, z); m.rotation.y = a * Math.PI / 180; return m; });
+  const make = fn => { const k = new Kit(); fn(k); const g = k.geometry(), m = new THREE.Mesh(g, dress(g)); m.castShadow = true; root.add(m); return m; };
+  // thuyền: [cách dựng, x, z, hướng, trôi qua lại (m)]
+  const FLEET = [[k => boat(k, 7, '#2f6fa8'), 59.6, 80, 90], [k => boat(k, 6.4, '#d8483f'), 67.2, 84, -90], [k => boat(k, 7.6, '#3f8f6a', true), 73.6, 79, 90], [k => boat(k, 6, '#2f6fa8'), 81.2, 85, -90], [k => boat(k, 7, '#d8483f'), 87.6, 81, 90], [k => boat(k, 5.8, '#e09a34'), 95.4, 84, 90],
+    [k => boat(k, 9, '#2f6fa8', true), 44, 116, 200, 5], [k => lanternBoat(k), 4, 108, 12, 3], [k => yacht(k, 6.5, '#ffffff'), -38, 132, 160, 14], [k => yacht(k, 7, '#ffb5a0'), 26, 168, 195, 18], [k => yacht(k, 6, '#ffffff'), 74, 190, 170, 16], [k => ferry(k), 120, 300, 184, 60]];
+  const boats = FLEET.map(([fn, x, z, a, drift = 0]) => { const m = make(fn); m.position.set(x, LEVEL.sea + 0.1, z); m.rotation.y = a * Math.PI / 180; m.userData = { x, z, a: m.rotation.y, drift }; return m; });
+  const carps = CARPS.map(z => { const m = make(k => carpRope(k)); m.position.set(WATER.river.center(z), 6.1, z); return m; });
   const train = [0, 1].map(i => make(k => { k.box(11.4, 0.5, 2.1, 0, 0.35, 0, 'plain', '#4a4560'); k.box(12, 2.75, 2.5, 0, 0.75, 0, 'plain', '#fff6dc'); k.box(12.04, 0.75, 2.54, 0, 0.75, 0, 'plain', '#2f7fae'); k.box(12.04, 0.12, 2.54, 0, 1.62, 0, 'plain', '#f0a63a'); for (const s of [0, 180]) k.at(0, 0, 0, s, q => { for (const x of [-3.9, -1.3, 1.3, 3.9]) q.window(x, 1.85, 1.24, 1.75, 1.15); }); for (const s of [90, -90]) k.at(0, 0, 0, s, q => q.window(0, 1.9, 6, 1.9, 1.2)); k.box(11.6, 0.3, 2.2, 0, 3.5, 0, 'plain', '#b8bccb'); k.box(1.6, 0.35, 1.3, 2.4, 3.8, 0, 'shutter'); if (!i) { k.beam([-1.4, 3.8, 0], [-0.4, 4.6, 0], 0.07, DARK); k.beam([-0.4, 4.6, 0], [-1.2, 5.15, 0], 0.07, DARK); k.box(0.1, 0.06, 1.6, -1.2, 5.18, 0, 'plain', DARK); } for (const x of [-3.8, 3.8]) k.box(2.6, 0.55, 1.7, x, 0.05, 0, 'plain', '#3a3548'); }));
   // tàu đi vào hai cửa hầm: cắt phần thân nằm sau cửa
   const cut = material.clone(); cut.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 70.6), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 105.6)]; for (const m of train) m.material = cut;
   const gates = arms.map(([x, y, z, s, at, half]) => { const m = make(k => { for (let i = 0; i < 6; i++) k.box(half * 2 * 0.155, 0.09, 0.09, -s * (i + 0.5) * half * 2 * 0.155, 0, 0, 'plain', i % 2 ? '#3a3548' : '#ffd23f'); }); m.position.set(x, y, z); m.userData = { s, at }; return m; });
   const pots = HOUSES.filter(h => h.kind === 'shop').flatMap(h => [-1, 1].map(s => { const f = h.rot === 180 ? -1 : 1; return { x: h.x + s * h.w * 0.4 * f, z: h.z + f * (h.d / 2 + 0.75) }; }));
-  return { vines, pots, material, trainMaterial: cut, lampHead, boats, train, gates };
+  return { vines, pots, material, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
 }
 
 /** Vỏ quanh module: tường có khoét lỗ cửa, chân tường ốp gỗ, nẹp cửa. */
