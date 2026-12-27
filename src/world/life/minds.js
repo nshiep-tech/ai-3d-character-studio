@@ -20,28 +20,32 @@ const BAR = { child: ['work', 'fish'], elder: ['study'] };
 
 export class Community {
   /** folk: hồ sơ [{ name, pers, home: [x, z], range }]; spots: [{ act, x, z, cap }]; hour(): giờ trong ngày của thế giới. */
-  constructor(brain, folk, spots, hour) { this.brain = brain; this.spots = spots; this.hourOf = hour; this.folk = folk.map((f, i) => ({ ...f, i })); this.ax = spots.map(s => ACT[s.act]); this.reach = folk.map(f => spots.map((s, k) => k).filter(k => !(BAR[f.age] ?? []).includes(spots[k].act) && Math.hypot(spots[k].x - f.home[0], spots[k].z - f.home[1]) < (f.range ?? 80))); this.block = -1; }
+  constructor(brain, folk, spots, hour) { this.brain = brain; this.spots = spots; this.hourOf = hour; this.folk = folk.map((f, i) => ({ ...f, i })); this.ax = spots.map(s => ACT[s.act]); this.reach = folk.map(f => spots.map((s, k) => k).filter(k => !(BAR[f.age] ?? []).includes(spots[k].act) && Math.hypot(spots[k].x - f.home[0], spots[k].z - f.home[1]) < (f.range ?? 80)));
+    this.folk.forEach((f, i) => { if (f.habit !== 'swim') return; const l = this.reach[i], sea = l.filter(k => spots[k].how === 'Swim'); if (sea.length) this.reach[i] = l.filter(k => spots[k].act !== 'exercise' || spots[k].how === 'Swim'); }); // người thích tắm biển thì vận động là ra biển
+    this.block = -1; }
   begin(block) {
-    this.block = block; this.n = 0; const r = this.r = mulberry(block * 7919 + 17), N = this.folk.length;
+    this.at = null;     this.block = block; this.n = 0; const r = this.r = mulberry(block * 7919 + 17), N = this.folk.length;
     this.rel = Array.from({ length: N }, () => new Float32Array(N)); for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) if (r() < .3) this.rel[i][j] = this.rel[j][i] = r() * .5;
-    for (const f of this.folk) { f.taste = Array.from({ length: A }, () => clamp((r() + r() + r() - 1.5) * 2, -2, 2) * .5); f.like = ACTS.map((a, k) => dot(f.pers, a[3]) * .5 + f.taste[k]); f.vit = VITAL[f.age ?? 'adult']; f.need = NEEDS.map(() => r() * .7); f.h = new Float32Array(this.brain.H); f.fam = new Float32Array(this.spots.length); f.trace = new Float32Array(A); f.cur = this.reach[f.i][Math.floor(r() * this.reach[f.i].length)]; f.slot = 0; f.cool = 0; const s = this.spots[f.cur]; f.x = s.x; f.z = s.z; f.there = 1; f.el = 0; f.mood = 0; f.log = []; f.met = 0; this._wish(f); }
+    for (const f of this.folk) { f.taste = Array.from({ length: A }, () => clamp((r() + r() + r() - 1.5) * 2, -2, 2) * .5); { const h = ACT[f.habit === 'swim' ? 'exercise' : f.habit]; if (h !== undefined) f.taste[h] = 1; } f.like = ACTS.map((a, k) => dot(f.pers, a[3]) * .5 + f.taste[k]); f.vit = VITAL[f.age ?? 'adult']; f.need = NEEDS.map(() => r() * .7); f.h = new Float32Array(this.brain.H); f.fam = new Float32Array(this.spots.length); f.trace = new Float32Array(A); f.cur = this.reach[f.i][Math.floor(r() * this.reach[f.i].length)]; f.slot = 0; f.cool = 0; const s = this.spots[f.cur]; f.x = s.x; f.z = s.z; f.there = 1; f.el = 0; f.mood = 0; f.log = []; f.met = 0; this._wish(f); }
     this._slots();
   }
-  _wish(f) { const p = f.pers, w = ACTS.map((a, k) => Math.exp(dot(p, a[3]) * .9 + f.taste[k] * 1.2)); let u = this.r() * w.reduce((a, b) => a + b); f.goal = w.findIndex(v => (u -= v) <= 0); if (f.goal < 0) f.goal = 0; f.due = 30 + Math.floor(this.r() * 40); }
+  _wish(f) { const p = f.pers, w = ACTS.map((a, k) => Math.exp(dot(p, a[3]) * .9 + f.taste[k] * 1.2 + (k === ACT[f.habit === 'swim' ? 'exercise' : f.habit] ? 1.2 : 0))); let u = this.r() * w.reduce((a, b) => a + b); f.goal = w.findIndex(v => (u -= v) <= 0); if (f.goal < 0) f.goal = 0; f.due = 30 + Math.floor(this.r() * 40); }
   /** Chạy tới thời điểm now (giây). Trả về số nhịp đã chạy; mỗi lần gọi chạy tối đa `max` nhịp để không khựng. */
   catchUp(now, max = 6) { const b = Math.floor(now / BLOCK); if (b !== this.block) this.begin(b); const want = Math.floor((now - b * BLOCK) / TICK); let k = 0; while (this.n < want && k < max) { this.tick(); k++; } this.late = want - this.n; return k; }
-  crowd(k, f) { let n = 0, pal = 0; for (const g of this.folk) if (g !== f && g.cur === k) { n++; pal += this.rel[f.i][g.i]; } return [n, pal]; }
+  crowd(k, f) { let n = 0, pal = 0; for (const g of this.at?.[k] ?? this.folk) if (g !== f && g.cur === k) { n++; pal += this.rel[f.i][g.i]; } return [n, pal]; }
   sense(f, hour) {
     const ang = hour * Math.PI / 12, no = this.brain.abl, P = no.includes('personality') ? 0 : 1, M = no.includes('memory') ? 0 : 1, C = no.includes('social') ? 0 : 1, [here] = this.crowd(f.cur, f);
     const S = [...f.need, ...f.pers.map(v => v * P), Math.sin(ang), Math.cos(ang), 0, .4, f.there, clamp(f.el / 12, 0, 2), f.mood, clamp(f.due / 60), clamp(here / 5) * C];
     const O = this.reach[f.i].map(k => { const s = this.spots[k], a = this.ax[k], D = ACTS[a], [n, pal] = this.crowd(k, f), o = new Float32Array(A + NN + 14); o[a] = 1; for (let i = 0; i < NN; i++) o[A + i] = D[2][i] * f.need[i] * 8; const cur = k === f.cur ? 1 : 0;
       o.set([Math.hypot(f.x - s.x, f.z - s.z) * FAR, clamp(n / s.cap, 0, 2), 0, a === ACT.chat && !n && f.cool > 0 ? -1 : hour >= D[5] && hour < D[6] ? 1 : 0, f.taste[a] * P, dot(f.pers, D[3]) * .5 * P, f.fam[k] * M, f.trace[a] * M, clamp(pal, 0, 2) * C, (n > 0 ? 1 : 0) * C, cur, cur * f.there, a === f.goal && (a !== ACT.chat || n > 0) ? 1 : 0, 0], A + NN); return o; }); return [S, O];
   }
+  /** Ai đang ở hoặc đang tới từng chỗ: đông người vẫn tính nhanh. */
+  _index() { this.at = this.spots.map(() => []); for (const f of this.folk) this.at[f.cur].push(f); }
   tick() {
-    const hour = this.hourOf(), F = this.folk, go = F.map(f => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; return this.reach[f.i][b]; });
-    F.forEach((f, i) => { if (go[i] !== f.cur) { f.el = 0; f.there = 0; f.cur = go[i]; } const s = this.spots[f.cur], d = Math.hypot(s.x - f.x, s.z - f.z), u = d > PACE ? PACE / d : 1; f.x += (s.x - f.x) * u; f.z += (s.z - f.z) * u; f.there = d <= PACE ? 1 : 0; });
+    const hour = this.hourOf(), F = this.folk; this._index(); const go = F.map(f => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; return this.reach[f.i][b]; });
+    F.forEach((f, i) => { if (go[i] !== f.cur) { f.el = 0; f.there = 0; f.cur = go[i]; } const s = this.spots[f.cur], d = Math.hypot(s.x - f.x, s.z - f.z), u = d > PACE ? PACE / d : 1; f.x += (s.x - f.x) * u; f.z += (s.z - f.z) * u; f.there = d <= PACE ? 1 : 0; }); this._index();
     for (const f of F) {
-      const s = this.spots[f.cur], a = this.ax[f.cur], D = ACTS[a], [n] = this.crowd(f.cur, f), pals = F.filter(g => g !== f && g.cur === f.cur && g.there && f.there), chat = a === ACT.chat, comp = Math.min(1.5, pals.reduce((q, g) => q + .4 + this.rel[f.i][g.i], 0));
+      const s = this.spots[f.cur], a = this.ax[f.cur], D = ACTS[a], [n] = this.crowd(f.cur, f), pals = this.at[f.cur].filter(g => g !== f && g.there && f.there), chat = a === ACT.chat, comp = Math.min(1.5, pals.reduce((q, g) => q + .4 + this.rel[f.i][g.i], 0));
       let on = f.there * (hour >= D[5] && hour < D[6] ? 1 : 0) * (n >= s.cap ? .4 : 1); if (chat && !comp) on = 0; const p = f.pers, k = [p[1], p[1] * .5, p[0], -p[4] * .6, p[2], p[3]];
       for (let i = 0; i < NN; i++) { let e = D[2][i] * on * (chat ? .5 + .5 * Math.min(1, comp) : 1); if (i === 2) e += .06 * comp * on * TALKY[a]; f.need[i] = clamp(f.need[i] + RATE[i] * (1 + .5 * k[i]) * f.vit[i] - e + (f.el > 9 && (i === 3 || i === 4) ? .02 : 0)); }
       f.el += f.there; f.cool = chat && f.there && !n && f.el >= 2 ? 12 : Math.max(0, f.cool - 1); f.on = on; f.company = pals.map(g => g.i); f.met += pals.length ? 1 : 0; f.mood = clamp(.9 * f.mood + .1 * clamp(.15 - .3 * f.need.reduce((q, v) => q + v * v, 0) + .34 * f.like[a] * on + (chat ? .2 * comp * on : 0), -1, 1), -1, 1);

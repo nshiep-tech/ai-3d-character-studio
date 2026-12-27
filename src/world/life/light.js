@@ -25,6 +25,8 @@ export const HAND = {
 /** Sách đặt trên đùi khi ngồi ghế. */
 export const lapBook = () => { const g = HAND.ReadUp(); g.position.set(0, 0.635, 0.27); g.rotation.x = 0.35; return g; };
 /** Đồ đeo, đặt theo hệ của cả người lúc đứng thẳng: [xương, dựng hình(tâm đầu, tâm lưng)]. */
+/** Phao bơi quanh ngực: vòng tròn hai màu. */
+export const buoy = c => { const g = new THREE.Group(), m = mesh(new THREE.TorusGeometry(0.27, 0.075, 10, 28), '#ffffff'); g.add(m); for (let i = 0; i < 4; i++) { const s = mesh(new THREE.TorusGeometry(0.27, 0.0765, 10, 8, Math.PI / 4), c); s.rotation.z = i * Math.PI / 2; g.add(s); } g.rotation.x = Math.PI / 2; const o = new THREE.Group(); o.add(g); return o; };
 export const GEAR = {
   straw: ['Head', () => { const g = group(mesh(new THREE.CylinderGeometry(0.095, 0.118, 0.1, 22), '#ecd08a', 0, 0.05), mesh(new THREE.CylinderGeometry(0.215, 0.225, 0.008, 28), '#e6c67a'), mesh(new THREE.CylinderGeometry(0.117, 0.12, 0.024, 22), '#c0504a', 0, 0.016)); g.scale.setScalar(1.06); return g; }, [0, 0.165, -0.012], -0.12],
   cap: ['Head', () => { const d = mesh(new THREE.SphereGeometry(0.122, 20, 10, 0, 7, 0, 1.5), '#e8604c'), v = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.008, 18, 1, false, -1.2, 2.4), '#c84a3a', 0, 0.012, 0.07); return group(d, v); }, [0, 0.128, -0.008], -0.1],

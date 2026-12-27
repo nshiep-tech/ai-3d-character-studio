@@ -1,6 +1,6 @@
 // Cộng đồng cư dân: dữ liệu, đường đi, bộ não, đời sống.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { FOLK, SPOTS } from '../src/world/life/cast.js';
+import { FOLK, SPOTS, born, custom, HABITS } from '../src/world/life/cast.js';
 import { Community, ACTS, ACT, TICKS, BLOCK, TICK } from '../src/world/life/minds.js';
 import { Brain } from '../src/world/life/brain.js';
 import { Paths } from '../src/world/life/paths.js';
@@ -29,4 +29,12 @@ test('cộng đồng có đủ nam nữ, đủ lứa tuổi; tuổi đổi nhị
   for (const a of ['child', 'elder', 'adult']) assert.equal(new Set(FOLK.filter(f => f.age === a).map(f => f.sex)).size, 2, a);
   const c = new Community(brain, FOLK, SPOTS, () => 12), bin = c.folk.find(f => f.id === 'bin'); c.begin(3); assert.ok(c.reach[bin.i].every(k => SPOTS[k].act !== 'work')); assert.ok(bin.vit[3] > c.folk.find(f => f.id === 'tam').vit[3]);
   const swap = new Community(brain, FOLK.map(f => ({ ...f, sex: f.sex === 'm' ? 'f' : 'm' })), SPOTS, () => 12); c.begin(4); swap.begin(4); for (let i = 0; i < 40; i++) { c.tick(); swap.tick(); } assert.deepEqual(c.folk.map(f => f.cur), swap.folk.map(f => f.cur));
+});
+test('sinh thêm tới 100 người: ai cũng riêng, máy nào cũng giống nhau, có người đi tắm biển', () => {
+  const all = [...FOLK, ...Array.from({ length: 80 }, (_, k) => born(k))]; assert.deepEqual(born(17), born(17)); assert.equal(new Set(all.map(f => f.id)).size, 100); assert.equal(new Set(all.map(f => f.name)).size, 100); assert.ok(new Set(all.map(f => f.habit)).size >= 10); for (const f of all) assert.ok(HABITS.some(h => h[0] === f.habit), f.name);
+  const c = new Community(brain, all, SPOTS, () => 9 + 7 * c.n / 150), swam = new Set(); c.begin(5); for (let i = 0; i < TICKS; i++) { c.tick(); for (const f of c.folk) { assert.ok(f.need.every(Number.isFinite)); if (f.there && SPOTS[f.cur].how === 'Swim') swam.add(f.habit === 'swim'); } } assert.ok(swam.has(true));
+});
+test('người tự tạo: giá trị lạ bị chặn, thói quen làm việc đó nhiều hơn', () => {
+  const x = custom({ id: 'a', name: 'x'.repeat(99), years: 999, sex: '?', zone: 'mặt trăng', habit: '?', pers: [9, 'a'], hairC: 'url(x)' }); assert.equal(x.name.length, 16); assert.equal(x.years, 95); assert.equal(x.zone, 'seaside'); assert.deepEqual(x.pers, [1, 0, 0, 0, 0]); assert.equal(x.wear.hairC, '#3a2a24');
+  const share = habit => { let n = 0; for (let b = 1; b < 9; b++) { const c = new Community(brain, [...FOLK, custom({ id: 'b', name: 'Thử', years: 30, habit })], SPOTS, () => 9 + 7 * c.n / 150); c.begin(b); for (let i = 0; i < TICKS; i++) { c.tick(); const f = c.folk[20]; if (f.there && c.ax[f.cur] === ACT.read) n++; } } return n / 8 / TICKS; }, a = share('read'), b = share('eat'); console.log({ doc_khi_thich: a, doc_khi_khong: b }); assert.ok(a > b);
 });

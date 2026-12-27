@@ -70,6 +70,9 @@ export function addMoves(asset) {
     const can = { lean: 0.3, head: 0.25, HR: [-0.05, -0.52, 0.55], HL: [0.25, -0.8, 0.2], grip: 50 }; work('Watering', [[0, pose(can)], [1.6, k(can, { twist: 0.25 })], [3.2, k(can, { twist: -0.2 })], [4.8, pose(can)]], 'R', w => ({ at: w.clone().add(V(0, -0.1, 0.06)), rot: [0.35, 0, 0] }));
     const broom = { lean: 0.2, head: 0.22, HR: [-0.12, -0.25, 0.5], HL: [-0.2, -0.62, 0.5], grip: 62 }; work('Sweep', [[0, k(broom, { twist: 0.22 })], [0.75, k(broom, { twist: -0.24, z: 0.02 })], [1.6, k(broom, { twist: 0.22 })]], 'R', (r, l) => ({ at: r.clone().add(l).multiplyScalar(0.5), rot: [-Math.atan2(l.z - r.z, r.y - l.y), 0, Math.atan2(l.x - r.x, r.y - l.y) * 0.6] }));
     const bite = { HR: [-0.34, -0.06, 0.4], HL: [0.05, -0.6, 0.4], grip: 45, head: 0.08 }, lowBite = k(bite, { HR: [-0.12, -0.42, 0.5], head: 0.02 }); work('Eating', [[0, lowBite], [0.7, pose(bite)], [1.3, k(bite, { head: 0.14 })], [2, lowBite], [3.6, lowBite]], 'R', w => ({ at: w.clone().add(V(0.02, 0.05, 0.05)) })); }
+  // ---- bơi với phao: hai tay gác lên phao, chân đạp luân phiên; và vỗ nước
+  { const ring = (k, o = {}) => pose({ up: -0.02, lean: 0.12, head: -0.04, HL: [0.42, -0.42, 0.42], HR: [0.42, -0.42, 0.42], grip: 24, L: [0.1, k > 0 ? 0.26 : 0.06, k > 0 ? 0.16 : -0.2, 0.7], R: [0.1, k > 0 ? 0.06 : 0.26, k > 0 ? -0.2 : 0.16, 0.7], ...o });
+    smooth('Float', [[0, ring(1)], [0.55, ring(-1, { roll: 0.03 })], [1.1, ring(1)]]); smooth('Splash', [[0, ring(1)], [0.3, ring(-1, { HL: [0.55, 0.15, 0.5], HR: [0.55, 0.15, 0.5] })], [0.5, ring(1, { HL: [0.6, -0.4, 0.6], HR: [0.6, -0.4, 0.6] })], [0.8, ring(-1, { HL: [0.5, 0.35, 0.35], HR: [0.5, 0.35, 0.35] })], [1.0, ring(1, { HL: [0.6, -0.4, 0.6], HR: [0.6, -0.4, 0.6] })], [1.4, ring(1)]]); }
   addGym(R);
   R.done(); made = asset.clips.slice(from);
 }

@@ -1,6 +1,10 @@
 // Cư dân và chỗ sinh hoạt. Thuần dữ liệu để kiểm thử đọc được. Trục và đơn vị như layout.js; hướng: độ, 0 là nhìn về nam (+z).
 import { BENCHES } from '../props.js';
 const V = '#2f3950', P = Math.PI / 180;
+/** Thói quen: việc mỗi người hay làm. Mã là tên việc trong ACTS, riêng 'swim' là tắm biển. */
+export const HABITS = [['swim', 'tắm biển'], ['stroll', 'đi dạo'], ['read', 'đọc sách'], ['fish', 'câu cá'], ['garden', 'chăm hoa'], ['exercise', 'tập thể dục'], ['view', 'ngắm cảnh'], ['shop', 'mua sắm'], ['chat', 'trò chuyện'], ['eat', 'ăn vặt'], ['study', 'học bài'], ['work', 'làm việc']];
+const HABIT = { mai: 'chat', binh: 'study', dung: 'exercise', thu: 'read', hoa: 'work', long: 'work', nga: 'shop', quan: 'view', bin: 'swim', tam: 'fish', ngan: 'swim', hai: 'work', sau: 'stroll', cuc: 'garden', dao: 'view', son: 'exercise', van: 'stroll', phuong: 'chat', bong: 'exercise', tuan: 'read' };
+export const ageOf = y => (y < 13 ? 'child' : y < 19 ? 'teen' : y < 41 ? 'adult' : y < 60 ? 'middle' : 'elder');
 /** [mã, tên, tuổi, giới, vai, khu, nhà [x, z], tính cách (cởi mở, năng động, tò mò, chăm chỉ, điềm tĩnh), đồ mặc, đồ đeo]. Với nam, `skirt` là màu quần. */
 export const FOLK = [
   ['mai', 'Mai', 16, 'f', 'học sinh', 'school', [14, -46], [.8, .3, .4, -.2, -.5], { hair: 'pony', hairC: '#5a3b2e', top: 'vest', topC: V, skirt: '#3b4a78', bow: 'on' }, ['bag']],
@@ -23,7 +27,7 @@ export const FOLK = [
   ['phuong', 'Cô Phương', 50, 'f', 'hàng xóm', 'residential', [-46, -20], [.7, -.3, -.2, .5, .2], { hair: 'bob', hairC: '#5a3a3a', top: 'shirt', shirt: '#e8e0f6', skirt: '#5a5a7a', bottom: 'longskirt', bow: 'off' }, ['tote']],
   ['bong', 'Bống', 7, 'f', 'em bé', 'park', [-62, 12], [.6, .9, .9, -.8, -.9], { hair: 'pony', hairC: '#3a2a2a', top: 'shirt', shirt: '#fff3b8', skirt: '#e06a6a', bow: 'on' }, ['cap']],
   ['tuan', 'Ông Tuấn', 70, 'm', 'người đọc sách', 'park', [-80, 12], [-.5, -.6, .5, .4, .9], { hairC: '#b8b8c0', top: 'vest', topC: '#6a4a4a', skirt: '#4a4a5a', glasses: 'round' }, []],
-].map(([id, name, years, sex, role, zone, home, pers, wear, gear]) => ({ id, name, years, sex, age: years < 13 ? 'child' : years < 19 ? 'teen' : years < 41 ? 'adult' : years < 60 ? 'middle' : 'elder', role, zone, home, pers, wear, gear }));
+].map(([id, name, years, sex, role, zone, home, pers, wear, gear]) => ({ id, name, years, sex, age: ageOf(years), role, zone, home, pers, wear, gear, habit: HABIT[id] }));
 
 /** Ghế dài thành chỗ ngồi: hai người một ghế. */
 const benchAt = (x, z) => { const b = BENCHES.find(q => q[1] === x && q[2] === z), h = b[3] * P; return { seats: [-.42, .42].map(s => [x + Math.cos(h) * s + Math.sin(h) * .42, z - Math.sin(h) * s + Math.cos(h) * .42]), rot: b[3], x, z, cap: 2 }; };
@@ -36,6 +40,7 @@ export const SPOTS = [
   s('work', -20.8, 17, 0, 2, { how: 'Present' }), s('work', 5, 22.9, 180, 2, { how: 'Sweep' }), s('shop', -12.2, 17.1, 180, 3), s('shop', -29.4, 22.9, 0, 3), s('shop', 23, 17.1, 180, 3), s('shop', -38, 17.1, 180, 3), s('eat', -3.6, 17.1, 180, 3), s('eat', 23, 22.9, 0, 3), s('chat', 14, 21.5, 0, 4), bench('rest', -10, 34.4), bench('read', 18.4, 34.4), bench('rest', -31, 34.4), s('view', 14, 33.4, 0, 3), s('stroll', -8, 20, 90, 3, { path: [[-38, 19.6], [8, 20.4], [34, 19.6], [8, 20.4]] }), s('garden', 9, 23.1, 0, 2), s('study', 1, 32.8, 0, 2),
   // ven biển, bến cá, mũi hải đăng
   s('chat', -14, 71.5, 0, 4), s('rest', -24, 72, 10, 3, { ground: true }), s('view', -8, 74, 0, 4), s('exercise', -30, 63.5, 0, 3), s('stroll', -10, 73, 90, 3, { path: [[-26, 73.5], [2, 73.5], [18, 72], [2, 73.5]] }), bench('rest', -18, 62.3), bench('read', -36, 62.3), bench('eat', 8, 62.3), s('work', 88, 68.2, 0, 3, { how: 'Present' }), s('work', 78, 67, 90, 2, { how: 'Sweep' }), s('fish', 63.3, 87, 0, 2), s('fish', 77.3, 87, 0, 2), s('fish', 91.3, 86, 0, 2), s('chat', 72, 68, 0, 4), s('eat', 84, 68.6, 180, 3), s('rest', 68.5, 66, 0, 2, { ground: true }), s('view', 70, 71, 0, 3), s('shop', 94, 68.4, 180, 3), s('view', -86, 82, 0, 2), s('work', -84, 70, 0, 2, { how: 'Sweep' }), s('stroll', -80, 52, 90, 2, { path: [[-68, 53], [-75, 50.5], [-84, 53], [-91, 61], [-84, 53]] }),
+  s('exercise', -20, 74, 0, 4, { how: 'Swim', sea: ring(-20, 86.2, 1.9, 7) }), s('exercise', -33, 74, 0, 4, { how: 'Swim', sea: ring(-33, 86.4, 1.9, 7) }), s('exercise', 4, 75, 0, 4, { how: 'Swim', sea: ring(4, 88.2, 1.8, 7) }),
   s('rest', -80, 64, 45, 2, { ground: true }), s('eat', -56, 57, 0, 2), s('read', -92, 66, -60, 2),
   // vườn hoa
   s('garden', 72, 19, -90, 2), s('garden', 84.6, 23.4, 90, 2), s('garden', 78, 14.6, 90, 2), s('view', 92, 21, 180, 3), s('stroll', 78, 16.5, 0, 3, { path: ring(78, 21, 4.6, 8) }), s('chat', 78, 28.6, 0, 4), s('rest', 68, 24, 40, 2, { ground: true }), s('read', 97, 21, -90, 2), s('eat', 100.4, 21, -90, 2),
@@ -47,3 +52,22 @@ export const SPOTS = [
   bench('read', -80, 8.4), bench('rest', -86, 8.4), bench('rest', -66, 34.8), bench('eat', -82, 34.8), s('chat', -61.6, 12.6, 0, 4), s('exercise', -70, 7.4, 0, 3), s('view', -72, 14.4, 180, 2), s('stroll', -76, 33, 90, 3, { path: [[-60, 12], [-60, 31], [-74, 33], [-92, 31], [-92, 12], [-76, 10]] }), s('study', -92, 26, 90, 2), s('garden', -57, 24, 90, 2),
   bench('view', 36, 12), bench('rest', 36, -14), s('stroll', 37.5, 10, 0, 2, { path: [[37.5, -20], [37.5, 40]] }),
 ];
+
+/** Nhà ở theo khu, dùng cho người sinh thêm và người do người chơi tạo. */
+export const HOMES = { school: ['Trường học', 12, -36], shopping: ['Phố thương mại', -4, 24], seaside: ['Bãi biển', -16, 68], harbor: ['Bến cá', 78, 68], flower: ['Vườn hoa', 82, 18], forest: ['Đồi rừng', 74, -22], residential: ['Khu dân cư', -46, -24], park: ['Công viên', -74, 18] };
+const GIVEN = { f: ['An', 'Linh', 'Chi', 'Diệp', 'Hà', 'Hạnh', 'Khánh', 'Lan', 'Loan', 'Ly', 'My', 'Nhi', 'Oanh', 'Quỳnh', 'Tâm', 'Thảo', 'Trang', 'Tú', 'Uyên', 'Yến'], m: ['Anh', 'Bảo', 'Cường', 'Đức', 'Giang', 'Hùng', 'Huy', 'Khoa', 'Lâm', 'Minh', 'Nam', 'Phong', 'Phúc', 'Quang', 'Thành', 'Tiến', 'Trung', 'Tùng', 'Việt', 'Vinh'] };
+const HAIR = ['#23222f', '#34333c', '#3a2a24', '#5a3b2e', '#6b4030', '#8a5a3a'], CLOTH = ['#ffffff', '#dff1ff', '#ffe6ee', '#fff3b8', '#e2f3df', '#e8e0f6'], KNIT = ['#2f4a7a', '#5a4a3a', '#b0552f', '#5a6a4a', '#6a4a4a', '#3f6f78'], LOWER = ['#3b4a78', '#4a4a52', '#7a4a78', '#a8554a', '#2f6fa8', '#5a5a42', '#d08a5a'];
+/** Người thứ k ngoài 20 người đầu: sinh từ số thứ tự nên máy nào cũng ra cùng một người. */
+export function born(k) {
+  let a = k * 2654435761 >>> 0; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, one = l => l[Math.floor(r() * l.length)]; r();
+  const sex = k % 2 ? 'm' : 'f', years = Math.round([7 + r() * 5, 13 + r() * 5, 19 + r() * 21, 19 + r() * 21, 41 + r() * 18, 60 + r() * 22][Math.floor(r() * 6)]), age = ageOf(years), zone = Object.keys(HOMES)[k % 8], [, x, z] = HOMES[zone], title = age === 'elder' ? (sex === 'm' ? 'Ông ' : 'Bà ') : age === 'middle' ? (sex === 'm' ? 'Chú ' : 'Cô ') : '', name = GIVEN[sex][(k >> 1) % 20], again = Math.floor(k / 40), top = one(['shirt', 'vest']);
+  const habits = HABITS.map(h => h[0]).filter(h => !(age === 'child' && /work|fish/.test(h)) && !(age === 'elder' && h === 'study') && !(h === 'swim' && zone !== 'seaside') && !(h === 'fish' && zone !== 'harbor')), habit = zone === 'seaside' && r() < .5 ? 'swim' : one(habits);
+  return { id: 'them-' + k, name: title + name + (again ? ' ' + 'BCDE'[again - 1] : ''), years, age, sex, role: { child: 'em bé', teen: 'học sinh', adult: 'cư dân mới', middle: 'hàng xóm', elder: 'người cao tuổi' }[age], zone, home: [x + (r() - .5) * 8, z + (r() - .5) * 8], pers: Array.from({ length: 5 }, () => +(r() * 2 - 1).toFixed(2)), habit, gear: [],
+    wear: { hair: one(['long', 'bob', 'pony']), hairC: age === 'elder' ? '#d0d0d8' : one(HAIR), top, shirt: one(CLOTH), topC: one(KNIT), skirt: one(LOWER), bottom: years > 40 ? 'longskirt' : undefined, bow: r() < .5 ? 'on' : 'off', glasses: r() < .2 ? 'round' : undefined } };
+}
+/** Người do người chơi tạo: { id, name, years, sex, zone, pers, habit, hair, hairC, shirt, skirt }. Chỉ nhận giá trị hợp lệ. */
+export function custom(c) {
+  const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d), zone = HOMES[c.zone] ? c.zone : 'seaside', [, x, z] = HOMES[zone], years = Math.max(5, Math.min(95, Math.round(+c.years) || 25)), habit = HABITS.some(h => h[0] === c.habit) ? c.habit : 'stroll';
+  return { id: String(c.id), mine: true, name: String(c.name ?? '').trim().slice(0, 16) || 'Bạn mới', years, age: ageOf(years), sex: c.sex === 'm' ? 'm' : 'f', role: 'người do bạn tạo', zone, home: [x, z], pers: Array.from({ length: 5 }, (_, i) => Math.max(-1, Math.min(1, +c.pers?.[i] || 0))), habit, gear: [],
+    wear: { hair: ['long', 'bob', 'pony'].includes(c.hair) ? c.hair : 'bob', hairC: hex(c.hairC, '#3a2a24'), top: 'shirt', shirt: hex(c.shirt, '#ffffff'), skirt: hex(c.skirt, '#3b4a78'), bow: 'off' } };
+}
