@@ -46,6 +46,8 @@ function trees() {
   return l;
 }
 export const TREES = trees();
+/** Khối tán cây, để camera không chui vào lá. */
+export const CROWNS = TREES.map(t => ({ x: t.x, z: t.z, y: 3.4 * t.s, r: 2 * t.s }));
 
 /** Bốn luống hoa bốn mùa cạnh bãi đất. */
 const bed = (name, x, colors) => ({ name, x: [x, x + 3.4], z: [-3, 2], colors });

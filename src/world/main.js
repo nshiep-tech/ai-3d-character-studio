@@ -3,7 +3,7 @@ import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/
 import * as THREE from 'three';
 import { MASTER_WORLD_LAYOUT as W, toWorld, moduleById } from './layout.js';
 import { groundHeight, waterLevel } from './terrain.js';
-import { outdoorColliders, HOUSES, houseRect } from './props.js';
+import { outdoorColliders, HOUSES, houseRect, CROWNS } from './props.js';
 import { WorldNav } from './nav.js';
 import { ModuleManager } from './manager.js';
 import { buildScenery } from './scenery.js';
@@ -18,7 +18,7 @@ const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -16.8, 14, Math.PI], ['Lớp học', -22.9, -9, Math.PI], ['Hội trường', -6, -7, Math.PI],
-  ['Cầu qua ao', -11, 22, Math.PI / 2], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI],
+  ['Cầu qua ao', -11, 22, Math.PI / 2], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI], ['Ngắm biển', 0, 27.5, 0],
 ];
 
 start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
@@ -125,14 +125,15 @@ async function start() {
     let d = 0;
     if (!first) {
       const max = inside ? Math.min(dist, 2.6) : dist, roof = inside ? inside.bbox.max.y - 0.2 : Infinity;
-      for (d = 0.15; d < max; d += 0.12) { eye.copy(focus).addScaledVector(f, -d); if (eye.y > roof || eye.y < nav.floorAt(eye.x, eye.z, eye.y) + 0.2 || nav.hit(eye.x, eye.z, eye.y - 0.12, eye.y + 0.12, 0.12)) { d -= 0.12; break; } }
+      const leafy = CROWNS.filter(c => Math.hypot(c.x - focus.x, c.z - focus.z) < max + c.r && Math.hypot(c.x - focus.x, c.y - focus.y, c.z - focus.z) > c.r + 0.3);
+      for (d = 0.15; d < max; d += 0.12) { eye.copy(focus).addScaledVector(f, -d); if (leafy.some(c => Math.hypot(eye.x - c.x, eye.y - c.y, eye.z - c.z) < c.r) || eye.y > roof || eye.y < nav.floorAt(eye.x, eye.z, eye.y) + 0.2 || nav.hit(eye.x, eye.z, eye.y - 0.12, eye.y + 0.12, 0.12)) { d -= 0.12; break; } }
       d = Math.max(0.05, Math.min(d, max)); camera.position.copy(focus).addScaledVector(f, -d);
     } else camera.position.copy(focus).y += 0.05;
     camera.lookAt(eye.copy(camera.position).add(f));
     asset.root.visible = d > 0.55;
 
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
-    sky.update(dt, camera, focus, indoor); scenery.update(actor.x, actor.z);
+    sky.update(dt, camera, focus, indoor); scenery.update(dt);
     if ((tick += dt) > 0.15) {
       tick = 0; near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
