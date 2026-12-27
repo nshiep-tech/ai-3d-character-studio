@@ -1,8 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
-import { groundHeight, waterLevel } from '../src/world/terrain.js';
+import { groundHeight, waterLevel, barrier, rawHeight } from '../src/world/terrain.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
-import { HOUSES, houseRect, BRIDGES, TREES, roadGap } from '../src/world/props.js';
+import { HOUSES, houseRect, BUILDINGS, BRIDGES, PIERS, TREES, roadGap, outdoorColliders } from '../src/world/props.js';
 import ITEMS from '../src/world/campus/instances.json' with { type: 'json' };
 
 const overlap = (a, b) => a.x[0] < b.x[1] && b.x[0] < a.x[1] && a.z[0] < b.z[1] && b.z[0] < a.z[1];
@@ -18,7 +18,7 @@ test('module: mã duy nhất, đủ vị trí, hộp bao, điểm nối, nằm t
 });
 
 test('công trình không chồng lên nhau và không đè lên đường', () => {
-  const houses = HOUSES.map((h, i) => ({ id: 'nha' + i, ...houseRect(h) })), all = [...rects, ...houses];
+  const houses = [...HOUSES.map((h, i) => ({ id: 'nha' + i, ...houseRect(h) })), ...BUILDINGS], all = [...rects, ...houses];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++)
     assert.ok(!overlap(all[i], all[j]) || (all[i].id === 'bedroom' || all[j].id === 'bedroom'), `${all[i].id} chồng ${all[j].id}`);
   for (const h of houses) for (const x of h.x) for (const z of h.z) assert.ok(roadGap(x, z) > 0, `${h.id} đè lên đường tại ${x}, ${z}`);
@@ -28,8 +28,8 @@ test('nền dưới các module phẳng ở cao độ 0', () => {
   for (const r of rects) for (let x = r.x[0]; x <= r.x[1]; x += 0.5) for (let z = r.z[0]; z <= r.z[1]; z += 0.5) assert.ok(Math.abs(groundHeight(x, z)) < 1e-9, r.id);
 });
 
-test('mạng đường liền một khối và đi qua mọi khu của khu thử 60 x 60 m', () => {
-  assert.deepEqual([W.bounds.x, W.bounds.z], [[-30, 30], [-30, 30]]);
+test('mạng đường liền một khối và đi qua đủ chín khu', () => {
+  assert.deepEqual(W.zones.map(z => z.id).sort(), ['flower', 'forest', 'house', 'park', 'residential', 'riverside', 'school', 'seaside', 'shopping']);
   const near = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
   const touch = (A, B) => A.points.some(p => B.points.slice(1).some((b, i) => near(p, B.points[i], b) <= (A.width + B.width) / 2)) || B.points.some(p => A.points.slice(1).some((b, i) => near(p, A.points[i], b) <= (A.width + B.width) / 2));
   const side = (a, b, p) => Math.sign((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
@@ -46,27 +46,44 @@ test('giảng đường campus giữ nguyên 160 ghế, bục, bảng; lớp h�
   const n = id => ITEMS.filter(i => i.module === id).length;
   assert.deepEqual(['lecture-hall', 'lecture-chair', 'lecture-podium', 'whiteboard'].map(n), [1, 160, 1, 1]);
   const door = toWorld(moduleById('classroom'), 4.6, 3.9);
-  assert.ok(Math.abs(door[0] + 22.9) < 0.05 && door[1] > -17, String(door));
+  assert.ok(Math.abs(door[0] - 10.1) < 0.05 && door[1] > -38, String(door));
 });
 
 test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nước và vực không đi được', () => {
   let state = 'closed';
-  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, stateOf: () => state });
+  const nav = new WorldNav({ bounds: W.bounds, ground: () => 0, stateOf: () => state });
   nav.setGroup('t', [{ x: [-1, 1], z: [2, 2.2], y: [0, 3], when: 'door:closed' }]);
   let [, z] = nav.move(0, 0, 0, 0, 4); assert.ok(z < 1.85, 'xuyên cửa đóng: ' + z);
   state = 'open'; [, z] = nav.move(0, 0, 0, 0, 4); assert.ok(z > 3.9);
   const pond = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel });
-  [, z] = pond.move(-3, 16, 0, 0, 12); assert.ok(z < 20, 'lội xuống ao: ' + z);
+  [, z] = pond.move(-80, 10, 0, 0, 12); assert.ok(z < 15.5, 'lội xuống hồ: ' + z);
+  [, z] = pond.move(-20, 66, groundHeight(-20, 66), 0, 25); assert.ok(z > 74 && z < 86, 'ra biển: ' + z);
 });
 
-test('lối đá ra giữa ao đi được, hai bên là nước', () => {
-  for (const b of BRIDGES) {
-    let y = 0; for (const s of b.slabs) { assert.ok(Math.abs(s.y - y) <= STEP_UP); y = s.y; }
-    assert.ok(y <= STEP_UP);
+test('ven biển: phố xuống thềm, bãi cát dốc đều xuống mặt nước, hải đăng trên mũi đất', () => {
+  const sea = W.water.sea.level;
+  for (const x of [-50, -20, 10, 30]) {
+    const s = W.shoreline(x), prof = [0, 30, 50, 60, s - 6, s, s + 10, s + 20].map(z => rawHeight(x, z));
+    for (let i = 1; i < prof.length; i++) assert.ok(prof[i] <= prof[i - 1] + 1e-6, `mặt cắt x=${x} gồ lên: ${prof}`);
+    assert.ok(Math.abs(rawHeight(x, 50) - W.levels.terrace) < 1e-6 && Math.abs(rawHeight(x, s) - sea) < 0.25, `đường bờ lệch tại x=${x}`);
   }
-  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel }); nav.setGroup('b', BRIDGES[0].rails, BRIDGES[0].slabs);
-  const [, z] = nav.move(-3, 15, 0, 0, 6.5); assert.ok(z > 21, 'không ra được cửa: ' + z);
-  const [x] = nav.move(-3, 20, 0.02, 4, 0); assert.ok(x < -1.9, 'bước xuống nước: ' + x);
+  assert.ok(groundHeight(W.lighthouse.x, W.lighthouse.z) - sea > 9);
+  assert.ok(W.bounds.z[1] > W.shoreline(0) + 10 && rawHeight(0, 300) < sea - 3, 'biển phải mở ra tới chân trời');
+  for (const p of PIERS) assert.ok(rawHeight(p.x[0], p.z[1]) < sea - 2 && p.y > sea + 1);
 });
+
+test('đi bộ được từ phòng ngủ tới mọi khu; không xuống được nước, không trèo được vách', () => {
+  const out = outdoorColliders(), nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier, stateOf: () => 'open' }); nav.setGroup('o', out.boxes, out.slabs);
+  for (const m of W.modules) nav.setGroup(m.id, m.colliders.map(b => ({ ...toWorldRect(m, b.x, b.z), y: [m.position[1] + b.y[0], m.position[1] + b.y[1]], when: b.when })), m.floors.map(f => ({ ...toWorldRect(m, f.x, f.z), y: m.position[1] + f.y })));
+  const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, 0.03]];
+  while (q.length) { const [i, j, x, z, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (seen.has(k)) continue; const nx = sx + (i + a) * S, nz = sz + (j + b) * S, [px, pz, py] = nav.move(x, z, y, nx - x, nz - z); if (Math.hypot(px - nx, pz - nz) < 0.02 && nav.isFree(nx, nz, py)) { seen.set(k, [nx, nz]); q.push([i + a, j + b, nx, nz, py]); } } }
+  const pts = [...seen.values()], reach = ([x, z]) => pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6);
+  const goals = { nha: [-81, -8], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [6, -44], lopHoc: [14, -38], hoiTruong: [-8, -27.5], baiDat: [24, -18], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
+  assert.deepEqual(Object.keys(goals).filter(k => !reach(goals[k])), []);
+  const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57] };
+  assert.deepEqual(Object.keys(wet).filter(k => reach(wet[k])), []);
+});
+
+test('cầu và cầu tàu: bậc đủ thấp để bước', () => { for (const b of BRIDGES) { let y = b.base; for (const s of b.slabs) { assert.ok(Math.abs(s.y - y) <= STEP_UP, b.id); y = s.y; } } });
 
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });

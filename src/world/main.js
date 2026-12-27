@@ -2,8 +2,8 @@
 import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/patrick-hand'; import './style.css';
 import * as THREE from 'three';
 import { MASTER_WORLD_LAYOUT as W, toWorld, moduleById } from './layout.js';
-import { groundHeight, waterLevel } from './terrain.js';
-import { outdoorColliders, HOUSES, houseRect, CROWNS } from './props.js';
+import { groundHeight, barrier } from './terrain.js';
+import { outdoorColliders, HOUSES, BUILDINGS, houseRect, CROWNS } from './props.js';
 import { WorldNav } from './nav.js';
 import { ModuleManager } from './manager.js';
 import { buildScenery } from './scenery.js';
@@ -17,24 +17,25 @@ const $ = id => document.getElementById(id), url = p => new URL(p, document.base
 const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
-  ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -16.8, 14, Math.PI], ['Lớp học', -22.9, -9, Math.PI], ['Hội trường', -6, -7, Math.PI],
-  ['Cánh cửa giữa ao', -3, 14.5, 0], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI], ['Ngắm biển', 0, 27.5, 0],
+  ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
+  ['Trường học', 6, -12, Math.PI], ['Lớp học', 10.1, -30, Math.PI], ['Hội trường', -14, -22.6, Math.PI], ['Bãi đất trống', 13, -18, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đỉnh đồi rừng', 84.5, -34, 0.1],
+  ['Lối xuống biển', 4, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
 ];
 
 start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
 
 async function start() {
   const canvas = $('view'), touch = matchMedia('(pointer: coarse)').matches;
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   let ratio = weak ? 0.6 : Math.min(devicePixelRatio, touch ? 1.5 : 2);
-  gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  gl.localClippingEnabled = true; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak; gl.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
   const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
-  const sky = new Sky(scene, gl), scenery = buildScenery(scene);
+  const sky = new Sky(scene, gl), scenery = buildScenery(scene, touch || weak);
   let time = 'day';
-  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel });
+  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier });
   const out = outdoorColliders(); nav.setGroup('outdoor', out.boxes, out.slabs);
   const modules = new ModuleManager({ scene, nav, url });
   nav.stateOf = box => modules.stateOf(box);
@@ -93,15 +94,19 @@ async function start() {
   {
     const g = base.getContext('2d'), rect = (r, c) => { g.fillStyle = c; g.fillRect(M.x(r.x[0]), M.z(r.z[0]), (r.x[1] - r.x[0]) * M.k, (r.z[1] - r.z[0]) * M.k); };
     g.fillStyle = '#e8f3dd'; g.fillRect(0, 0, 360, 300);
-    const fill = { school: '#e3e6f4', viewpoint: '#cfe6bd', house: '#ffe3c2', garden: '#d8efe0', lot: '#f1ead0' };
+    const fill = { house: '#ffe3c2', residential: '#f3e4d3', park: '#cdeac2', shopping: '#ffd9cf', forest: '#a9d49a', school: '#e0e4f6', riverside: '#d9efd2', seaside: '#f6e8c4', flower: '#ffd6e6' };
     for (const z of W.zones) rect(z, fill[z.id]);
+    g.fillStyle = '#86c9ec'; g.beginPath(); g.moveTo(M.x(W.bounds.x[0]), 300); // biển và sông
+    for (let x = W.bounds.x[0]; x <= W.bounds.x[1]; x += 2) { let z = 60; while (z < W.bounds.z[1] && (groundHeight(x, z) > W.water.sea.level || Math.abs(x - 46) < 9 && z < 72)) z += 1; g.lineTo(M.x(x), M.z(z)); } g.lineTo(M.x(W.bounds.x[1]), 300); g.fill();
+    g.strokeStyle = '#86c9ec'; g.lineWidth = 11 * M.k; g.beginPath(); for (let z = W.bounds.z[0]; z <= 76; z += 4) g.lineTo(M.x(W.water.river.center(z)), M.z(z)); g.stroke();
+    g.strokeStyle = '#6f6a80'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(M.x(W.rail.x[0]), M.z(W.rail.z)); g.lineTo(M.x(W.rail.x[1]), M.z(W.rail.z)); g.stroke();
     const p = W.water.pond; g.fillStyle = '#9fd0ee'; g.beginPath(); g.ellipse(M.x(p.x), M.z(p.z), p.rx * M.k, p.rz * M.k, 0, 0, 7); g.fill();
     g.strokeStyle = '#fff'; g.lineJoin = 'round'; for (const r of W.roads) { g.lineWidth = Math.max(1.2, r.width * M.k); g.beginPath(); r.points.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](M.x(x), M.z(z))); g.stroke(); }
-    for (const h of HOUSES) rect(houseRect(h), '#a59a8c');
+    for (const h of [...HOUSES.map(houseRect), ...BUILDINGS]) rect(h, '#a59a8c'); g.fillStyle = '#e0362c'; g.beginPath(); g.arc(M.x(W.lighthouse.x), M.z(W.lighthouse.z), 4, 0, 7); g.fill();
     for (const m of modules.items) if (m.def.footprint) rect({ x: [m.bbox.min.x - 1, m.bbox.max.x + 1], z: [m.bbox.min.z - 1, m.bbox.max.z + 1] }, '#2f6fe0');
     g.fillStyle = '#1d2433'; g.font = '600 10px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
-    g.font = '600 16px "Be Vietnam Pro", sans-serif';
-    for (const [t, x, z] of [['Lớp', -19, -19], ['Hội trường', 0, -20], ['Gò', 20, -24], ['Nhà', -20, 22], ['Ao', -3, 27], ['Bãi đất', 18, 16]]) g.fillText(t, M.x(x), M.z(z));
+    g.font = '600 12px "Be Vietnam Pro", sans-serif'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+    for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -64], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
   }
   const drawMap = () => { map.drawImage(base, 0, 0); map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
@@ -133,7 +138,7 @@ async function start() {
     asset.root.visible = d > 0.55;
 
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
-    sky.update(dt, camera, focus, indoor); scenery.update(dt);
+    sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt);
     if ((tick += dt) > 0.15) {
       tick = 0; near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');

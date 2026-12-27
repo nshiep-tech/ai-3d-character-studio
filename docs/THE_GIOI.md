@@ -7,30 +7,24 @@ Chạy: `npm run dev`, mở `/the-gioi.html`. Trang studio (`index.html`) không
 ## Quy ước
 
 - Mét, +Y lên, +X đông, +Z nam. Toàn bộ bố cục ở `src/world/layout.js` (`MASTER_WORLD_LAYOUT`).
-- Khu thử 60 x 60 m (x, z từ -30 đến 30) để nhẹ cho máy yếu. Bản rộng 8 khu nằm ở commit 8efdd1c.
-
-## Module
-
-| Mã | Nguồn | Gốc đặt (x, y, z), góc xoay |
-| --- | --- | --- |
-| bedroom | `environment/Bedroom.js` | (-18, 0,03, 8), 0° |
-| classroom | `environment/Classroom.js`, bật `doorway` | (-19, 0,03, -17), -90° |
-| auditorium | GLB giảng đường của Interactive 3D Campus | (0, 0, -18), 0° |
-| empty-land | bãi đất trống 16 x 16 m để thử công trình mới | (18, 0, 15), 0° |
+- Chín khu trong 216 x 172 m. Mặt bằng, tọa độ và khu ven biển: [WORLD_ATLAS.md](WORLD_ATLAS.md). Mặt cắt và cao độ: [WORLD_SECTIONS.md](WORLD_SECTIONS.md).
 
 Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí, điểm nối, tường, sàn) và một bộ nối trong `src/world/modules/` trả về `group, boxes(), interactions(), state(), tick(), setTime()`, rồi khai trong `LOADERS` của `manager.js`.
 
 ## Tệp
 
-- `terrain.js` cao độ, `nav.js` va chạm, `props.js` vị trí nhà tạm, cây, cầu.
-- `anime.js` chất liệu tô bóng kiểu hoạt hình, tán lá, cỏ, nước. `vista.js` cảnh nhìn xa: vịnh, xóm nhà, tàu, hải đăng, núi (chỉ để ngắm, không đi tới được).
-- `scenery.js` hình cảnh ngoài trời, `sky.js` trời và ánh sáng, `manager.js` nạp module theo khoảng cách.
+- `layout.js` bố cục, `terrain.js` cao độ và mực nước, `nav.js` va chạm, `props.js` vị trí nhà, tường, cây, cầu, đèn.
+- `kit.js` bộ dựng công trình (một tấm vật liệu chung, mỗi khu một lưới), `districts.js` công trình chín khu, thuyền, tàu.
+- `anime.js` chất liệu hoạt hình, tán lá, nước, biển. `ground.js` màu và loại mặt đất. `scenery.js` đất, đường, cây, hoa, đá, đèn. `vista.js` cảnh ngoài ranh giới (chỉ để ngắm). `sky.js` trời, mây, bốn thời điểm.
+- `manager.js` nạp module theo khoảng cách.
+- `tools/world_docs.mjs` vẽ mặt bằng và mặt cắt từ bố cục.
 - Kiểm thử: `tests/world.test.mjs`.
 
 ## Giới hạn hiện tại
 
 - Cảnh ngoài trời lấy cảm hứng không khí phim hoạt hình Nhật, tự vẽ bằng code, không dùng tài sản của phim nào.
-- Nhà ở xa là hình đơn giản, nhìn gần sẽ thô.
+- Nhà, cửa hàng, dãy trường ba tầng, hải đăng chỉ có vỏ ngoài; vào trong được ở phòng ngủ, lớp học và hội trường.
+- Đường tàu không chặn người đi: thanh chắn hạ xuống nhưng chưa có va chạm với tàu.
 - Ngồi, nằm, sắp xếp đồ, ra lệnh bằng chữ vẫn chỉ có ở trang studio.
 - Bàn ghế trong lớp và đồ trong phòng ngủ là vật cản theo hộp; lớp học nhận ánh sáng ngoài trời nên khác trang studio.
 - Trang thế giới một người, chưa nối phòng chung.
