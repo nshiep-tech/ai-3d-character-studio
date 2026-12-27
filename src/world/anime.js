@@ -77,7 +77,7 @@ export const ball = (cx, cy, cz, rx, ry = rx) => r => {
 
 /** Bụi cỏ: vài lá nhọn, gốc đậm ngọn sáng. */
 export function grassTuft() {
-  const pos = [], col = [], nor = [], r = rng(19), base = C('#4f9440'), tip = C('#c4e86a');
+  const pos = [], col = [], nor = [], r = rng(19), base = C('#74b152'), tip = C('#d6ec94');
   for (let i = 0; i < 7; i++) {
     const a = r() * 6.28, d = r() * 0.14, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.16 + r() * 0.22, w = 0.022, lean = (r() - 0.5) * 0.16, b = r() * 6.28, dx = Math.cos(b) * w, dz = Math.sin(b) * w;
     pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lean, h, z + lean * 0.6);

@@ -18,8 +18,8 @@ const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
-  ['Trường học', 6, -12, Math.PI], ['Lớp học', 10.1, -30, Math.PI], ['Hội trường', -14, -22.6, Math.PI], ['Bãi đất trống', 13, -18, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đỉnh đồi rừng', 84.5, -34, 0.1],
-  ['Lối xuống biển', 4, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
+  ['Trường học', 14, -12, Math.PI], ['Sân trường', -7, -12, Math.PI], ['Lớp học', 20.1, -52, Math.PI], ['Hội trường', -18.5, -51.6, Math.PI], ['Bãi đất trống', 17, -20, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đỉnh đồi rừng', 84.5, -34, 0.1],
+  ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
 ];
 
 export async function start() {
@@ -108,7 +108,7 @@ export async function start() {
     for (const m of modules.items) if (m.def.footprint) rect({ x: [m.bbox.min.x - 1, m.bbox.max.x + 1], z: [m.bbox.min.z - 1, m.bbox.max.z + 1] }, '#2f6fe0');
     g.fillStyle = '#1d2433'; g.font = '600 10px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
     g.font = '600 12px "Be Vietnam Pro", sans-serif'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
-    for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -64], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
+    for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -40], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
   }
   const drawMap = () => { map.drawImage(base, 0, 0); map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 

@@ -4,7 +4,7 @@ NGUYỄN SỸ HIỆP, Trường Đại học Công nghệ Thông tin và Truyề
 
 ![Mặt bằng tổng thể](world/mat-bang.svg)
 
-Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.3.0). Đổi bố cục xong chạy `node tools/world_docs.mjs` để vẽ lại.
+Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.4.0). Đổi bố cục xong chạy `node tools/world_docs.mjs` để vẽ lại.
 
 Đơn vị mét, +Y lên, +X đông, +Z nam. Vùng đi bộ x từ -108 đến 108, z từ -74 đến 98. Cao độ 0 là mặt phố.
 
@@ -17,7 +17,7 @@ Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.3.0)
 | 3 | Công viên Nhật Bản | -104 đến -50 | 4 đến 40 | 0 | Hồ, cầu gỗ vòng, đình |
 | 4 | Phố thương mại | -48 đến 35 | 4 đến 40 | 0 | 16 cửa hàng, mái hiên, biển đứng |
 | 5 | Đồi rừng | 57 đến 108 | -74 đến -4 | đỉnh +16 | Cổng torii, đường mòn, tháp ngắm cảnh |
-| 6 | Trường học | -22 đến 35 | -70 đến -4 | 0 | Dãy ba tầng, tháp đồng hồ, module Lớp học, Hội trường, Bãi đất trống |
+| 6 | Trường học | -22 đến 35 | -70 đến -4 | 0 | Dãy ba tầng (lớp học nằm ở tầng một), tháp đồng hồ, hội trường là cánh tây, sân thể thao, bãi đất trống |
 | 7 | Bờ sông | 35 đến 57 | -74 đến 43 | 0, nước -1,2 | Hai lối dạo, cầu đường chính, đập nhỏ |
 | 8 | Ven biển và làng chài | -108 đến 108 | 43 đến 98 | thềm -3, biển -5 | Bốn tiểu khu ở dưới |
 | 9 | Vườn hoa bốn mùa | 57 đến 104 | 4 đến 40 | 0 | Đài phun nước, chòi trắng, bốn luống hoa |
@@ -39,7 +39,7 @@ Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.3.0)
 ## Cách các khu nối nhau
 
 - Đường chính z = 0 đi từ nhà chính qua khu dân cư, cổng trường, cầu sông, tới vườn hoa và chân đồi: trục đông tây để từ nhà tới được mọi khu trong phố.
-- Ba đường xuống biển ở x = -46 (đường nhựa), x = 4 (lối đá, nhìn thẳng ra biển), x = -66 (từ công viên) để khu ven biển không bị tách rời.
+- Ba đường xuống biển ở x = -46 (đường nhựa), x = 14 (lối đá, trục cảnh quan), x = -66 (từ công viên) để khu ven biển không bị tách rời.
 - Hai lối ven sông nối phố với đường ven biển, để người đi dạo theo dòng nước tới cửa sông.
 - Đường ven biển nối mũi hải đăng, làng, bãi cát và bến cá thành một tuyến.
 
@@ -50,6 +50,14 @@ Chỉ đổi vị trí đặt, giữ nguyên nội thất và tương tác.
 | Mã | Khu | Gốc đặt (x, y, z), góc xoay |
 | --- | --- | --- |
 | bedroom | Nhà chính | (-82, 0,03, -20), 0° |
-| classroom | Trường học | (14, 0,03, -38), -90° |
-| auditorium | Trường học | (-8, 0, -34), 0° |
-| empty-land | Trường học | (24, 0, -18), 0°, ô 16 x 16 m |
+| classroom | Trường học | (24, 0,03, -60,1), -90° |
+| auditorium | Trường học | (-12,5, 0, -62), 0° |
+| empty-land | Trường học | (27, 0, -20), 0°, ô 16 x 16 m |
+
+## Ý đồ quy hoạch
+
+- Trục cảnh quan x = 14: tháp đồng hồ, quảng trường, cổng trường, phố, lối ngắm biển, đường ven biển, bãi cát, cổng đỏ giữa nước. Đứng ở đâu trên trục cũng thấy hai điểm mốc hai đầu.
+- Sân trường để mở: công trình dồn về phía bắc, phía trước là sân thể thao và hàng cây.
+- Sườn dốc giữa phố và biển trồng cẩm tú cầu theo bậc, có lối ngắm biển chạy ngang phía trên.
+- Mỗi khu một họ màu mái: dân cư xanh xám, phố màu ấm, ven biển đất nung. Anh đào chỉ trồng dọc trục, bờ sông và chỗ cần điểm nhấn.
+- Đường phía đông nối phố chính với đường ven biển thành vòng khép kín.

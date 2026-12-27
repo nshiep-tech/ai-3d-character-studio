@@ -28,28 +28,36 @@ export const SEASIDE = [
 
 /** kind: asphalt (có vạch), stone (lát đá), trail (đất), board (ván gỗ). */
 const road = (id, kind, width, points) => ({ id, kind, width, points });
+/** Trục cảnh quan: tháp đồng hồ, cổng trường, phố, lối ngắm biển, ga, bãi cát, cổng đỏ ngoài khơi đều nằm trên x = AXIS. */
+export const AXIS = 14;
 export const ROADS = [
-  road('main-road', 'asphalt', 6, [[-104, 0], [39, 0]]), road('main-road-east', 'asphalt', 6, [[53, 0], [104, 0]]),
+  road('main-road', 'asphalt', 6, [[-104, 0], [39, 0]]), road('main-road-east', 'asphalt', 6, [[53, 0], [104, 0]]), road('east-road', 'asphalt', 5, [[104, 0], [104, 53.5]]),
   road('house-path', 'stone', 1.6, [[-80.83, -15.2], [-80.83, -3]]),
   road('res-street', 'asphalt', 5, [[-46, 0], [-46, -62]]), road('res-cross', 'asphalt', 4, [[-68, -34], [-25, -34]]),
-  road('school-axis', 'stone', 4, [[6, -3], [6, -47]]), road('school-front', 'stone', 3, [[-15, -47], [28, -47]]),
-  road('hall-apron', 'stone', 2.4, [[-15, -23], [6, -23]]), road('classroom-path', 'stone', 1.6, [[10.1, -32], [10.1, -30], [6, -30]]), road('lot-path', 'stone', 2, [[6, -18], [15, -18]]),
-  road('sea-street', 'asphalt', 5, [[-46, 0], [-46, 53.5]]), road('shopping-street', 'asphalt', 6, [[-46, 20], [37.5, 20]]),
-  road('sea-steps', 'stone', 3, [[4, 0], [4, 53.5]]),
+  road('school-axis', 'stone', 5, [[14, -3], [14, -50]]), road('school-front', 'stone', 4, [[-20, -51.5], [32, -51.5]]),
+  road('classroom-path', 'stone', 1.8, [[20.1, -54.6], [20.1, -51.5]]), road('lot-path', 'stone', 2, [[14, -20], [18.6, -20]]),
+  road('sea-street', 'asphalt', 5, [[-46, 0], [-46, 53.5]]), road('shopping-street', 'asphalt', 4.6, [[-46, 20], [37.5, 20]]),
+  road('sea-steps', 'stone', 5, [[AXIS, 0], [AXIS, 53.5]]), road('view-walk', 'stone', 2.4, [[-43.5, 32.8], [37.5, 32.8]]),
   road('riverside-west', 'stone', 2.2, [[37.5, -60], [37.5, 53.5]]), road('riverside-east', 'stone', 2.2, [[54.5, -40], [54.5, 53.5]]),
   road('park-gate', 'stone', 2.4, [[-60, 0], [-60, 10]]), road('park-loop', 'trail', 2.2, [[-60, 10], [-60, 33], [-92, 33], [-92, 10], [-60, 10]]),
   road('park-bridge-n', 'trail', 2, [[-72, 10], [-72, 13]]), road('park-bridge-s', 'trail', 2, [[-72, 30], [-72, 33]]), road('park-sea', 'stone', 2, [[-66, 33], [-66, 53.5]]),
   road('garden-gate', 'stone', 2.4, [[78, 0], [78, 16.5]]), road('garden-ring', 'stone', 2, [[78, 16.5], [82.5, 21], [78, 25.5], [73.5, 21], [78, 16.5]]),
-  road('garden-west', 'stone', 2, [[54.5, 21], [73.5, 21]]), road('garden-east', 'stone', 2, [[82.5, 21], [101, 21]]), road('garden-south', 'stone', 2, [[78, 25.5], [78, 28.5]]),
+  road('garden-west', 'stone', 2, [[54.5, 21], [73.5, 21]]), road('garden-east', 'stone', 2, [[82.5, 21], [102, 21]]), road('garden-south', 'stone', 2, [[78, 25.5], [78, 28.5]]),
   road('forest-trail', 'trail', 2, [[72, 0], [70, -12], [64, -24], [60, -40], [68, -58], [84, -58], [98, -48], [97, -34], [87, -29], [84, -35]]),
   road('coast-road', 'asphalt', 5, [[-66, 53.5], [39, 53.5]]), road('coast-road-east', 'asphalt', 5, [[53, 53.5], [104, 53.5]]),
-  road('crossing', 'asphalt', 5, [[-46, 53.5], [-46, 63]]), road('crossing-east', 'stone', 3, [[4, 53.5], [4, 63]]),
+  road('crossing', 'asphalt', 5, [[-46, 53.5], [-46, 63]]), road('crossing-east', 'stone', 4, [[AXIS, 53.5], [AXIS, 63]]),
   road('promenade', 'board', 3, [[-60, 63.5], [35, 63.5]]), road('harbor-road', 'asphalt', 4, [[66, 53.5], [66, 64]]),
   road('lighthouse-path', 'trail', 1.8, [[-66, 53.5], [-75, 50.5], [-84, 53], [-91, 61], [-88, 70]]),
 ];
-export const PLAZAS = [{ id: 'hall-front', x: [-16, 0], z: [-24.8, -23], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
+export const PLAZAS = [{ id: 'hall-front', x: [-21, -4], z: [-54, -53.2], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
 /** Bãi đất trống: ô đất dành cho công trình sau này. */
-export const RESERVED = [{ id: 'lot', name: 'Bãi đất trống', x: [16, 32], z: [-26, -10] }];
+export const RESERVED = [{ id: 'lot', name: 'Bãi đất trống', x: [19, 35], z: [-28, -12] }];
+/** Sân thể thao của trường: đường chạy hình bầu dục, nửa rộng rx, nửa dài rz. */
+export const TRACK = { x: -7, z: -27.5, rx: 13, rz: 18.5, lane: 3.6 };
+/** Quảng trường tròn trước tháp đồng hồ. */
+export const SCHOOL_COURT = { x: 14, z: -43, r: 5.6, bed: 1.7 };
+/** Ga ven biển: sàn ga thấp cạnh đường tàu. */
+export const STATION = { x: [18.5, 34.5], z: [60.45, 61.95], y: -2.84 };
 
 export const WATER = {
   pond: { x: -76, z: 21.5, rx: 12, rz: 7.5, depth: 1.5, level: -0.4 },
@@ -87,21 +95,21 @@ export const MODULES = [
     studio: 'index.html?space=bedroom',
   },
   {
-    id: 'classroom', name: 'Lớp học', zone: 'school', position: [14, 0.03, -38], rotationY: -90, loadRadius: 14, unloadRadius: 22,
+    id: 'classroom', name: 'Lớp học', zone: 'school', position: [24, 0.03, -60.1], rotationY: -90, loadRadius: 14, unloadRadius: 22,
     local: { x: [-4.6, 4.6], y: [0, 3.2], z: [-4.6, 5.4] }, footprint: { x: [-4.85, 5.1], z: [-4.85, 5.7] },
     connectors: [{ id: 'door', local: [5.1, 3.9], road: 'classroom-path' }],
     colliders: classroomShell, floors: [{ x: [-4.6, 5.05], z: [-4.6, 5.4], y: 0 }], states: { door: 'closed' },
     studio: 'index.html?space=class',
   },
   {
-    id: 'auditorium', name: 'Hội trường 160 chỗ', zone: 'school', position: [-8, 0, -34], rotationY: 0, loadRadius: 70, unloadRadius: 90,
+    id: 'auditorium', name: 'Hội trường 160 chỗ', zone: 'school', position: [-12.5, 0, -62], rotationY: 0, loadRadius: 70, unloadRadius: 90,
     local: { x: [-9, 9], y: [0, 5], z: [-8, 8] }, footprint: { x: [-9.3, 9.3], z: [-8.3, 9] },
-    connectors: [{ id: 'door-west', local: [-6, 8.2], road: 'hall-apron' }, { id: 'door-east', local: [6, 8.2], road: 'hall-apron' }],
+    connectors: [{ id: 'door-west', local: [-6, 8.2], road: 'school-front' }, { id: 'door-east', local: [6, 8.2], road: 'school-front' }],
     colliders: hallColliders(), floors: HALL['lecture-hall'].floors,
     states: Object.fromEntries(HALL['lecture-hall'].interactive_nodes.map(n => [n.node, 'closed'])),
   },
   {
-    id: 'empty-land', name: 'Bãi đất trống', zone: 'school', position: [24, 0, -18], rotationY: 0, loadRadius: Infinity, unloadRadius: Infinity,
+    id: 'empty-land', name: 'Bãi đất trống', zone: 'school', position: [27, 0, -20], rotationY: 0, loadRadius: Infinity, unloadRadius: Infinity,
     local: { x: [-8, 8], y: [0, 0], z: [-8, 8] }, footprint: null, connectors: [{ id: 'gate', local: [-9, 0], road: 'lot-path' }],
     colliders: [], floors: [], states: {},
   },
@@ -130,8 +138,8 @@ export function toWorldRect(m, x, z) {
 export const moduleById = id => MODULES.find(m => m.id === id);
 
 export const MASTER_WORLD_LAYOUT = Object.freeze({
-  version: '0.3.0', unit: 'm', up: '+Y', east: '+X', south: '+Z',
+  version: '0.4.0', unit: 'm', up: '+Y', east: '+X', south: '+Z',
   bounds: { x: [-108, 108], z: [-74, 98] },
   spawn: { module: 'bedroom', local: [0.5, -0.1], heading: 0 },
-  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES,
+  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, track: TRACK, station: STATION, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES,
 });

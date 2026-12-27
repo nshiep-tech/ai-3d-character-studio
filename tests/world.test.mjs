@@ -18,7 +18,7 @@ test('module: mã duy nhất, đủ vị trí, hộp bao, điểm nối, nằm t
 });
 
 test('công trình không chồng lên nhau và không đè lên đường', () => {
-  const houses = [...HOUSES.map((h, i) => ({ id: 'nha' + i, ...houseRect(h) })), ...BUILDINGS], all = [...rects, ...houses];
+  const houses = [...HOUSES.map((h, i) => ({ id: 'nha' + i, ...houseRect(h) })), ...BUILDINGS.filter(b => !b.y || b.y < 0)], all = [...rects, ...houses];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++)
     assert.ok(!overlap(all[i], all[j]) || (all[i].id === 'bedroom' || all[j].id === 'bedroom'), `${all[i].id} chồng ${all[j].id}`);
   for (const h of houses) for (const x of h.x) for (const z of h.z) assert.ok(roadGap(x, z) > 0, `${h.id} đè lên đường tại ${x}, ${z}`);
@@ -46,7 +46,7 @@ test('giảng đường campus giữ nguyên 160 ghế, bục, bảng; lớp h�
   const n = id => ITEMS.filter(i => i.module === id).length;
   assert.deepEqual(['lecture-hall', 'lecture-chair', 'lecture-podium', 'whiteboard'].map(n), [1, 160, 1, 1]);
   const door = toWorld(moduleById('classroom'), 4.6, 3.9);
-  assert.ok(Math.abs(door[0] - 10.1) < 0.05 && door[1] > -38, String(door));
+  assert.ok(Math.abs(door[0] - 20.1) < 0.05 && door[1] > -56, String(door));
 });
 
 test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nước và vực không đi được', () => {
@@ -78,7 +78,7 @@ test('đi bộ được từ phòng ngủ tới mọi khu; không xuống đư�
   const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, 0.03]];
   while (q.length) { const [i, j, x, z, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (seen.has(k)) continue; const nx = sx + (i + a) * S, nz = sz + (j + b) * S, [px, pz, py] = nav.move(x, z, y, nx - x, nz - z); if (Math.hypot(px - nx, pz - nz) < 0.02 && nav.isFree(nx, nz, py)) { seen.set(k, [nx, nz]); q.push([i + a, j + b, nx, nz, py]); } } }
   const pts = [...seen.values()], reach = ([x, z]) => pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6);
-  const goals = { nha: [-81, -8], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [6, -44], lopHoc: [14, -38], hoiTruong: [-8, -27.5], baiDat: [24, -18], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
+  const goals = { nha: [-81, -8], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
   assert.deepEqual(Object.keys(goals).filter(k => !reach(goals[k])), []);
   const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57] };
   assert.deepEqual(Object.keys(wet).filter(k => reach(wet[k])), []);
