@@ -18,7 +18,7 @@ const C = c => new THREE.Color(c);
 const flatten = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
 const merge = l => mergeGeometries(l, false);
 
-const NEAR = SMALL ? 20 : 34; // trong tầm này mới vẽ bản nhiều chi tiết, mét
+const NEAR = LITE ? 20 : 34; // trong tầm này mới vẽ bản nhiều chi tiết, mét
 /** light = true (điện thoại): cỏ thưa hơn. say(chữ) báo tiến độ và nhường cho trình duyệt vẽ. */
 export async function buildScenery(scene, { light = false, say }) {
   await say('Đang vẽ mặt đất');
@@ -147,7 +147,7 @@ export async function buildScenery(scene, { light = false, say }) {
 
   await say('Đang trồng hoa và cỏ');
   // ---- cỏ: chỉ mọc quanh người đi, các ô được dời theo bước chân
-  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassCard(undefined, undefined, SMALL ? 1 : 2), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
+  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassCard(undefined, undefined, LITE ? 1 : 2), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
   const sow = () => {
     const ci = Math.floor(focus.x / GC), cj = Math.floor(focus.z / GC); let dirty = 0;
     for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const s = (((i % GN) + GN) % GN) * GN + (((j % GN) + GN) % GN), k = i + ',' + j; if (slots[s] === k || dirty > 3 && slots[s]) continue; slots[s] = k; dirty++;
@@ -163,12 +163,12 @@ export async function buildScenery(scene, { light = false, say }) {
   { const beds = [], base = []; for (const s of SEASONS) for (let z = s.z[0]; z < s.z[1]; z += 0.36) for (let x = s.x[0]; x < s.x[1]; x += 0.34) { const px = x + r() * 0.25, pz = z + r() * 0.25; if (roadGap(px, pz) < 0.35 || Math.hypot(px - FOUNTAIN.x, pz - FOUNTAIN.z) < 6.4) continue; const band = Math.floor((pz * 0.55 + 1.6 * Math.sin(px * 0.5) + 30)) % 3; beds.push({ x: px, z: pz, c: s.colors[r() < 0.9 ? band : (band + 1) % 3], s: 0.95 + r() * 0.7 }); if (r() < 0.12) base.push({ x: px, z: pz, s: 0.34 + r() * 0.12 }); }
     for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 1.45; beds.push({ x: SCHOOL_COURT.x + Math.cos(a) * d, z: SCHOOL_COURT.z + Math.sin(a) * d, y: 0.42, c: d > 1 ? '#ffffff' : d > 0.55 ? '#ffb3cd' : '#ff7fa8', s: 0.9 + r() * 0.5 }); }
     for (const [x, z] of [...Array(130)].map(() => [-88.5 + r() * 25, 11.6 + r() * 19.6])) { const e = Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz); if (e > 1.06 && e < 1.25 && roadGap(x, z) > 0.2) for (let k = 0; k < 5; k++) beds.push({ x: x + r() * 0.5, z: z + r() * 0.5, c: ['#8f7fe8', '#b39df5', '#ffffff'][k % 3], s: 1.1 + r() * 0.8 }); } // diên vĩ quanh hồ
-    inst(bloom, petals, beds, plant, { color: k => k.c, to: SMALL ? 62 : 120 }); lush(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12, leaf, base, plant, { color: () => '#5fae55' }); }
+    inst(bloom, petals, beds, plant, { color: k => k.c, to: LITE ? 62 : 120 }); lush(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12, leaf, base, plant, { color: () => '#5fae55' }); }
   { const wild = []; for (let i = 0; i < 520; i++) { const headland = i % 4 === 0, cx = headland ? HEADLAND.x + (r() - 0.5) * 40 : B.x[0] + r() * spanX, cz = headland ? HEADLAND.z + (r() - 0.5) * 40 : B.z[0] + r() * (spanZ - 40), c = headland ? ['#ff9cc6', '#ffd0e2', '#ffe25a'][i % 3] : ['#ffffff', '#ffe25a', '#b9c8ff', '#ffb3cd'][Math.floor(r() * 4)]; for (let k = 0; k < 9; k++) { const x = cx + (r() - 0.5) * 2, z = cz + (r() - 0.5) * 2; if (Math.abs(x) < 107 && grassy(x, z, 0.15) && gh(x, z) > waterLevel(x, z)) wild.push({ x, z, c, s: 0.55 + r() * 0.5 }); } }
-    inst(bloom, petals, wild, plant, { color: k => k.c, to: SMALL ? 38 : 80 }); }
+    inst(bloom, petals, wild, plant, { color: k => k.c, to: LITE ? 38 : 80 }); }
 
   // ---- đá: vách mũi đất, bãi đá dưới chân vách, đá ven hồ
-  { const rough = seed => boulder(seed, SMALL ? 1 : 2);
+  { const rough = seed => boulder(seed, LITE ? 1 : 2);
     const cliff = [], shore = [], edge = [];
     for (let i = 0; i < 6000 && cliff.length < 230; i++) { const x = -108 + r() * 50, z = 46 + r() * 52, s = slope(x, z), y = gh(x, z); if (s > 0.85 && y > -7 && y < 4.3) cliff.push({ x, z, y: y - 0.5, s: 0.9 + r() * 1.3 }); }
     for (let i = 0; i < 2500 && shore.length < 90; i++) { const a = r() * 6.28, d = HEADLAND.r * (1 + r() * 0.4), x = HEADLAND.x + Math.cos(a) * d, z = HEADLAND.z + Math.sin(a) * d, y = gh(x, z); if (z > 74 && y < -4.4) shore.push({ x, z, y: Math.max(y, -5.6), s: 0.5 + r() * r() * 2.6 }); }

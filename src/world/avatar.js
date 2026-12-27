@@ -43,7 +43,7 @@ export class Avatar {
   place(dt, x, y, z, heading, speed, look) {
     const a = this.act, moving = speed >= 0.15; if (a) { const c = this.anim.current, left = c.getClip().duration - c.time; if (moving && !a.air || !a.loop && (left < 0.22 || !c.isRunning())) this.stop(); }
     if (!this.act) {
-      if (moving) { this.still = 0; const clip = speed > (this.anim.name === 'RunG' ? 1.7 : 2) ? 'RunG' : 'WalkG'; this.gait(clip, { fade: 0.26, speed: Math.max(0.35, speed / SPEED[clip]) }); }
+      if (moving) { this.still = 0; const clip = speed > (this.anim.name === 'Run' ? 1.7 : 2) ? 'Run' : 'Walk'; this.anim.play(clip, { fade: 0.24, speed: Math.max(0.35, speed / SPEED[clip]) }); }
       else if (!IDLES.includes(this.anim.name)) { this.anim.play('StandG', { fade: 0.32 }); this.still = 0; }
       else if ((this.still += dt) > 9) { this.still = 0; const l = IDLES.filter(n => n !== this.anim.name); this.anim.play(l[Math.floor(Math.random() * l.length)], { fade: 0.9 }); }
     }

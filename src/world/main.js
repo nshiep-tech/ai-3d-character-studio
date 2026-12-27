@@ -10,6 +10,7 @@ import { Sky, TIMES } from './sky.js';
 import { Ambience } from './ambience.js';
 import { Avatar, savedWear, saveWear } from './avatar.js';
 import { GYM_SPEED } from './gym.js';
+import { Sharpness } from './sharp.js';
 import { MOVES, moodOf } from './moves.js';
 import { Panel } from './panel.js';
 import { Together } from '../ui/Together.js';
@@ -32,13 +33,13 @@ export async function start() {
   begin(); await say(LITE ? 'Đang mở bản nhẹ' : 'Đang chuẩn bị đồ họa');
   const gl = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
   const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
-  let ratio = weak ? 0.6 : LITE ? 1 : Math.min(devicePixelRatio, TOUCH ? 1.3 : 2);
+  const top = weak ? 0.6 : Math.min(devicePixelRatio, LITE ? 1.5 : 2), sharp = new Sharpness(top, TOUCH ? 1.4 : 1); // nét tối đa và mức mờ nhất cho phép
   gl.localClippingEnabled = true; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak && !LITE; gl.shadowMap.type = TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; gl.setAnimationLoop(null); // máy hết bộ nhớ đồ họa
     if (!LITE) { begin(); location.replace('?nhe=1'); } else { $('load').hidden = false; $('load').innerHTML = '<b>Máy hết bộ nhớ đồ họa</b><p>Đóng bớt thẻ trình duyệt rồi mở lại trang.</p>'; } });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
   let cover = () => [0, 0]; // phần bị bảng che, để nhân vật vào giữa vùng trống
-  const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; const [cx, cy] = cover(); if (cx || cy) camera.setViewOffset(innerWidth, innerHeight, cx / 2, cy / 2, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+  const size = () => { gl.setPixelRatio(sharp.ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; const [cx, cy] = cover(); if (cx || cy) camera.setViewOffset(innerWidth, innerHeight, cx / 2, cy / 2, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
   const sky = new Sky(scene, gl), scenery = await buildScenery(scene, { light: TOUCH || weak || LITE, say });
   let time = 'day';
@@ -151,7 +152,7 @@ export async function start() {
   const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
   // ---- vòng lặp
-  const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0, pace = 0, half = false; if (TOUCH) { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; } const go2 = new THREE.Vector2();
+  const clock = new THREE.Clock(); let fps = 60, tick = 0, indoor = 0, pace = 0; const go2 = new THREE.Vector2();
   const step = dt => {
     let ix = stick.x, iy = stick.y; for (const k of keys) if (STEER[k]) { ix += STEER[k][0]; iy += STEER[k][1]; }
     const n = Math.hypot(ix, iy), run = running || keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -192,17 +193,16 @@ export async function start() {
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
       drawMap();
     }
-    if (TOUCH) gl.shadowMap.needsUpdate = (half = !half); // điện thoại: bóng đổ vẽ lại cách khung, mắt không nhận ra
     gl.render(scene, camera);
   };
   await say('Đang chuẩn bị ánh sáng và chất liệu'); await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 15000))]);
   if (lost) return;
   setTimeout(finish, 8000); addEventListener('pagehide', finish);
   gl.setAnimationLoop(() => {
-    const dt = Math.min(0.1, clock.getDelta()); step(dt);
-    if (dt > 0) { fps += (1 / dt - fps) * 0.05; slow = fps < 26 ? slow + dt : 0; if (slow > 3 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.8); slow = 0; size(); } } // máy yếu: giảm độ phân giải
+    const real = clock.getDelta(), dt = Math.min(0.1, real); step(dt);
+    if (dt > 0) { fps += (1 / dt - fps) * 0.05; if (sharp.frame(real, modules.items.some(m => m.status === 'loading'))) size(); }
   });
   $('load').hidden = true;
   /** Cho kiểm thử trong trình duyệt. */
-  window.__world = { get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+  window.__world = { sharp, get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
 }

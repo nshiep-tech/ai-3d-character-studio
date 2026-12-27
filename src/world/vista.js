@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTime, rng, toon, foliage, leafTexture, crown, ball } from './anime.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { island, gullGeometry, gullMaterial } from './shapes.js';
-import { LITE, SMALL } from './quality.js';
+import { LITE } from './quality.js';
 import { LEVEL, shoreline, MASTER_WORLD_LAYOUT as W } from './layout.js';
 import { rawHeight } from './terrain.js';
 
@@ -46,7 +46,7 @@ export function buildVista(root, groundColor) {
   { const tree = []; for (let i = 0; i < 9000 && tree.length < (LITE ? 380 : 620); i++) { const x = (r() * 2 - 1) * 320, z = -215 + r() * 440, y = rawHeight(x, z), edge = Math.max(Math.abs(x) - 108, -74 - z); if (edge < 2 || y < SEA + 1.2 || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 6.5)) continue; tree.push({ x, y, z, s: 0.95 + r() * 0.75, k: i % 19 === 0 ? 'blossom' : r() < 0.24 ? 'needle' : 'leaf' }); }
     const puff = [ball(0, 3.2, 0, 1.9, 1.5), ball(1.2, 2.6, 0.5, 1.4, 1.1), ball(-1.2, 2.7, -0.4, 1.4, 1.2), ball(0.1, 4.4, 0, 1.2, 1)], round = q => puff[Math.floor(q() * 4)](q), spire = q => { const t = q() ** 1.2, a = q() * 6.28, d = (1 - t * 0.9) * 1.7 * Math.sqrt(q()); return [[Math.cos(a) * d, 1 + t * 5.4, Math.sin(a) * d], [0, 0.6 + t * 5.4, 0]]; };
     const put = (o, t) => { o.position.set(t.x, t.y - 0.1, t.z); o.rotation.y = t.x; o.scale.setScalar(t.s); };
-    for (const [k, shape, tint] of [['leaf', round, ['#8fd06a', '#abdc74', '#74bf6a', '#9ad67c']], ['needle', spire, ['#3b9a62', '#4aa867']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(SMALL ? 18 : 44, SMALL ? 2.3 : 1.6, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }
+    for (const [k, shape, tint] of [['leaf', round, ['#8fd06a', '#abdc74', '#74bf6a', '#9ad67c']], ['needle', spire, ['#3b9a62', '#4aa867']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(LITE ? 18 : 44, LITE ? 2.3 : 1.6, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }
     inst(flatten(new THREE.CylinderGeometry(0.12, 0.24, 3, 5, 1, true)).translate(0, 1.3, 0), toon('#8a6248'), tree, put); }
 
   // ---- chim biển

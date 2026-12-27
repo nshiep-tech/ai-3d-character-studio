@@ -1,3 +1,4 @@
+import { Sharpness } from '../src/world/sharp.js';
 import * as THREE from 'three';
 import { tiles } from '../src/world/crowd.js';
 import { readFileSync } from 'node:fs';
@@ -118,4 +119,10 @@ test('động tác phòng gym: đủ đoạn, vòng lặp khép kín, góc xoay 
   for (const k of ['Walk', 'Run', 'Stand', 'JumpSquat']) { const d = G[k], n = d.p.length / 3; assert.ok(n > 20);
     for (const [b, q] of Object.entries(d.q)) { assert.equal(q.length, n * 4, b); const at = i => q.slice(i * 4, i * 4 + 4); for (let i = 0; i < n; i++) { const a = at(i), c = at((i + 1) % n), dot = Math.abs(a.reduce((s, v, j) => s + v * c[j], 0)) / 1e6; assert.ok(Math.abs(Math.hypot(...a) - 1000) < 3); assert.ok(2 * Math.acos(Math.min(1, dot)) * 57.3 < 45, `${k} ${b} khựng ở khung ${i}`); } } }
   assert.ok(G.Run.speed > G.Walk.speed * 2);
+});
+
+test('độ nét: khựng lúc tải không làm mờ, chậm đều mới hạ, khỏe lại thì nét lại', () => {
+  const s = new Sharpness(2, 1.4), run = (dt, sec, busy) => { for (let t = 0; t < sec; t += dt) s.frame(dt, busy); };
+  run(1 / 60, 10); for (let i = 0; i < 8; i++) { s.frame(0.4); run(1 / 60, 1); } assert.equal(s.ratio, 2); run(1 / 10, 10, true); assert.equal(s.ratio, 2); run(1 / 30, 20); assert.equal(s.ratio, 2);
+  run(1 / 15, 60); assert.equal(s.ratio, 1.4); run(1 / 60, 240); assert.ok(s.ratio > 1.9);
 });
