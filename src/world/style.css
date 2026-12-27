@@ -26,5 +26,5 @@ select, button, #studio { font: inherit; font-size: 16px; color: #1d2433; backgr
 @media (max-width: 600px) {
   header { max-width: calc(100vw - 134px); padding: 6px 9px; } header h1 { font-size: 13px; } header p { font-size: 11px; }
   #map { width: 114px; height: 95px; } #where { top: calc(110px + env(safe-area-inset-top)); font-size: 12px; }
-  #bar { left: 8px; right: 8px; transform: none; max-width: none; } #cam { padding: 0 7px; font-size: 14px; } #studio { display: none; }
+  #bar { left: 8px; right: 8px; transform: none; max-width: none; } #cam { flex: 0 0 auto; padding: 0 7px; font-size: 14px; } #studio { display: none; }
 }

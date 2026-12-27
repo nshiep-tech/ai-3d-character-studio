@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
-import { groundHeight } from '../src/world/terrain.js';
+import { groundHeight, waterLevel } from '../src/world/terrain.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
 import { HOUSES, houseRect, BRIDGES, TREES, roadGap } from '../src/world/props.js';
 import ITEMS from '../src/world/campus/instances.json' with { type: 'json' };
@@ -28,7 +28,8 @@ test('nền dưới các module phẳng ở cao độ 0', () => {
   for (const r of rects) for (let x = r.x[0]; x <= r.x[1]; x += 0.5) for (let z = r.z[0]; z <= r.z[1]; z += 0.5) assert.ok(Math.abs(groundHeight(x, z)) < 1e-9, r.id);
 });
 
-test('mạng đường liền một khối và đi qua cả tám khu', () => {
+test('mạng đường liền một khối và đi qua mọi khu của khu thử 60 x 60 m', () => {
+  assert.deepEqual([W.bounds.x, W.bounds.z], [[-30, 30], [-30, 30]]);
   const near = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
   const touch = (A, B) => A.points.some(p => B.points.slice(1).some((b, i) => near(p, B.points[i], b) <= (A.width + B.width) / 2)) || B.points.some(p => A.points.slice(1).some((b, i) => near(p, A.points[i], b) <= (A.width + B.width) / 2));
   const side = (a, b, p) => Math.sign((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
@@ -38,7 +39,6 @@ test('mạng đường liền một khối và đi qua cả tám khu', () => {
   const seen = new Set([ways[0]]), q = [ways[0]];
   while (q.length) { const a = q.pop(); for (const b of ways) if (!seen.has(b) && (touch(a, b) || cross(a, b))) { seen.add(b); q.push(b); } }
   assert.deepEqual(ways.filter(r => !seen.has(r)).map(r => r.id), []);
-  assert.equal(W.zones.length, 8);
   for (const Z of W.zones) assert.ok(W.roads.some(r => r.points.some(([x, z]) => x >= Z.x[0] && x <= Z.x[1] && z >= Z.z[0] && z <= Z.z[1])), Z.id);
 });
 
@@ -46,7 +46,7 @@ test('giảng đường campus giữ nguyên 160 ghế, bục, bảng; lớp h�
   const n = id => ITEMS.filter(i => i.module === id).length;
   assert.deepEqual(['lecture-hall', 'lecture-chair', 'lecture-podium', 'whiteboard'].map(n), [1, 160, 1, 1]);
   const door = toWorld(moduleById('classroom'), 4.6, 3.9);
-  assert.ok(Math.abs(door[0] + 72.5) < 0.05 && door[1] > -222, String(door));
+  assert.ok(Math.abs(door[0] + 22.9) < 0.05 && door[1] > -17, String(door));
 });
 
 test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nước và vực không đi được', () => {
@@ -55,8 +55,8 @@ test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nư�
   nav.setGroup('t', [{ x: [-1, 1], z: [2, 2.2], y: [0, 3], when: 'door:closed' }]);
   let [, z] = nav.move(0, 0, 0, 0, 4); assert.ok(z < 1.85, 'xuyên cửa đóng: ' + z);
   state = 'open'; [, z] = nav.move(0, 0, 0, 0, 4); assert.ok(z > 3.9);
-  const river = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: () => -0.9 });
-  [, z] = river.move(60, 150, 0, 0, 30); assert.ok(z < 165, 'lội qua sông: ' + z);
+  const pond = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel });
+  [, z] = pond.move(-3, 16, 0, 0, 12); assert.ok(z < 20, 'lội xuống ao: ' + z);
 });
 
 test('cầu: bậc không quá cao và nối hai bờ', () => {
@@ -64,8 +64,8 @@ test('cầu: bậc không quá cao và nối hai bờ', () => {
     let y = 0; for (const s of b.slabs) { assert.ok(Math.abs(s.y - y) <= STEP_UP); y = s.y; }
     assert.ok(y <= STEP_UP);
   }
-  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: () => -0.9 }); nav.setGroup('b', BRIDGES[0].rails, BRIDGES[0].slabs);
-  const [, z] = nav.move(0, 150, 0, 0, 45); assert.ok(z > 192, 'không qua được cầu: ' + z);
+  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel }); nav.setGroup('b', BRIDGES[0].rails, BRIDGES[0].slabs);
+  const [x] = nav.move(-11, 22, 0, 16, 0); assert.ok(x > 4.9, 'không qua được cầu: ' + x);
 });
 
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });

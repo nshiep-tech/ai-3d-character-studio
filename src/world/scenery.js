@@ -2,9 +2,9 @@
 // Vật lặp lại dùng InstancedMesh, chia theo khu để camera loại được phần ngoài khung; chi tiết nhỏ chỉ hiện khi ở gần.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, RESERVED, WATER, ZONES } from './layout.js';
+import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, RESERVED, WATER, moduleById } from './layout.js';
 import { groundHeight as gh, STEP } from './terrain.js';
-import { HOUSES, TREES, LAMPS, PAVILIONS, TORII, BRIDGES, SEASONS, roadGap } from './props.js';
+import { HOUSES, TREES, LAMPS, PAVILIONS, TORII, BRIDGES, SEASONS, roadGap, moduleRects } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c);
 const mats = new Map(), mat = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.92, ...o })); return mats.get(k); };
@@ -27,21 +27,16 @@ export function buildScenery(scene) {
     m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m); return m;
   };
   const byZone = list => { const g = new Map(); for (const i of list) (g.get(i.zone) ?? g.set(i.zone, []).get(i.zone)).push(i); return g; };
-  const centre = id => { const z = ZONES.find(q => q.id === id); return { x: (z.x[0] + z.x[1]) / 2, z: (z.z[0] + z.z[1]) / 2, r: Math.hypot(z.x[1] - z.x[0], z.z[1] - z.z[0]) / 2 }; };
 
-  // ---- địa hình: chia 6 × 5 mảnh để loại mảnh ngoài khung hình
+  // ---- địa hình: chia 2 × 2 mảnh để loại mảnh ngoài khung hình
   const ground = mat('#ffffff', { vertexColors: true, roughness: 1 });
-  const B = W.bounds, tint = (x, z, y) => {
-    const n = Math.sin(x * 0.19) * Math.sin(z * 0.23) + Math.sin((x + z) * 0.071);
-    let c = C('#8dbb62');
-    if (x < -132 && z < -62) c = C('#5d8f52').lerp(C('#7ea35c'), Math.min(1, y / 16));
-    else if (x > -120 && x < 120 && z < -70) c = C('#a9b97d'); // nền campus: bãi đất trống
-    else if (x > 155 && z > -68 && z < 95) c = C('#93c56a');
-    else if (x > -182 && x < -55 && Math.abs(z) < 58) c = C('#86bd66');
-    if (y < -0.2) c = C('#b7a783'); if (y < -1.4) c = C('#7d775f');
+  const B = W.bounds, lot = RESERVED[0], tint = (x, z, y) => {
+    const n = Math.sin(x * 0.59) * Math.sin(z * 0.63) + Math.sin((x + z) * 0.21);
+    let c = C(x >= lot.x[0] && x <= lot.x[1] && z >= lot.z[0] && z <= lot.z[1] ? '#b9b184' : '#8dbb62'); // bãi đất trống
+    if (y > 0.3) c = C('#6f9f57'); if (y < -0.2) c = C('#b7a783'); if (y < -0.8) c = C('#7d775f');
     return c.offsetHSL(0, 0, n * 0.018);
   };
-  const NX = Math.round((B.x[1] - B.x[0]) / STEP), NZ = Math.round((B.z[1] - B.z[0]) / STEP), CX = 6, CZ = 5;
+  const NX = Math.round((B.x[1] - B.x[0]) / STEP), NZ = Math.round((B.z[1] - B.z[0]) / STEP), CX = 2, CZ = 2;
   for (let a = 0; a < CX; a++) for (let b = 0; b < CZ; b++) {
     const i0 = Math.floor(a * NX / CX), i1 = Math.floor((a + 1) * NX / CX), j0 = Math.floor(b * NZ / CZ), j1 = Math.floor((b + 1) * NZ / CZ), w = (i1 - i0) * STEP, d = (j1 - j0) * STEP;
     const g = new THREE.PlaneGeometry(w, d, i1 - i0, j1 - j0).rotateX(-Math.PI / 2).translate(B.x[0] + i0 * STEP + w / 2, 0, B.z[0] + j0 * STEP + d / 2), p = g.attributes.position, col = [];
@@ -49,10 +44,15 @@ export function buildScenery(scene) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); mesh(g, ground, { cast: false });
   }
   { // vành đất ngoài ranh giới, để không thấy mép thế giới
-    const g = [], edge = (x, z, w, d) => g.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, -0.02, z)), [x0, x1] = B.x, [z0, z1] = B.z, E = 500, rz = WATER.river.z;
+    const g = [], edge = (x, z, w, d) => g.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, -0.02, z)), [x0, x1] = B.x, [z0, z1] = B.z, E = 700;
     edge(0, z0 - E / 2, x1 - x0 + 2 * E, E); edge(0, z1 + E / 2, x1 - x0 + 2 * E, E);
-    for (const [x, s] of [[x0 - E / 2, 0], [x1 + E / 2, 1]]) { edge(x, (z0 + rz[0]) / 2, E, rz[0] - z0); edge(x, (rz[1] + z1) / 2, E, z1 - rz[1]); }
+    for (const x of [x0 - E / 2, x1 + E / 2]) edge(x, (z0 + z1) / 2, E, z1 - z0);
     mesh(merge(g), mat('#84b35e'), { cast: false, recv: false });
+    // hàng rào thấp đánh dấu mép khu thử
+    const rail = [], L = x1 - x0;
+    for (let t = x0; t <= x1; t += 3) for (const [x, z] of [[t, z0], [t, z1], [x0, t], [x1, t]]) rail.push(box(0.14, 0.9, 0.14, x, 0.45, z));
+    for (const y of [0.45, 0.8]) rail.push(box(L, 0.08, 0.06, 0, y, z0), box(L, 0.08, 0.06, 0, y, z1), box(0.06, 0.08, L, x0, y, 0), box(0.06, 0.08, L, x1, y, 0));
+    mesh(merge(rail), mat('#8a6a4f'), { cast: false });
   }
 
   // ---- đường và quảng trường, bám theo địa hình
@@ -65,24 +65,18 @@ export function buildScenery(scene) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   };
-  const trail = new Set(['forest-trail', 'school-forest', 'park-loop', 'pond-west', 'pond-east']);
-  // đường rải sỏi ở công viên và rừng, đường lát ở khu phố; lệch nhau vài mm để không nhấp nháy chỗ giao
-  const overRiver = (x, z) => z > WATER.river.z[0] - 3 && z < WATER.river.z[1] + 3;
-  const paved = ROADS.flatMap(r => r.points.slice(1).map((b, i) => [r.points[i], b, r])).filter(([a, b]) => !overRiver(a[0], (a[1] + b[1]) / 2));
-  for (const [kind, color, lift] of [['trail', '#c9ae85', 0.035], ['paved', '#c4c0ba', 0.045], ['street', '#8e8f97', 0.055]]) {
-    const list = paved.filter(([, , r]) => (kind === 'trail' ? trail.has(r.id) : kind === 'street' ? r.width >= 4 && !trail.has(r.id) && !r.id.startsWith('campus') : !trail.has(r.id) && (r.width < 4 || r.id.startsWith('campus'))));
-    if (list.length) mesh(merge(list.map(([a, b, r]) => ribbon([a, b], r.width, lift))), mat(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { cast: false });
+  const trail = new Set(['pond-west', 'pond-east', 'viewpoint-path']);
+  // đường rải sỏi ở vườn và gò, đường lát ở nơi khác; lệch nhau vài mm để không nhấp nháy chỗ giao
+  for (const [isTrail, color, lift] of [[true, '#c9ae85', 0.035], [false, '#c4c0ba', 0.045]]) {
+    const list = ROADS.filter(r => trail.has(r.id) === isTrail);
+    mesh(merge(list.flatMap(r => r.points.slice(1).map((b, i) => ribbon([r.points[i], b], r.width, lift)))), mat(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { cast: false });
   }
-  mesh(merge(ROADS.filter(r => ['main-axis', 'shopping-street', 'east-road'].includes(r.id)).flatMap(r => r.points.slice(1).flatMap((b, i) => { const a = r.points[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), out = []; for (let s = 2; s + 2 < len; s += 5) out.push(ribbon([[a[0] + (b[0] - a[0]) * s / len, a[1] + (b[1] - a[1]) * s / len], [a[0] + (b[0] - a[0]) * (s + 2) / len, a[1] + (b[1] - a[1]) * (s + 2) / len]], 0.16, 0.075)); return out; }))), mat('#f4f1e8'), { cast: false });
   mesh(merge(PLAZAS.map(a => new THREE.PlaneGeometry(a.x[1] - a.x[0], a.z[1] - a.z[0]).rotateX(-Math.PI / 2).translate((a.x[0] + a.x[1]) / 2, 0.025, (a.z[0] + a.z[1]) / 2))), mat('#d8d0c0'), { cast: false });
   // ô đất dành cho công trình sau này: chỉ viền cọc, chưa xây
   mesh(merge(RESERVED.flatMap(a => { const [x0, x1] = a.x, [z0, z1] = a.z, w = x1 - x0, d = z1 - z0; return [box(w, 0.05, 0.25, x0 + w / 2, 0.03, z0), box(w, 0.05, 0.25, x0 + w / 2, 0.03, z1), box(0.25, 0.05, d, x0, 0.03, z0 + d / 2), box(0.25, 0.05, d, x1, 0.03, z0 + d / 2), ...[[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => box(0.25, 0.8, 0.25, x, 0.4, z))]; })), mat('#e9d27a'), { cast: false });
 
   // ---- nước
-  const water = mat('#4f9fc4', { roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.82 });
-  { const [z0, z1] = WATER.river.z; mesh(new THREE.PlaneGeometry(1600, z1 - z0 - 1).rotateX(-Math.PI / 2).translate(0, WATER.river.level, (z0 + z1) / 2), water, { cast: false });
-    const p = WATER.pond; mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(p.rx, 1, p.rz).translate(p.x, p.level, p.z), water, { cast: false });
-    mesh(ribbon(WATER.stream, 1.6, 0.05), water, { cast: false }); }
+  { const p = WATER.pond; mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(p.rx, 1, p.rz).translate(p.x, p.level, p.z), mat('#4f9fc4', { roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.82 }), { cast: false }); }
 
   // ---- cầu
   for (const b of BRIDGES) {
@@ -148,24 +142,17 @@ export function buildScenery(scene) {
   for (const s of SEASONS) {
     const cx = (s.x[0] + s.x[1]) / 2, cz = (s.z[0] + s.z[1]) / 2, list = [];
     for (let z = s.z[0]; z < s.z[1]; z += 1.2) for (let x = s.x[0]; x < s.x[1]; x += 0.55) { const px = x + rnd() * 0.3, pz = z + rnd() * 0.5; if (roadGap(px, pz) > 0.3) list.push({ x: px, z: pz }); }
-    detail(cx, cz, 30, g => inst(bloom, mat('#ffffff'), list, (o, f) => { o.position.set(f.x, gh(f.x, f.z), f.z); o.scale.setScalar(0.8 + rnd() * 0.6); }, { color: (f, i) => s.colors[Math.floor((f.z - s.z[0]) / 4.8) % 3], cast: false, parent: g }));
+    detail(cx, cz, 0, g => inst(bloom, mat('#ffffff'), list, (o, f) => { o.position.set(f.x, gh(f.x, f.z), f.z); o.scale.setScalar(0.8 + rnd() * 0.6); }, { color: (f, i) => s.colors[Math.floor((f.z - s.z[0]) / 1.7) % 3], cast: false, parent: g }));
   }
   const tuft = merge([0, 1, 2].map(i => flatten(new THREE.ConeGeometry(0.045, 0.32, 4)).translate(Math.sin(i * 2.1) * 0.07, 0.14, Math.cos(i * 2.1) * 0.07)));
-  for (const id of ['house', 'park', 'riverside', 'residential']) {
-    const Z = ZONES.find(z => z.id === id);
-    for (let x = Z.x[0]; x < Z.x[1]; x += 60) for (let z = Z.z[0]; z < Z.z[1]; z += 60) {
-      const list = []; for (let k = 0; k < 220; k++) { const px = x + rnd() * Math.min(60, Z.x[1] - x), pz = z + rnd() * Math.min(60, Z.z[1] - z); if (roadGap(px, pz) > 0.3 && gh(px, pz) > -0.15 && !(px > -23 && px < -17 && Math.abs(pz) < 4)) list.push({ x: px, z: pz }); }
-      detail(x + 30, z + 30, 42, g => inst(tuft, mat('#74a84e'), list, (o, f) => { o.position.set(f.x, gh(f.x, f.z), f.z); o.scale.setScalar(0.7 + rnd()); }, { cast: false, parent: g }));
-    }
-  }
+  { const list = [], free = (x, z) => roadGap(x, z) > 0.3 && gh(x, z) > -0.05 && ![...moduleRects, ...RESERVED, ...PLAZAS].some(r => x > r.x[0] - 0.3 && x < r.x[1] + 0.3 && z > r.z[0] - 0.3 && z < r.z[1] + 0.3);
+    for (let k = 0; k < 600; k++) { const x = B.x[0] + rnd() * (B.x[1] - B.x[0]), z = B.z[0] + rnd() * (B.z[1] - B.z[0]); if (free(x, z)) list.push({ x, z }); }
+    detail(0, 0, 0, g => inst(tuft, mat('#74a84e'), list, (o, f) => { o.position.set(f.x, gh(f.x, f.z), f.z); o.scale.setScalar(0.7 + rnd()); }, { cast: false, parent: g })); }
 
-  // ---- đèn đường, cột điện phố, lầu vọng cảnh, cổng torii, cổng trường
+  // ---- đèn đường, cột điện phố, lầu vọng cảnh, cổng torii
   const bulb = mat('#f7f1de', { emissive: '#ffd58a', emissiveIntensity: 0 }); glow.push(bulb);
   const lampAt = dy => (o, l) => o.position.set(l.x, gh(l.x, l.z) + dy, l.z);
   inst(merge([box(0.12, 3.2, 0.12, 0, 1.6, 0), box(0.42, 0.08, 0.42, 0, 3.55, 0)]), mat('#4d5560'), LAMPS, lampAt(0)); inst(box(0.28, 0.34, 0.28), bulb, LAMPS, lampAt(3.35), { cast: false });
-  { const poles = []; for (let x = -96; x <= 126; x += 24) poles.push({ x, z: 94.8 });
-    inst(merge([box(0.24, 8, 0.24, 0, 4, 0), box(0.1, 0.12, 1.5, 0, 7.6, 0), box(0.1, 0.12, 1.2, 0, 7.1, 0)]), mat('#8d8478'), poles, lampAt(0));
-    mesh(merge(poles.slice(1).flatMap((p, i) => [-0.6, 0.6].map(o => box(p.x - poles[i].x, 0.02, 0.02, (p.x + poles[i].x) / 2, 7.66, p.z + o)))), mat('#4a4a52'), { cast: false }); }
   for (const p of PAVILIONS) {
     const y = gh(p.x, p.z), g = [box(6, 0.12, 6, p.x, y + 0.02, p.z)];
     mesh(merge(g), mat('#b59b7c'), { cast: false });
@@ -173,7 +160,6 @@ export function buildScenery(scene) {
     mesh(merge([flatten(new THREE.ConeGeometry(4.8, 1.6, 4)).rotateY(Math.PI / 4).translate(p.x, y + 3.8, p.z), box(6.2, 0.18, 6.2, p.x, y + 3.05, p.z)]), mat('#43505c', { roughness: 0.7 }));
   }
   for (const t of TORII) { const g = new THREE.Group(); g.position.set(t.x, gh(t.x, t.z), t.z); g.rotation.y = t.yaw; root.add(g); mesh(merge([box(0.34, 3.6, 0.34, -2, 1.8, 0), box(0.34, 3.6, 0.34, 2, 1.8, 0), box(5.6, 0.34, 0.5, 0, 3.7, 0), box(4.6, 0.22, 0.3, 0, 3.0, 0)]), mat('#c23b2e', { roughness: 0.6 }), { parent: g }); }
-  mesh(merge([box(1.2, 2.6, 1.2, -6, 1.3, -70), box(1.2, 2.6, 1.2, 6, 1.3, -70)]), mat('#d9d2c3'));
 
   // ---- mái che và vỏ ngoài tạm của nhà chứa phòng ngủ và lớp học (nội thất là của module)
   const shell = (x0, x1, z0, z1, h, wall, roof, openings, rise) => {
@@ -188,11 +174,12 @@ export function buildScenery(scene) {
     mesh(merge(parts), mat(wall));
     mesh(merge([box(x1 - x0 + 0.8, 0.14, z1 - z0 + 0.8, (x0 + x1) / 2, h + 0.12, (z0 + z1) / 2), gable().scale(x1 - x0 + 0.9, rise, z1 - z0 + 1).translate((x0 + x1) / 2, h + 0.19, (z0 + z1) / 2)]), mat(roof, { roughness: 0.7 }));
   };
-  // phòng ngủ: module đặt tại (-20, 0, 0); chừa cửa hướng nam và cửa sổ hướng bắc
-  shell(-22.62, -17.38, -3.27, 3.27, 3.05, '#efe6d6', '#4a5663', [{ axis: 'x', at: 3.27, from: -19.3, to: -18.33, y0: 0, y1: 2.14 }, { axis: 'x', at: -3.27, from: -21.45, to: -18.55, y0: 0.55, y1: 2.66 }], 1.7);
-  mesh(box(2.4, 0.08, 1.3, -18.8, 2.45, 3.9), mat('#4a5663')); // mái hiên cửa
-  // lớp học: tâm (-68.6, -222) xoay -90°; cửa hướng nam, ba cửa sổ hướng bắc, một cửa sổ cuối hướng tây
-  { const z = a => -222 + a, x = a => -68.6 - a; // đổi từ tọa độ lớp học
+  // phòng ngủ: chừa cửa hướng nam và cửa sổ hướng bắc; tọa độ lấy theo vị trí module
+  { const [px, , pz] = moduleById('bedroom').position, x = a => px + a, z = a => pz + a;
+    shell(x(-2.62), x(2.62), z(-3.27), z(3.27), 3.05, '#efe6d6', '#4a5663', [{ axis: 'x', at: z(3.27), from: x(0.7), to: x(1.67), y0: 0, y1: 2.14 }, { axis: 'x', at: z(-3.27), from: x(-1.45), to: x(1.45), y0: 0.55, y1: 2.66 }], 1.7);
+    mesh(box(2.4, 0.08, 1.3, x(1.2), 2.45, z(3.9)), mat('#4a5663')); } // mái hiên cửa
+  // lớp học xoay -90°; cửa hướng nam, ba cửa sổ hướng bắc
+  { const [px, , pz] = moduleById('classroom').position, z = a => pz + a, x = a => px - a; // đổi từ tọa độ lớp học
     shell(x(5.62), x(-4.84), z(-4.84), z(4.95), 3.34, '#e7e2d6', '#7a4a3c', [{ axis: 'x', at: z(4.95), from: x(4.4), to: x(3.4), y0: 0, y1: 2.18 },
       ...[-2.75, 0.4, 3.55].map(c => ({ axis: 'x', at: z(-4.84), from: x(c + 1.1), to: x(c - 1.1), y0: 0.92, y1: 2.72 }))], 1.8); }
 

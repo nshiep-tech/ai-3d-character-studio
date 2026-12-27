@@ -1,7 +1,7 @@
 // Trang thế giới: ghép cảnh, module, nhân vật, camera, điều khiển.
 import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/patrick-hand'; import './style.css';
 import * as THREE from 'three';
-import { MASTER_WORLD_LAYOUT as W, CAMPUS_ORIGIN, toWorld, moduleById } from './layout.js';
+import { MASTER_WORLD_LAYOUT as W, toWorld, moduleById } from './layout.js';
 import { groundHeight, waterLevel } from './terrain.js';
 import { outdoorColliders, HOUSES, houseRect } from './props.js';
 import { WorldNav } from './nav.js';
@@ -17,8 +17,8 @@ const $ = id => document.getElementById(id), url = p => new URL(p, document.base
 const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
-  ['Phòng ngủ (nhà chính)', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -18.8, 9, Math.PI / 2], ['Khu dân cư', 26, -14, Math.PI / 2], ['Công viên Nhật Bản', -80, 0, -Math.PI / 2], ['Phố thương mại', 0, 90, Math.PI / 2],
-  ['Đỉnh đồi rừng', -222, -172, 0.9], ['Cổng trường', 0, -68, Math.PI], ['Lớp học', -72.5, -213, Math.PI], ['Hội trường', 0, -215, Math.PI], ['Bãi đất trống', 0, CAMPUS_ORIGIN[2], -Math.PI / 2], ['Bờ sông', 0, 150, 0], ['Vườn hoa bốn mùa', 170, 10, Math.PI / 2],
+  ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -16.8, 14, Math.PI], ['Lớp học', -22.9, -9, Math.PI], ['Hội trường', -6, -7, Math.PI],
+  ['Cầu qua ao', -11, 22, Math.PI / 2], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI],
 ];
 
 start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
@@ -93,14 +93,15 @@ async function start() {
   {
     const g = base.getContext('2d'), rect = (r, c) => { g.fillStyle = c; g.fillRect(M.x(r.x[0]), M.z(r.z[0]), (r.x[1] - r.x[0]) * M.k, (r.z[1] - r.z[0]) * M.k); };
     g.fillStyle = '#e8f3dd'; g.fillRect(0, 0, 360, 300);
-    const fill = { house: '#ffe3c2', residential: '#f6e7d4', park: '#cfeac4', shopping: '#ffdcd6', forest: '#b9dcae', school: '#e3e6f4', riverside: '#d8efe0', flower: '#fbe0ee' };
+    const fill = { school: '#e3e6f4', viewpoint: '#cfe6bd', house: '#ffe3c2', garden: '#d8efe0', lot: '#f1ead0' };
     for (const z of W.zones) rect(z, fill[z.id]);
-    rect({ x: W.bounds.x, z: W.water.river.z }, '#9fd0ee'); const p = W.water.pond; g.fillStyle = '#9fd0ee'; g.beginPath(); g.ellipse(M.x(p.x), M.z(p.z), p.rx * M.k, p.rz * M.k, 0, 0, 7); g.fill();
+    const p = W.water.pond; g.fillStyle = '#9fd0ee'; g.beginPath(); g.ellipse(M.x(p.x), M.z(p.z), p.rx * M.k, p.rz * M.k, 0, 0, 7); g.fill();
     g.strokeStyle = '#fff'; g.lineJoin = 'round'; for (const r of W.roads) { g.lineWidth = Math.max(1.2, r.width * M.k); g.beginPath(); r.points.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](M.x(x), M.z(z))); g.stroke(); }
     for (const h of HOUSES) rect(houseRect(h), '#a59a8c');
     for (const m of modules.items) if (m.def.footprint) rect({ x: [m.bbox.min.x - 1, m.bbox.max.x + 1], z: [m.bbox.min.z - 1, m.bbox.max.z + 1] }, '#2f6fe0');
     g.fillStyle = '#1d2433'; g.font = '600 10px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
-    for (const [t, x, z] of [['Nhà', -30, 24], ['Dân cư', 90, 12], ['Công viên', -127, 56], ['Phố', 60, 120], ['Đồi rừng', -222, -200], ['Trường học', 0, -135], ['Bờ sông', -170, 205], ['Vườn hoa', 220, 88]]) g.fillText(t, M.x(x), M.z(z));
+    g.font = '600 16px "Be Vietnam Pro", sans-serif';
+    for (const [t, x, z] of [['Lớp', -19, -19], ['Hội trường', 0, -20], ['Gò', 20, -24], ['Nhà', -20, 22], ['Ao', -3, 27], ['Bãi đất', 18, 16]]) g.fillText(t, M.x(x), M.z(z));
   }
   const drawMap = () => { map.drawImage(base, 0, 0); map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 

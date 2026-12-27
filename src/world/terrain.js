@@ -8,12 +8,8 @@ const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a
 export function rawHeight(x, z) {
   let h = 0;
   h += HILL.height * (1 - smooth(HILL.top, HILL.r, Math.hypot(x - HILL.x, z - HILL.z)));
-  h += 1.5 * smooth(44, 130, x) * (1 - smooth(150, 160, x)) * (1 - smooth(50, 64, Math.abs(z)));
-  h += 1.2 * (1 - smooth(20, 62, Math.hypot(x - 215, z - 10)));
   const p = WATER.pond, e = Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz);
   h -= p.depth * (1 - smooth(0.7, 1.05, e));
-  const [z0, z1] = WATER.river.z;
-  h -= WATER.river.depth * smooth(z0 - 2, z0 + 6, z) * (1 - smooth(z1 - 6, z1 + 2, z));
   return h;
 }
 
@@ -25,10 +21,9 @@ export function groundHeight(x, z) {
   const o = H(i + 1, j + 1); return o + (H(i, j + 1) - o) * (1 - u) + (H(i + 1, j) - o) * (1 - v);
 }
 
-/** Mực nước tại một điểm, hoặc -Infinity nếu không phải hồ, sông. */
+/** Mực nước tại một điểm, hoặc -Infinity nếu không phải ao. */
 export function waterLevel(x, z) {
   const p = WATER.pond;
   if (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) < 1.05) return p.level;
-  if (z > WATER.river.z[0] - 2 && z < WATER.river.z[1] + 2) return WATER.river.level;
   return -Infinity;
 }
