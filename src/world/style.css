@@ -79,3 +79,4 @@ body.talking :is(#stick, #run, #jump, #help) { display: none; } body:is(.bare, .
 @media (max-width: 700px) { #quest { top: calc(196px + env(safe-area-inset-top)); } #kask { grid-template-columns: repeat(2, minmax(0, 1fr)); } } body.together #talk { bottom: calc(132px + var(--sb)); }
 #quest { width: max-content; } :is(#kclose, #quest button) svg { width: 18px; height: 18px; }
 @media (max-width: 700px) { #talk { padding: 4px 8px 8px; } #ktext { font-size: 15px; margin: 0 0 6px; } #kask { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } #kask button { font-size: 13px; padding: 2px 3px; } }
+#kask button { white-space: normal; text-wrap: balance; }
