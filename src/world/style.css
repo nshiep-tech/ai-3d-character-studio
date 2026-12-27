@@ -28,3 +28,4 @@ select, button, #studio { font: inherit; font-size: 16px; color: #1d2433; backgr
   #map { width: 114px; height: 95px; } #where { top: calc(110px + env(safe-area-inset-top)); font-size: 12px; }
   #bar { left: 8px; right: 8px; transform: none; max-width: none; } #cam { flex: 0 0 auto; padding: 0 7px; font-size: 14px; } #studio { display: none; }
 }
+#load a { color: #1f55c0; font-weight: 600; }

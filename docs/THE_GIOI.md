@@ -18,6 +18,7 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - `anime.js` chất liệu hoạt hình, tán lá, nước, biển. `ground.js` màu và loại mặt đất. `scenery.js` đất, đường, cây, hoa, đá, đèn. `vista.js` cảnh ngoài ranh giới (chỉ để ngắm). `sky.js` trời, mây, bốn thời điểm.
 - `manager.js` nạp module theo khoảng cách.
 - `tools/world_docs.mjs` vẽ mặt bằng và mặt cắt từ bố cục.
+- `boot.js` hiện tiêu đề và tiến độ trước rồi mới tải 3D, `quality.js` chọn mức đồ họa. Máy hết bộ nhớ đồ họa thì trang tự mở bản nhẹ; mở tay bằng `?nhe=1`.
 - Kiểm thử: `tests/world.test.mjs`.
 
 ## Giới hạn hiện tại

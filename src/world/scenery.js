@@ -9,13 +9,15 @@ import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, grassTuft, 
 import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
 import { buildVista } from './vista.js';
+import { SMALL, LITE } from './quality.js';
 
 const C = c => new THREE.Color(c);
 const flatten = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
 const merge = l => mergeGeometries(l, false);
 
-/** light = true (điện thoại): cỏ thưa hơn. */
-export function buildScenery(scene, light = false) {
+/** light = true (điện thoại): cỏ thưa hơn. say(chữ) báo tiến độ và nhường cho trình duyệt vẽ. */
+export async function buildScenery(scene, { light = false, say }) {
+  await say('Đang vẽ mặt đất');
   const root = new THREE.Group(); root.name = 'scenery'; scene.add(root);
   const waters = [], dummy = new THREE.Object3D(), r = rng(5), B = W.bounds, focus = { x: 0, z: 0 }, lods = [];
   const mesh = (geo, material, { cast = false, recv = true, parent = root } = {}) => { const m = new THREE.Mesh(geo, material); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m; };
@@ -30,7 +32,7 @@ export function buildScenery(scene, light = false) {
   {
     const small = document.createElement('canvas'); small.width = spanX; small.height = spanZ; const q = small.getContext('2d'), img = q.createImageData(spanX, spanZ), c = new THREE.Color();
     for (let j = 0; j < spanZ; j++) for (let i = 0; i < spanX; i++) { groundColor(B.x[0] + i + 0.5, B.z[0] + j + 0.5, c).convertLinearToSRGB(); img.data.set([c.r * 255, c.g * 255, c.b * 255, 255], (j * spanX + i) * 4); } q.putImageData(img, 0, 0);
-    const soil = paint(2048, 1632, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, w, h); const k = rng(3); for (const [n, rad, al] of [[900, 30, 0.07], [9000, 5, 0.12]]) { g.globalAlpha = al; for (let i = 0; i < n; i++) { g.fillStyle = k() > 0.45 ? '#f4ffb0' : '#2f7a4a'; g.beginPath(); g.ellipse(k() * w, k() * h, rad * (0.4 + k()), rad * (0.25 + k() * 0.6), k() * 3, 0, 6.28); g.fill(); } } g.globalAlpha = 1; });
+    const soil = paint(SMALL ? 1024 : 2048, SMALL ? 816 : 1632, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, w, h); const k = rng(3); for (const [n, rad, al] of SMALL ? [[900, 15, 0.07], [9000, 2.5, 0.12]] : [[900, 30, 0.07], [9000, 5, 0.12]]) { g.globalAlpha = al; for (let i = 0; i < n; i++) { g.fillStyle = k() > 0.45 ? '#f4ffb0' : '#2f7a4a'; g.beginPath(); g.ellipse(k() * w, k() * h, rad * (0.4 + k()), rad * (0.25 + k() * 0.6), k() * 3, 0, 6.28); g.fill(); } } g.globalAlpha = 1; });
     const detail = paint(256, 256, g => { const k = rng(17); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const v = k() > 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},.13)`; const x = k() * 256, y = k() * 256, a = 3 + k() * 9; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { g.beginPath(); g.ellipse(x + ox, y + oy, a, a * 0.5, k() < 0 ? 0 : 0.4, 0, 6.28); g.fill(); } } }, { repeat: true }); detail.colorSpace = THREE.NoColorSpace;
     const g = new THREE.PlaneGeometry(spanX, spanZ, spanX / STEP, spanZ / STEP).rotateX(-Math.PI / 2).translate((B.x[0] + B.x[1]) / 2, 0, (B.z[0] + B.z[1]) / 2), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, gh(p.getX(i), p.getZ(i))); g.computeVertexNormals();
@@ -77,8 +79,10 @@ export function buildScenery(scene, light = false) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const s = mesh(g, m, { recv: false }); s.renderOrder = 1; return m; })();
 
   // ---- công trình
+  await say('Đang dựng nhà cửa');
   const town = buildDistricts(root);
 
+  await say('Đang trồng cây');
   // ---- cây: tán nhiều tấm lá, nhuộm màu theo loài
   const leaf = foliage(leafTexture('leaf')), blossom = foliage(leafTexture('blossom')), needle = foliage(leafTexture('needle'));
   blossom.emissive.set('#8a4a62');
@@ -118,8 +122,9 @@ export function buildScenery(scene, light = false) {
     const pot = (o, k) => { at(o, k); o.position.y += 0.34; }; inst(crown(40, 0.34, ball(0, 0.32, 0, 0.36, 0.34), 21), leaf, town.pots.map(q => ({ ...q, s: 1 })), pot, { color: (k, i) => ['#6fbf58', '#83c95c'][i % 2] }); inst(crown(9, 0.26, ball(0, 0.5, 0, 0.32, 0.2), 22), blossom, town.pots.map(q => ({ ...q, s: 1 })), pot, { color: (k, i) => ['#ff9cc0', '#ffe08a', '#ffffff', '#ff8a7a'][i % 4] });
     inst(crown(52, 0.5, ball(0, 0.5, 0, 0.85, 0.6), 9), blossom, hydra, at, { color: (k, i) => ['#8fb2ff', '#b79cf0', '#f0a6d0', '#a9c8ff'][(Math.floor(k.x / 9) + 20 + (i % 5 === 0)) % 4] }); }
 
+  await say('Đang trồng hoa và cỏ');
   // ---- cỏ: chỉ mọc quanh người đi, các ô được dời theo bước chân
-  const GN = 5, GC = 11, GD = light ? 200 : 430, tufts = new THREE.InstancedMesh(grassTuft(), grassMaterial(), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; root.add(tufts);
+  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 200 : 430, tufts = new THREE.InstancedMesh(grassTuft(), grassMaterial(), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; root.add(tufts);
   const sow = () => {
     const ci = Math.floor(focus.x / GC), cj = Math.floor(focus.z / GC); let dirty = 0;
     for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const s = (((i % GN) + GN) % GN) * GN + (((j % GN) + GN) % GN), k = i + ',' + j; if (slots[s] === k || dirty > 3 && slots[s]) continue; slots[s] = k; dirty++;
@@ -182,6 +187,7 @@ export function buildScenery(scene, light = false) {
   const sakura = TREES.filter(t => t.kind === 'sakura'); motes(Math.max(1, sakura.length * 16), '#ffc4da', 0.1, false, sakura.map(t => [t.x, t.z, 8]));
   const fireflies = motes(260, '#fff2b0', 0.13, true, [[p.x, p.z, 26], [DOOR.x, DOOR.z, 4], [78, 21, 26], [68, -30, 20], [46, -20, 16]]);
 
+  await say('Đang vẽ núi và biển xa');
   const vista = buildVista(root, groundColor);
   let t = 0;
   return {

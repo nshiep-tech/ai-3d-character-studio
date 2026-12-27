@@ -11,7 +11,7 @@ export const rampTexture = new THREE.DataTexture(new Uint8Array([140, 175, 240, 
 rampTexture.needsUpdate = true;
 const cache = new Map();
 export function toon(color, o = {}) {
-  const k = color + JSON.stringify(o, (n, v) => (v?.isTexture ? v.uuid : v));
+  const k = color + Object.entries(o).map(([n, v]) => n + ':' + (v?.isTexture ? v.uuid : v)); // không dùng JSON: ảnh sẽ bị nén PNG
   if (!cache.has(k)) cache.set(k, new THREE.MeshToonMaterial({ color, gradientMap: rampTexture, ...o }));
   return cache.get(k);
 }

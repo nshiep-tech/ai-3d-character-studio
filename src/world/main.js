@@ -1,5 +1,4 @@
 // Trang thế giới: ghép cảnh, module, nhân vật, camera, điều khiển.
-import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/patrick-hand'; import './style.css';
 import * as THREE from 'three';
 import { MASTER_WORLD_LAYOUT as W, toWorld, moduleById } from './layout.js';
 import { groundHeight, barrier } from './terrain.js';
@@ -12,6 +11,7 @@ import { loadAnime } from '../character/AnimeLoader.js';
 import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
 import { AnimationManager } from '../character/AnimationManager.js';
 import { isSoftware } from '../core/Lite.js';
+import { TOUCH, LITE, begin, finish, pause } from './quality.js';
 
 const $ = id => document.getElementById(id), url = p => new URL(p, document.baseURI).href;
 const WALK = 1.4, RUN = 3.2;
@@ -22,18 +22,19 @@ const PLACES = [
   ['Lối xuống biển', 4, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
 ];
 
-start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
-
-async function start() {
-  const canvas = $('view'), touch = matchMedia('(pointer: coarse)').matches;
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export async function start() {
+  const canvas = $('view'), say = t => { $('loadmsg').textContent = t; return pause(); };
+  begin(); await say(LITE ? 'Đang mở bản nhẹ' : 'Đang chuẩn bị đồ họa');
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
   const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
-  let ratio = weak ? 0.6 : Math.min(devicePixelRatio, touch ? 1.5 : 2);
-  gl.localClippingEnabled = true; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  let ratio = weak ? 0.6 : LITE ? 1 : Math.min(devicePixelRatio, TOUCH ? 1.3 : 2);
+  gl.localClippingEnabled = true; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak && !LITE; gl.shadowMap.type = TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; gl.setAnimationLoop(null); // máy hết bộ nhớ đồ họa
+    if (!LITE) { begin(); location.replace('?nhe=1'); } else { $('load').hidden = false; $('load').innerHTML = '<b>Máy hết bộ nhớ đồ họa</b><p>Đóng bớt thẻ trình duyệt rồi mở lại trang.</p>'; } });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
   const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
-  const sky = new Sky(scene, gl), scenery = buildScenery(scene, touch || weak);
+  const sky = new Sky(scene, gl), scenery = await buildScenery(scene, { light: TOUCH || weak || LITE, say });
   let time = 'day';
   const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier });
   const out = outdoorColliders(); nav.setGroup('outdoor', out.boxes, out.slabs);
@@ -42,6 +43,7 @@ async function start() {
 
   // ---- nhân vật Linh của studio, dùng lại mô hình và hoạt ảnh
   const actor = { x: 0, z: 0, y: 0, heading: 0 };
+  await say('Đang tải nhân vật');
   const asset = await loadAnime(url('models/anime.glb'), () => {}), wardrobe = new AnimeWardrobe(asset, {}, url); await wardrobe.apply({});
   const anim = new AnimationManager(asset.root, asset.clips); anim.play('Idle'); scene.add(asset.root);
   const speeds = { Walk: 1.214, Run: 2.269 }; // tốc độ gốc của hai hoạt ảnh (tools/loco.json)
@@ -53,7 +55,7 @@ async function start() {
   const bedroom = modules.get('bedroom');
   teleport(PLACES[0][1], PLACES[0][2], 0); actor.y = 0.03;
   sky.set(time); scenery.setTime(sky.t);
-  await modules.load(bedroom, () => sky.t);
+  await say('Đang tải phòng ngủ'); await modules.load(bedroom, () => sky.t);
   if (bedroom.status !== 'ready') throw new Error('Không tải được phòng ngủ');
 
   // ---- giao diện
@@ -148,6 +150,9 @@ async function start() {
     }
     gl.render(scene, camera);
   };
+  await say('Đang chuẩn bị ánh sáng và chất liệu'); await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 15000))]);
+  if (lost) return;
+  setTimeout(finish, 8000); addEventListener('pagehide', finish);
   gl.setAnimationLoop(() => {
     const dt = Math.min(0.1, clock.getDelta()); step(dt);
     if (dt > 0) { fps += (1 / dt - fps) * 0.05; slow = fps < 26 ? slow + dt : 0; if (slow > 3 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.8); slow = 0; size(); } } // máy yếu: giảm độ phân giải

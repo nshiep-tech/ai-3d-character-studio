@@ -1,6 +1,7 @@
 // Bộ dựng công trình: một tấm tranh vật liệu vẽ tay dùng chung, và bộ gom hình để mỗi khu chỉ còn một lưới.
 import * as THREE from 'three';
 import { rng, rampTexture } from './anime.js';
+import { LITE } from './quality.js';
 
 const S = 256, N = 5, INK = 'rgba(48,40,70,.85)';
 const CELLS = ['plain', 'plaster', 'tile', 'siding', 'window', 'door', 'block', 'shopA', 'shopB', 'classwin', 'clock', 'rock', 'plank', 'awning', 'sign', 'shutter', 'signFlower', 'signBook', 'signTea', 'signFish', 'signSchool', 'facade'];
@@ -30,7 +31,7 @@ function cell(g, name, glow) {
   if (name.startsWith('sign')) { const [a, b] = { sign: '海風', signFlower: '花屋', signBook: '本屋', signTea: '茶房', signFish: '鮮魚', signSchool: '学校' }[name]; F('#fffdf6', 0, 0, S, S); if (glow) R('#ffe7b0', 8, 8, 240, 240); g.fillStyle = '#4b3a4a'; g.font = '700 84px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a, 128, 72); g.fillText(b, 128, 180); line(6, 6, 244, 244, 9); }
   if (name === 'shutter') { R('#d6dbe6', 0, 0, S, S); for (let y = 0; y < 16; y++) R('#aab2c6', 0, y * 16, S, 4); line(2, 2, 252, 252, 5); }
 }
-const sheet = glow => { const c = document.createElement('canvas'); c.width = c.height = S * N; const g = c.getContext('2d'); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const sheet = glow => { const c = document.createElement('canvas'); c.width = c.height = S * N * (LITE ? 0.5 : 1); const g = c.getContext('2d'); g.scale(c.width / S / N, c.width / S / N); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 let shared;
 /** Vật liệu chung cho mọi công trình; emissiveIntensity bật dần khi trời tối. */

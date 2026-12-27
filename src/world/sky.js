@@ -1,5 +1,6 @@
 // Bầu trời, mây, nắng, sương xa và bốn thời điểm trong ngày.
 import * as THREE from 'three';
+import { SMALL, LITE } from './quality.js';
 
 export const TIMES = {
   dawn: { name: 'Bình minh', top: '#4a72cf', mid: '#a9b4f0', low: '#ffd4bd', cloud: '#fff0e6', shade: '#a893cf', sun: '#ffc9a0', sunI: 2.0, dir: [0.55, 0.17, 0.8], sky: '#cdd4ff', ground: '#b9a08f', hemi: 1.45, fog: '#e8cfd8', exp: 1.0, glow: 0.35, star: 0.12 },
@@ -34,17 +35,20 @@ void main() {
     vec3 col = mix(uShade, uCloud, lit * .85 + .15 * smoothstep(.56, .7, n));
     col = mix(col, uLow, smoothstep(.1, 0., d.y) * .6) + uSunCol * pow(s, 5.) * .25;
     c = mix(c, col, k); }
-  gl_FragColor = vec4(c, 1.);
-  #include <colorspace_fragment>
+  gl_FragColor = vec4(sqrt(min(c, 1.)), 1.); // lưu dạng căn bậc hai để vùng tối không bị vằn
 }`;
+const VERT = 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
 export class Sky {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer;
     const U = this.U = { uTime: { value: 0 }, uStar: { value: 0 }, uSun: { value: new THREE.Vector3() } }; for (const k of ['uTop', 'uMid', 'uLow', 'uCloud', 'uShade', 'uSunCol']) U[k] = { value: new THREE.Color() };
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FRAG }));
-    this.dome.renderOrder = -1; this.dome.frustumCulled = false; scene.add(this.dome);
-    const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 220 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+    // Mây tính nặng nên chỉ vẽ một lần vào sáu mặt hộp trời khi đổi thời điểm; mỗi khung hình chỉ tra ảnh.
+    this.box = new THREE.WebGLCubeRenderTarget(LITE ? 512 : SMALL ? 896 : 1536, { depthBuffer: false }); this.cam = new THREE.CubeCamera(1, 2000, this.box);
+    this.painter = new THREE.Scene(); this.painter.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, vertexShader: VERT, fragmentShader: FRAG })));
+    const show = tail => new THREE.ShaderMaterial({ uniforms: { uBox: { value: this.box.texture } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VERT, fragmentShader: `uniform samplerCube uBox; varying vec3 vDir; void main() { vec3 c = textureCube(uBox, vec3(-vDir.x, vDir.yz)).rgb; gl_FragColor = vec4(c * c, 1.);\n${tail} }` });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), show('#include <colorspace_fragment>')); this.dome.renderOrder = 0.5; this.dome.frustumCulled = false; scene.add(this.dome); // vẽ sau vật đặc để khỏi tô chỗ bị che
+    const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.setScalar(SMALL ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 220 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
     this.hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, this.hemi); scene.fog = new THREE.Fog('#ffffff', 140, 900);
     this.pm = new THREE.PMREMGenerator(renderer); this.env = new THREE.Scene(); this.env.add(this.dome.clone());
   }
@@ -54,11 +58,11 @@ export class Sky {
     U.uStar.value = t.star;
     U.uSun.value.set(...t.dir).normalize(); this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
     this.scene.fog.color.set(t.fog); this.renderer.toneMappingExposure = t.exp;
-    this.rt?.dispose(); this.rt = this.pm.fromScene(this.env, 0.02, 1, 2000); this.scene.environment = this.rt.texture;
+    this.cam.update(this.renderer, this.painter); this.rt?.dispose(); this.rt = this.pm.fromScene(this.env, 0.02, 1, 2000); this.scene.environment = this.rt.texture;
   }
   /** indoor 0..1: trong nhà thì tăng ánh sáng tán xạ vì mái che mất nắng. */
   update(dt, camera, focus, indoor) {
-    this.U.uTime.value += dt; this.dome.position.copy(camera.position);
+    this.dome.position.copy(camera.position);
     this.sun.target.position.set(Math.round(focus.x), focus.y, Math.round(focus.z)); this.sun.position.copy(this.U.uSun.value).multiplyScalar(100).add(this.sun.target.position);
     this.hemi.intensity = this.base * (1 + indoor * 0.7); this.scene.environmentIntensity = 0.45 + indoor * 0.35;
   }
