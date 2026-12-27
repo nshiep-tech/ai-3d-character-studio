@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { RoomQuery, ServerDeps, VoiceServer } from '../../src/online/shared/app-contract.ts';
-import { LIMITS, NET, PROTOCOL_VERSION, cleanText } from '../../src/online/shared/protocol.ts';
+import { LIMITS, NET, PROTOCOL_VERSION, SPACES, cleanText } from '../../src/online/shared/protocol.ts';
 import type { Config } from './config.ts';
 import { previousUserId, sign, verify } from './token.ts';
 
@@ -42,7 +42,7 @@ export function createHandler(cfg: Config, deps: ServerDeps, room: RoomQuery, vo
     if (!okOrigin) return fail(403, 'ORIGIN', 'Trang này không được phép gọi máy chủ của phòng');
     if (req.method === 'OPTIONS') { res.setHeader('access-control-allow-methods', 'GET, POST'); res.setHeader('access-control-allow-headers', 'content-type, authorization'); res.setHeader('access-control-max-age', '600'); res.statusCode = 204; res.end(); return; }
 
-    if (path === '/health' && req.method === 'GET') return send(200, { ok: true, protocol: PROTOCOL_VERSION, players: room.count(), voice: voice.status() });
+    if (path === '/health' && req.method === 'GET') return send(200, { ok: true, protocol: PROTOCOL_VERSION, spaces: Object.keys(SPACES), players: room.count(), voice: voice.status() });
     if (req.method !== 'POST') return fail(405, 'METHOD', 'Phương thức không hỗ trợ');
 
     void (async () => {
@@ -56,7 +56,7 @@ export function createHandler(cfg: Config, deps: ServerDeps, room: RoomQuery, vo
         else if (cfg.accessCode && !same(String(b.accessCode ?? ''), cfg.accessCode)) return fail(403, 'ACCESS_CODE', 'Mã vào phòng không đúng');
         const old = previousUserId(b.previousToken, cfg.secret), userId = old ?? `u_${crypto.randomBytes(9).toString('base64url')}`;
         if (old && room.isKicked(old)) return fail(403, 'KICKED', 'Bạn vừa được mời ra khỏi phòng, thử lại sau ít phút');
-        if (room.count() >= NET.maxClients * 2 && !(old && room.has(old))) return fail(503, 'FULL', 'Phòng đã đầy, thử lại sau');
+        if (room.count() >= NET.maxClients * Object.keys(SPACES).length && !(old && room.has(old))) return fail(503, 'FULL', 'Phòng đã đầy, thử lại sau');
         const s = sign({ userId, role, name }, cfg.secret);
         deps.log('session', { userId, role }); return send(200, { userId, role, ...s, protocol: PROTOCOL_VERSION });
       }

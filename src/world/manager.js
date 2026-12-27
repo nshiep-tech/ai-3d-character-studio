@@ -54,6 +54,10 @@ export class ModuleManager {
     if (ok) { Object.assign(m.states, m.api.state()); this._collide(m); }
     return ok;
   }
+  /** Đưa cửa, đèn về trạng thái chung của phòng nhiều người. want: { 'bedroom.door': 1 }. */
+  sync(want) {
+    for (const m of this.items) if (m.api) for (const it of m.api.interactions()) { const w = want[`${m.id}.${it.id}`]; if (w !== undefined && !!w !== it.on && it.act({ pos: { x: 99, z: 99 } })) { Object.assign(m.states, m.api.state()); this._collide(m); } }
+  }
   setTime(t) { for (const m of this.items) m.api?.setTime(t, false); }
   update(dt, x, z, ctx, time) {
     for (const m of this.items) {

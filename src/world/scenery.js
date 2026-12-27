@@ -175,7 +175,7 @@ export async function buildScenery(scene, { light = false, say }) {
     inst(flatten(new THREE.CircleGeometry(1, 12, 0.3, 5.8)).rotateX(-Math.PI / 2), toon('#5fb45e'), pads, (o, k) => { o.position.set(k.x, p.level + 0.012, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }); }
 
   // ---- cỏ lau và đám cỏ cát ven bãi
-  { const reed = []; for (let i = 0; i < 3000 && reed.length < 260; i++) { const x = -62 + r() * 98, z = 65.4 + r() * 4; if (Math.sin(x * 0.9) + r() > 0.7 && roadGap(x, z) > 0.3 && Math.hypot(x - DOOR.x, z - DOOR.z) > 3) reed.push({ x, z, s: 1.6 + r() * 1.6 }); } inst(grassTuft(), grassMaterial(), reed, plant, { color: () => '#e6e2a0' }); }
+  { const reed = []; for (let i = 0; i < 3000 && reed.length < 260; i++) { const x = -62 + r() * 98, z = 65.4 + r() * 4; if (Math.sin(x * 0.9) + r() > 0.7 && roadGap(x, z) > 0.3 && Math.hypot(x - DOOR.x, z - DOOR.z) > 3 && !(x > -38.5 && x < -22)) reed.push({ x, z, s: 1.6 + r() * 1.6 }); } inst(grassTuft(), grassMaterial(), reed, plant, { color: () => '#e6e2a0' }); }
   { // ô, khăn trải và vỏ thuyền trên bãi cát
     const wedge = new THREE.ConeGeometry(1.25, 0.5, 12, 1, true).toNonIndexed(); wedge.deleteAttribute('uv'); const col = []; for (let i = 0; i < wedge.attributes.position.count; i++) { const c = Math.floor(i / 6) % 2 ? C('#fffaf0') : C('#ff7a6b'); col.push(c.r, c.g, c.b); } wedge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const spots = [[-34, 69.5], [-22, 70.5], [-9, 69], [2, 70.8], [24, 69]].map(([x, z]) => ({ x, z })); inst(wedge, toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), spots, (o, k) => { o.position.set(k.x, gh(k.x, k.z) + 2.15, k.z); o.rotation.z = 0.12; }, { cast: true });

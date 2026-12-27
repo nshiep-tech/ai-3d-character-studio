@@ -24,6 +24,7 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 ## Giới hạn hiện tại
 
 - Cảnh ngoài trời lấy cảm hứng không khí phim hoạt hình Nhật, tự vẽ bằng code, không dùng tài sản của phim nào.
+- Phòng ngủ nằm trong nhà bên biển ở bãi cát: sàn kê cao -2,7 m, cách mép nước chừng 3 m, cửa sổ nhìn thẳng ra khơi, hiên gỗ chạy quanh ba phía. Phông ngoài cửa sổ phòng ngủ ở studio vẽ từ chính chỗ này (`tools/bedroom/canh-bien.cjs`).
 - Nhà, cửa hàng, dãy trường ba tầng, hải đăng chỉ có vỏ ngoài; vào trong được ở phòng ngủ, lớp học và hội trường.
 - Đường tàu không chặn người đi: thanh chắn hạ xuống nhưng chưa có va chạm với tàu.
 - Ngồi, nằm, sắp xếp đồ, ra lệnh bằng chữ vẫn chỉ có ở trang studio.

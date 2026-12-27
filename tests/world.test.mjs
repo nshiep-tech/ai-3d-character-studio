@@ -20,12 +20,13 @@ test('module: mã duy nhất, đủ vị trí, hộp bao, điểm nối, nằm t
 test('công trình không chồng lên nhau và không đè lên đường', () => {
   const houses = [...HOUSES.map((h, i) => ({ id: 'nha' + i, ...houseRect(h) })), ...BUILDINGS.filter(b => !b.y || b.y < 0)], all = [...rects, ...houses];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++)
-    assert.ok(!overlap(all[i], all[j]) || (all[i].id === 'bedroom' || all[j].id === 'bedroom'), `${all[i].id} chồng ${all[j].id}`);
+    assert.ok(!overlap(all[i], all[j]), `${all[i].id} chồng ${all[j].id}`);
   for (const h of houses) for (const x of h.x) for (const z of h.z) assert.ok(roadGap(x, z) > 0, `${h.id} đè lên đường tại ${x}, ${z}`);
 });
 
-test('nền dưới các module phẳng ở cao độ 0', () => {
-  for (const r of rects) for (let x = r.x[0]; x <= r.x[1]; x += 0.5) for (let z = r.z[0]; z <= r.z[1]; z += 0.5) assert.ok(Math.abs(groundHeight(x, z)) < 1e-9, r.id);
+test('nền dưới các module phẳng ở cao độ 0; nhà bên biển kê sàn cao hơn cát', () => {
+  for (const r of rects) if (r.id === 'bedroom') { const f = moduleById('bedroom').position[1]; for (const x of r.x) for (const z of r.z) { const h = f - groundHeight(x, z); assert.ok(h > 0.3 && h < 2.6, 'sàn cao hơn cát ' + h); } }
+  else for (let x = r.x[0]; x <= r.x[1]; x += 0.5) for (let z = r.z[0]; z <= r.z[1]; z += 0.5) assert.ok(Math.abs(groundHeight(x, z)) < 1e-9, r.id);
 });
 
 test('mạng đường liền một khối và đi qua đủ chín khu', () => {
@@ -47,6 +48,12 @@ test('giảng đường campus giữ nguyên 160 ghế, bục, bảng; lớp h�
   assert.deepEqual(['lecture-hall', 'lecture-chair', 'lecture-podium', 'whiteboard'].map(n), [1, 160, 1, 1]);
   const door = toWorld(moduleById('classroom'), 4.6, 3.9);
   assert.ok(Math.abs(door[0] - 20.1) < 0.05 && door[1] > -56, String(door));
+});
+
+test('phòng ngủ sát biển, cửa sổ nhìn thẳng ra khơi, không gì chắn', () => {
+  const m = moduleById('bedroom'), [x, z] = toWorld(m, 0, -3), [, zIn] = toWorld(m, 0, 0), shore = W.shoreline(x), eye = m.position[1] + 1.5;
+  assert.ok(z > zIn, 'cửa sổ quay về phía nam'); assert.ok(shore - z < 5, 'cách mép nước ' + (shore - z)); assert.ok(eye - W.water.sea.level > 3);
+  for (let d = 3; d < 60; d++) for (const k of [-0.4, 0, 0.4]) { const px = x + d * k, pz = z + d; assert.ok(groundHeight(px, pz) < eye - 0.8); assert.ok(!HOUSES.some(h => { const r = houseRect(h); return px > r.x[0] && px < r.x[1] && pz > r.z[0] && pz < r.z[1]; }) && !TREES.some(t => Math.hypot(t.x - px, t.z - pz) < 2)); }
 });
 
 test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nước và vực không đi được', () => {
@@ -75,10 +82,10 @@ test('ven biển: phố xuống thềm, bãi cát dốc đều xuống mặt nư
 test('đi bộ được từ phòng ngủ tới mọi khu; không xuống được nước, không trèo được vách', () => {
   const out = outdoorColliders(), nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier, stateOf: () => 'open' }); nav.setGroup('o', out.boxes, out.slabs);
   for (const m of W.modules) nav.setGroup(m.id, m.colliders.map(b => ({ ...toWorldRect(m, b.x, b.z), y: [m.position[1] + b.y[0], m.position[1] + b.y[1]], when: b.when })), m.floors.map(f => ({ ...toWorldRect(m, f.x, f.z), y: m.position[1] + f.y })));
-  const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, 0.03]];
+  const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, moduleById('bedroom').position[1]]];
   while (q.length) { const [i, j, x, z, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (seen.has(k)) continue; const nx = sx + (i + a) * S, nz = sz + (j + b) * S, [px, pz, py] = nav.move(x, z, y, nx - x, nz - z); if (Math.hypot(px - nx, pz - nz) < 0.02 && nav.isFree(nx, nz, py)) { seen.set(k, [nx, nz]); q.push([i + a, j + b, nx, nz, py]); } } }
   const pts = [...seen.values()], reach = ([x, z]) => pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6);
-  const goals = { nha: [-81, -8], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
+  const goals = { nha: [-81, -8], hienBien: [-30, 74.4], catTruocNha: [-20.5, 72], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
   assert.deepEqual(Object.keys(goals).filter(k => !reach(goals[k])), []);
   const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57] };
   assert.deepEqual(Object.keys(wet).filter(k => reach(wet[k])), []);

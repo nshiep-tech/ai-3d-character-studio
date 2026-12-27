@@ -1,4 +1,4 @@
-/** Máy chủ nhiều người của AI 3D Character Studio: HTTP, hai căn phòng, voice. Chạy: node server/index.ts */
+/** Máy chủ nhiều người của AI 3D Character Studio: HTTP, các phòng, voice. Chạy: node server/index.ts */
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { Server } from '@colyseus/core';

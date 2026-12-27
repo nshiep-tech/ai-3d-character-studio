@@ -35,7 +35,7 @@ export async function load({ url, progress }) {
   const pairs = [['west', 'tây', ['canh_cua_trai_1', 'canh_cua_trai_2'], -6], ['east', 'đông', ['canh_cua_phai_1', 'canh_cua_phai_2'], 6]];
   return {
     group, boxes: () => [],
-    interactions: () => pairs.map(([key, name, nodes, x]) => ({ id: 'door-' + key, at: [x, 8], reach: 1.8, label: `${doors[nodes[0]].open ? 'Đóng' : 'Mở'} cửa ${name}`,
+    interactions: () => pairs.map(([key, name, nodes, x]) => ({ id: 'door-' + key, on: doors[nodes[0]].open, at: [x, 8], reach: 1.8, label: `${doors[nodes[0]].open ? 'Đóng' : 'Mở'} cửa ${name}`,
       act: actor => { const open = doors[nodes[0]].open; if (open && hinge.some(c => c.when && nodes.includes(c.when.object) && c.when.state === 'closed' && actor.pos.x > c.x[0] - 0.3 && actor.pos.x < c.x[1] + 0.3 && actor.pos.z > 7.6 && actor.pos.z < 8.3)) return false; for (const d of nodes) doors[d].open = !open; return true; } })),
     state: () => Object.fromEntries(Object.entries(doors).map(([k, d]) => [k, d.open ? 'open' : 'closed'])),
     tick: dt => { for (const d of Object.values(doors)) { d.k += (+d.open - d.k) * (1 - Math.exp(-dt * 5)); for (const s of d.swing) s.rotation.y = d.rad * d.k; } },

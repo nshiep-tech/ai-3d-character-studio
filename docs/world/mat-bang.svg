@@ -110,9 +110,9 @@
 <circle cx="935" cy="590" r="6" fill="#ffb9d0" fill-opacity=".8"/>
 <circle cx="1050" cy="590" r="6" fill="#ffb9d0" fill-opacity=".8"/>
 <circle cx="325" cy="742" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
-<circle cx="400" cy="772" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
+<circle cx="395" cy="772" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
 <circle cx="435" cy="742" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
-<circle cx="480" cy="772" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
+<circle cx="495" cy="772" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
 <circle cx="525" cy="742" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
 <circle cx="565" cy="772" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
 <circle cx="610" cy="742" r="5.4" fill="#7dbb67" fill-opacity=".8"/>
@@ -421,7 +421,8 @@
 <rect x="985.5" y="661" width="35" height="28" fill="#8d9ab8" stroke="#4e5a78"/>
 <rect x="1026.5" y="661" width="35" height="28" fill="#8d9ab8" stroke="#4e5a78"/>
 <rect x="1067.5" y="661" width="35" height="28" fill="#8d9ab8" stroke="#4e5a78"/>
-<rect x="125" y="315" width="51.5" height="47" fill="#a9b4d0" stroke="#4e5a78"/>
+<rect x="125" y="315" width="78.5" height="47" fill="#a9b4d0" stroke="#4e5a78"/>
+<rect x="413.5" y="773" width="27.5" height="33" fill="#a9b4d0" stroke="#4e5a78"/>
 <rect x="585" y="115" width="106" height="50" fill="#a9b4d0" stroke="#4e5a78"/>
 <rect x="744.8" y="115" width="10.3" height="50" fill="#a9b4d0" stroke="#4e5a78"/>
 <rect x="691" y="115" width="53.8" height="50" fill="#a9b4d0" stroke="#4e5a78"/>
@@ -430,7 +431,7 @@
 <rect x="980" y="795" width="13" height="95" fill="#d9b48e" stroke="#7a6258"/>
 <rect x="1050" y="795" width="13" height="95" fill="#d9b48e" stroke="#7a6258"/>
 <polyline points="1130,810 1125.6,842 1112.4,874 1090.4,906" fill="none" stroke-linejoin="round" stroke="#8f8b9c" stroke-width="11"/>
-<rect x="177.5" y="325" width="25" height="30" fill="#5b8def" stroke="#1f4fae" stroke-width="2"/>
+<rect x="442.5" y="775" width="25" height="30" fill="#5b8def" stroke="#1f4fae" stroke-width="2"/>
 <rect x="693" y="116.5" width="50" height="46" fill="#5b8def" stroke="#1f4fae" stroke-width="2"/>
 <rect x="492.5" y="90" width="90" height="80" fill="#5b8def" stroke="#1f4fae" stroke-width="2"/>
 <rect x="695" y="300" width="80" height="80" fill="#f0dfb0" stroke="#1f4fae" stroke-width="2"/>
@@ -466,7 +467,7 @@
 <text x="160" y="870" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">8C Mũi hải đăng</text>
 <text x="700" y="707.5" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">8D Phố nhà ven biển</text>
 <text x="500" y="905" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Biển, mực nước -5 m</text>
-<text x="190" y="340" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Phòng ngủ</text>
+<text x="445" y="790" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Phòng ngủ, nhà bên biển</text>
 <text x="537.5" y="130" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Hội trường</text>
 <text x="720" y="140" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Lớp học</text>
 <text x="735" y="340" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1d2433" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">Bãi đất trống</text>

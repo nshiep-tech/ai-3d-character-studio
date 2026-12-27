@@ -2,7 +2,7 @@
 import { Room, ServerError, matchMaker, type Client } from '@colyseus/core';
 import crypto from 'node:crypto';
 import type { Claims, RoomQuery, ServerDeps, VoiceServer } from '../../src/online/shared/app-contract.ts';
-import { LIMITS, NET, PROTOCOL_VERSION, SPACES, SWITCHES, VOICE, VoiceState, cleanText, isPose, isLayout, isWear, type ErrorCode, type Space, type VoiceProfile } from '../../src/online/shared/protocol.ts';
+import { LIMITS, NET, PROTOCOL_VERSION, SPACES, SWITCHES, VOICE, VoiceState, cleanText, isPose, isLayout, isSpot, isWear, type ErrorCode, type Space, type VoiceProfile } from '../../src/online/shared/protocol.ts';
 import { updateAudience, type Speaker } from './audience.ts';
 import { Bucket, Window } from './limits.ts';
 import { PlayerS, RoomS } from './state.ts';
@@ -29,7 +29,7 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
       const s = new RoomS(); s.protocol = PROTOCOL_VERSION; s.serverTimeMs = Date.now(); s.layout = ''; this.state = s;
       this.setTimestep(() => { if (members.size) this.state.serverTimeMs = Date.now(); }, NET.patchMs); this.clock.setInterval(() => { for (const m of members.values()) this.audience(m, false); }, 300);
       this.onMessage('pose', (c, m) => this.onPose(c, m)); this.onMessage('voiceState', (c, m) => this.onVoiceState(c, m));
-      for (const k of ['chat', 'wear', 'seat', 'switch', 'layout', 'block', 'hostAction']) this.onMessage(k, (c, m) => this.onRequest(k, c, m));
+      for (const k of ['chat', 'wear', 'seat', 'switch', 'layout', 'jump', 'block', 'hostAction']) this.onMessage(k, (c, m) => this.onRequest(k, c, m));
       this.onMessage('*', (c) => this.bad(this.bySession.get(c.sessionId)));
     }
     static override async onAuth(_token: string, options: { token?: unknown; protocol?: unknown }): Promise<Claims> {
@@ -100,6 +100,9 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
       if (kind === 'seat') { if (q.seat === '') { p.seat = ''; return null; } if (!(S.seats as readonly unknown[]).includes(q.seat)) return 'BAD_INPUT'; for (const [id, r] of this.state.players.entries()) if (id !== m.userId && (r.seat === q.seat || (q.seat === 'lie' && r.seat.startsWith('bed')) || (r.seat === 'lie' && (q.seat as string).startsWith('bed')))) return 'OCCUPIED'; p.seat = q.seat as string; return null; }
       if (kind === 'switch') { if (name !== 'bedroom' || !(SWITCHES as readonly unknown[]).includes(q.key) || typeof q.on !== 'boolean') return 'BAD_INPUT'; this.state.switches.set(q.key as string, q.on ? 1 : 0); return null; }
       if (kind === 'layout') { if (!isLayout(q.layout)) return 'BAD_INPUT'; this.state.layout = q.layout; return null; }
+      if (kind === 'jump') { // thế giới rộng: chọn địa điểm là tới ngay
+        if (name !== 'world' || !isSpot(q)) return 'BAD_INPUT'; p.x = Math.max(S.x0 * 100, Math.min(S.x1 * 100, q.x as number)); p.z = Math.max(S.z0 * 100, Math.min(S.z1 * 100, q.z as number)); return null;
+      }
       if (kind === 'block') { if (typeof q.userId !== 'string' || typeof q.blocked !== 'boolean' || q.userId === m.userId || m.blocked.size >= 200) return 'BAD_INPUT'; if (q.blocked) m.blocked.add(q.userId); else m.blocked.delete(q.userId); this.audience(m, false); const t = members.get(q.userId); if (t) this.audience(t, false); return null; }
       if (kind === 'hostAction') {
         if (m.role !== 'host') return 'FORBIDDEN'; const t = target(q.target); if (!t) return 'NOT_FOUND'; if (t.role === 'host') return 'FORBIDDEN';

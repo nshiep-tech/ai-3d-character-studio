@@ -4,7 +4,7 @@ NGUYỄN SỸ HIỆP, Trường Đại học Công nghệ Thông tin và Truyề
 
 ![Mặt bằng tổng thể](world/mat-bang.svg)
 
-Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.4.0). Đổi bố cục xong chạy `node tools/world_docs.mjs` để vẽ lại.
+Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.5.0). Đổi bố cục xong chạy `node tools/world_docs.mjs` để vẽ lại.
 
 Đơn vị mét, +Y lên, +X đông, +Z nam. Vùng đi bộ x từ -108 đến 108, z từ -74 đến 98. Cao độ 0 là mặt phố.
 
@@ -12,7 +12,7 @@ Bản vẽ sinh thẳng từ `src/world/layout.js` (`MASTER_WORLD_LAYOUT` 0.4.0)
 
 | Số | Khu | x | z | Cao độ | Công trình chính |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Nhà chính | -104 đến -72 | -36 đến -4 | 0 | Nhà hai tầng mái ngói, chứa module Phòng ngủ |
+| 1 | Nhà chính | -104 đến -72 | -36 đến -4 | 0 | Nhà hai tầng mái ngói, sân vườn |
 | 2 | Khu dân cư | -70 đến -24 | -66 đến -4 | 0 | 12 nhà, tường rào, bờ giậu, cột điện |
 | 3 | Công viên Nhật Bản | -104 đến -50 | 4 đến 40 | 0 | Hồ, cầu gỗ vòng, đình |
 | 4 | Phố thương mại | -48 đến 35 | 4 đến 40 | 0 | 16 cửa hàng, mái hiên, biển đứng |
@@ -49,7 +49,7 @@ Chỉ đổi vị trí đặt, giữ nguyên nội thất và tương tác.
 
 | Mã | Khu | Gốc đặt (x, y, z), góc xoay |
 | --- | --- | --- |
-| bedroom | Nhà chính | (-82, 0,03, -20), 0° |
+| bedroom | Ven biển, nhà bên biển | (-29, -2,7, 70), 180° |
 | classroom | Trường học | (24, 0,03, -60,1), -90° |
 | auditorium | Trường học | (-12,5, 0, -62), 0° |
 | empty-land | Trường học | (27, 0, -20), 0°, ô 16 x 16 m |

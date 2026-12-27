@@ -7,9 +7,8 @@ import { WorldNav } from './nav.js';
 import { ModuleManager } from './manager.js';
 import { buildScenery } from './scenery.js';
 import { Sky, TIMES } from './sky.js';
-import { loadAnime } from '../character/AnimeLoader.js';
-import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
-import { AnimationManager } from '../character/AnimationManager.js';
+import { Avatar, savedWear, saveWear } from './avatar.js';
+import { Together } from '../ui/Together.js';
 import { isSoftware } from '../core/Lite.js';
 import { TOUCH, LITE, begin, finish, pause } from './quality.js';
 
@@ -17,9 +16,9 @@ const $ = id => document.getElementById(id), url = p => new URL(p, document.base
 const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
-  ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
+  ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà bên biển', -21.8, 73.2, -2.2], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
   ['Trường học', 14, -12, Math.PI], ['Sân trường', -7, -12, Math.PI], ['Lớp học', 20.1, -52, Math.PI], ['Hội trường', -18.5, -51.6, Math.PI], ['Bãi đất trống', 17, -20, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Đỉnh đồi rừng', 84.5, -34, 0.1],
-  ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
+  ['Điểm hẹn', 14, 9, 0], ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
 ];
 
 export async function start() {
@@ -41,19 +40,17 @@ export async function start() {
   const modules = new ModuleManager({ scene, nav, url });
   nav.stateOf = box => modules.stateOf(box);
 
-  // ---- nhân vật Linh của studio, dùng lại mô hình và hoạt ảnh
+  // ---- nhân vật đang chọn ở studio
   const actor = { x: 0, z: 0, y: 0, heading: 0 };
   await say('Đang tải nhân vật');
-  const asset = await loadAnime(url('models/anime.glb'), () => {}), wardrobe = new AnimeWardrobe(asset, {}, url); await wardrobe.apply({});
-  const anim = new AnimationManager(asset.root, asset.clips); anim.play('Idle'); scene.add(asset.root);
-  const speeds = { Walk: 1.214, Run: 2.269 }; // tốc độ gốc của hai hoạt ảnh (tools/loco.json)
+  const me = await Avatar.make(url), asset = me.asset; if (!(await me.wear(savedWear()))) await me.wear({}); scene.add(me.root);
 
   // ---- camera
   let yaw = 0, pitch = 0.22, dist = 4.5, first = false;
   const eye = new THREE.Vector3(), focus = new THREE.Vector3();
-  const teleport = (x, z, h = 0) => { Object.assign(actor, { x, z, heading: h, y: nav.floorAt(x, z, groundHeight(x, z) + 0.1) }); yaw = h; pitch = 0.22; };
+  const teleport = (x, z, h = 0) => { Object.assign(actor, { x, z, heading: h, y: nav.floorAt(x, z, 1e3) }); yaw = h; pitch = 0.22; };
   const bedroom = modules.get('bedroom');
-  teleport(PLACES[0][1], PLACES[0][2], 0); actor.y = 0.03;
+  teleport(...PLACES[0].slice(1));
   sky.set(time); scenery.setTime(sky.t);
   await say('Đang tải phòng ngủ'); await modules.load(bedroom, () => sky.t);
   if (bedroom.status !== 'ready') throw new Error('Không tải được phòng ngủ');
@@ -61,18 +58,35 @@ export async function start() {
   // ---- giao diện
   for (const [i, p] of PLACES.entries()) $('go').add(new Option(p[0], i));
   for (const [k, t] of Object.entries(TIMES)) $('time').add(new Option(t.name, k)); $('time').value = time;
+  let net = null; const shared = {}; // cửa, đèn dùng chung khi đi cùng nhau
   const setTime = k => { time = k; sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
-  $('go').onchange = e => { const [, x, z, h] = PLACES[e.target.value]; teleport(x, z, h); canvas.focus(); };
-  $('time').onchange = e => { setTime(e.target.value); canvas.focus(); };
+  $('go').onchange = e => { const [, x, z, h] = PLACES[e.target.value]; teleport(x, z, h); net?.jump(); canvas.focus(); };
+  $('time').onchange = e => { setTime(e.target.value); net?.share(); canvas.focus(); };
   $('cam').onclick = () => { first = !first; canvas.focus(); };
   $('map').onclick = () => $('map').classList.toggle('big');
   let near = null;
-  const interact = () => { if (near && !modules.interact(near, actor)) $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; };
+  const interact = () => { if (!near) return; if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;
+
+  // ---- đi chung: chỉ tải phần mạng khi người dùng vào phòng
+  const together = new Together({ keep: (k, v) => { try { localStorage.setItem('a3cs-' + k, v); } catch { /* chế độ riêng tư */ } }, place: { text: 'Mọi người gặp nhau ở điểm hẹn trước cổng trường rồi cùng đi khắp chín khu. Gửi link mời kèm mã vào phòng cho bạn bè.', query: {} },
+    list: () => net?.list() ?? [], leave: () => net?.leave(), mute: (id, off) => net.mute(id, off), host: (k, id) => net.hostAction(k, id),
+    enter: async (o, wait) => {
+      if (!net) { wait('Đang chuẩn bị…'); const { WorldOnline } = await import('./online.js'); net = new WorldOnline({ actor, me, nav, scene, url, space: 'world', getWear: () => me.packed,
+        ch: { place: (x, z, h) => teleport(x, z, h), unstick() {} },
+        getLayout: () => JSON.stringify({ v: 1, b: { time, s: shared }, a: [] }),
+        onLayout: s => { try { const b = JSON.parse(s).b; if (TIMES[b.time] && b.time !== time) { setTime(b.time); $('time').value = b.time; } for (const [k, v] of Object.entries(b.s ?? {})) shared[k] = v ? 1 : 0; modules.sync(shared); } catch { /* bỏ qua chuỗi hỏng */ } },
+        ui: { chat: (...a) => together.chat(...a), notice: t => together.notice(t), link: s => together.link(s), tag: (...a) => together.tag(...a), left: w => { micro(false); together.left(w); } } }); }
+      if (o.wear) { if (!(await me.wear(o.wear))) return 'Chưa tải được nhân vật này, bạn thử lại nhé.'; saveWear(me.packed); }
+      keys.clear(); const wrong = await net.enter(o, wait); if (!wrong) $('go').value = PLACES.findIndex(p => p[0] === 'Điểm hẹn'); return wrong;
+    } });
+  const micro = on => { $('mic').setAttribute('aria-pressed', on); $('mic').textContent = on ? 'Tắt mic' : 'Bật mic'; };
+  $('mic').onclick = async () => { if (!net?.active) return; const r = await net.mic(!net.talking); micro(r === 'on'); if (r === 'denied') together.notice('Trình duyệt chưa cho dùng micro. Bạn bật quyền micro cho trang này nhé.'); if (r === 'no-device') together.notice('Không tìm thấy micro trên máy này.'); };
+  $('chat').onsubmit = async e => { e.preventDefault(); const t = $('cmdin').value.trim(); if (!t || !net?.active) return canvas.focus(); $('cmdin').value = ''; const r = await net.chat(t); if (!r.ok) together.notice(r.code === 'RATE_LIMIT' ? 'Bạn nhắn hơi nhanh, chờ vài giây nhé.' : 'Chưa gửi được tin nhắn.'); if (!TOUCH) canvas.focus(); };
 
   // ---- điều khiển
   const keys = new Set(), MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-  addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (MOVES[e.code] || e.key === 'Shift') { keys.add(e.code); e.preventDefault(); } if (e.code === 'KeyE') interact(); if (e.code === 'KeyV') first = !first; });
+  addEventListener('keydown', e => { if (/SELECT|INPUT/.test(e.target.tagName) || $('together').open) return; if (e.key === 'Enter' && net?.active && e.target === canvas) { keys.clear(); $('cmdin').focus(); e.preventDefault(); return; } if (MOVES[e.code] || e.key === 'Shift') { keys.add(e.code); e.preventDefault(); } if (e.code === 'KeyE') interact(); if (e.code === 'KeyV') first = !first; });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
   const pointers = new Map(); let pinch = 0;
   canvas.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); canvas.focus(); pinch = 0; });
@@ -110,7 +124,7 @@ export async function start() {
     g.font = '600 12px "Be Vietnam Pro", sans-serif'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
     for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -40], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
   }
-  const drawMap = () => { map.drawImage(base, 0, 0); map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
+  const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
   // ---- vòng lặp
   const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0;
@@ -123,8 +137,7 @@ export async function start() {
       const [x, z, y] = nav.move(actor.x, actor.z, actor.y, dx * v * dt, dz * v * dt); moved = Math.hypot(x - actor.x, z - actor.z) / (dt || 1); Object.assign(actor, { x, z, y });
       const want = Math.atan2(dx, dz); actor.heading += Math.atan2(Math.sin(want - actor.heading), Math.cos(want - actor.heading)) * (1 - Math.exp(-dt * 12));
     }
-    const clip = moved < 0.15 ? 'Idle' : moved > 2 ? 'Run' : 'Walk'; anim.play(clip, { fade: 0.25, speed: clip === 'Idle' ? 1 : moved / speeds[clip] }); anim.update(dt); asset.phys.update(dt);
-    asset.root.position.x = actor.x; asset.root.position.z = actor.z; asset.root.position.y += (actor.y - asset.root.position.y) * (Math.abs(actor.y - asset.root.position.y) > 1 ? 1 : 1 - Math.exp(-dt * 16)); asset.root.rotation.y = actor.heading;
+    me.place(dt, actor.x, actor.y, actor.z, actor.heading, moved);
 
     const inside = modules.inside(actor.x, actor.z); indoor += ((inside ? 1 : 0) - indoor) * (1 - Math.exp(-dt * 4));
     focus.set(actor.x, asset.root.position.y + 1.4, actor.z);
@@ -139,10 +152,11 @@ export async function start() {
     camera.lookAt(eye.copy(camera.position).add(f));
     asset.root.visible = d > 0.55;
 
+    camera.updateMatrixWorld(); net?.update(dt, camera);
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt);
     if ((tick += dt) > 0.15) {
-      tick = 0; near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
+      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
       $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
@@ -159,5 +173,5 @@ export async function start() {
   });
   $('load').hidden = true;
   /** Cho kiểm thử trong trình duyệt. */
-  window.__world = { actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+  window.__world = { get net() { return net; }, me, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
 }

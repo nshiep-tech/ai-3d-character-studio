@@ -71,6 +71,11 @@ export const HEADLAND = { x: -88, z: 73, r: 24, height: LEVEL.headland };
 export const LIGHTHOUSE = { x: -90, z: 77, base: LEVEL.headland, tower: 14 };
 export const RAIL = { z: 59, x: [-72, 108], y: LEVEL.terrace };
 
+/** Nhà bên biển: phòng ngủ là gian đông, cửa sổ nhìn thẳng ra khơi. Sàn kê cao hơn cát, hiên gỗ chạy quanh ba phía. */
+export const SEA_HOUSE = { floor: -2.7, wing: { x: [-37.3, -31.8], z: [66.6, 73.2] }, base: { x: [-37.3, -26.2], z: [66.6, 73.4] },
+  decks: [{ x: [-32.4, -25.2], z: [65.6, 66.68] }, { x: [-26.3, -25.2], z: [66.6, 73.5] }, { x: [-37.3, -25.2], z: [73.3, 75.4] }],
+  steps: [0, 1].map(i => ({ x: [-32.4, -28], z: [65 + i * 0.3, 65.32 + i * 0.3], y: -3.06 + i * 0.17 })), beach: Array.from({ length: 9 }, (_, i) => ({ x: [-25.22 + i * 0.3, -24.9 + i * 0.3], z: [70.2, 71.6], y: -2.89 - i * 0.17 })) };
+
 const box = (id, x, z, y, when) => ({ id, x, z, y, ...(when && { when }) });
 const R = BEDROOM;
 const bedroomShell = [
@@ -88,9 +93,9 @@ const classroomShell = [
 
 export const MODULES = [
   {
-    id: 'bedroom', name: 'Phòng ngủ', zone: 'house', position: [-82, 0.03, -20], rotationY: 0, loadRadius: 14, unloadRadius: 22,
+    id: 'bedroom', name: 'Phòng ngủ', zone: 'seaside', position: [-29, SEA_HOUSE.floor, 70], rotationY: 180, loadRadius: 14, unloadRadius: 22,
     local: { x: [R.minX, R.maxX], y: [0, R.height], z: [R.minZ, R.maxZ] }, footprint: { x: [-2.8, 2.8], z: [-3.45, 3.45] },
-    connectors: [{ id: 'door', local: [1.17, 3.4], road: 'house-path' }],
+    connectors: [{ id: 'door', local: [1.17, 3.4], road: 'promenade' }],
     colliders: bedroomShell, floors: [{ x: [-2.5, 2.5], z: [-3, 3.35], y: 0 }], states: { door: 'closed' },
     studio: 'index.html?space=bedroom',
   },
@@ -138,8 +143,8 @@ export function toWorldRect(m, x, z) {
 export const moduleById = id => MODULES.find(m => m.id === id);
 
 export const MASTER_WORLD_LAYOUT = Object.freeze({
-  version: '0.4.0', unit: 'm', up: '+Y', east: '+X', south: '+Z',
+  version: '0.5.0', unit: 'm', up: '+Y', east: '+X', south: '+Z',
   bounds: { x: [-108, 108], z: [-74, 98] },
   spawn: { module: 'bedroom', local: [0.5, -0.1], heading: 0 },
-  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, track: TRACK, station: STATION, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES,
+  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, seaHouse: SEA_HOUSE, track: TRACK, station: STATION, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES,
 });

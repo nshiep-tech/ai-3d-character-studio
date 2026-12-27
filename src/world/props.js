@@ -1,5 +1,5 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
-import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS } from './layout.js';
+import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
 import { groundHeight, waterLevel } from './terrain.js';
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -22,7 +22,7 @@ export const HOUSES = houses();
 export const houseRect = h => { const flip = Math.abs(h.rot) === 90, w = flip ? h.d : h.w, d = flip ? h.w : h.d; return { x: [h.x - w / 2, h.x + w / 2], z: [h.z - d / 2, h.z + d / 2] }; };
 /** Công trình lớn: [id, khu, x, z, cao độ đáy, chiều cao]. */
 export const BUILDINGS = [
-  { id: 'main-house', zone: 'house', x: [-95, -84.7], z: [-25, -15.6], y: 0, h: 6 },
+  { id: 'main-house', zone: 'house', x: [-95, -79.3], z: [-25, -15.6], y: 0, h: 6 }, { id: 'sea-house', zone: 'seaside', ...SEA_HOUSE.wing, y: SEA_HOUSE.floor, h: 6 },
   // dãy trường ba tầng: lớp học (module) nằm trong tầng một của nửa đông
   { id: 'school-block', zone: 'school', x: [-3, 18.2], z: [-65, -55], y: 0, h: 11.4 }, { id: 'school-east', zone: 'school', x: [28.95, 31], z: [-65, -55], y: 0, h: 11.4 }, { id: 'school-upper', zone: 'school', x: [18.2, 28.95], z: [-65, -55], y: 3.6, h: 7.8 },
   { id: 'fish-market', zone: 'seaside', x: [84, 98], z: [61.8, 66.8], y: -3, h: 4 },
@@ -65,7 +65,7 @@ const FIXED = [
   ...[-50, -40, -30, -20, -12, 9, 16, 27].map(z => ['riverside', 'sakura', 57.4, z, 1]), ...[-52, -42, -32, -22, -12].map(z => ['riverside', 'sakura', 40.4, z, 0.85]),
   ['park', 'sakura', -56, 8], ['park', 'sakura', -96, 8.5], ['park', 'sakura', -88, 31, 0.9], ['park', 'sakura', -56.5, 30], ['park', 'willow', -87.6, 14, 1.15], ['park', 'sakura', -84, 11.8, 1.25], ['park', 'willow', -65.5, 28.6, 1], ['residential', 'sakura', -49.9, -38.6, 0.8], ['residential', 'maple', -41.8, -29.8, 0.75], ['residential', 'sakura', -42, -7.6, 0.75],
   ...[[68, 12], [88, 12], [67, 30], [90, 30]].map(p => ['flower', 'sakura', ...p]),
-  ...[-55, -40, -33, -24, -15, -7, 2, 8].map((x, i) => ['seaside', i % 3 === 1 ? 'palm' : 'shorepine', x, 60.4 + 6 * (i % 2), 0.9]),
+  ...[-55, -41, -33, -21, -15, -7, 2, 8].map((x, i) => ['seaside', i % 3 === 1 ? 'palm' : 'shorepine', x, 60.4 + 6 * (i % 2), 0.9]),
 ];
 // cây lớn dọc phố chính, anh đào chỉ dành cho trục cảnh quan, bờ sông và lối ngắm biển
 for (const x of [-36, -28, -20, -12, -4, 4, 24, 32]) FIXED.push(['shopping', 'broad', x, 5.8, 0.8]);
@@ -111,6 +111,9 @@ export const LAMPS = [...along('main-road', 8, 20), ...along('shopping-street', 
 /** Cột điện: các tuyến có dây nối. */
 export const POLE_LINES = [along('res-street', 4, 14, -1), along('sea-street', 6, 14, -1), along('shopping-street', 3, 17, 1), along('coast-road', 6, 17, -1), along('main-road', 14, 22, -1)].map(l => l.filter(p => clear(p.x, p.z)));
 
+/** Lan can hiên nhà bên biển, hở ở bậc xuống bãi cát. */
+export const SEA_RAILS = [[[-37.3, -25.2], [75.4, 75.4]], [[-25.2, -25.2], [71.6, 75.4]], [[-25.2, -25.2], [65.6, 70.2]], [[-37.3, -37.3], [73.3, 75.4]]];
+
 /** Toàn bộ vật cản ngoài trời và sàn cầu cho WorldNav. */
 export function outdoorColliders() {
   const boxes = [], post = (x, z, r, h = 3) => { const y = groundHeight(x, z); boxes.push({ x: [x - r, x + r], z: [z - r, z + r], y: [y - 1, y + h] }); };
@@ -128,9 +131,10 @@ export function outdoorColliders() {
   for (const [x, z] of [...VENDING, ...MAILBOX]) post(x, z, 0.42, 1.8); for (const [x, z] of STONE_LANTERNS) post(x, z, 0.26, 1.5); post(SHRINE.x, SHRINE.z, 1.3, 3);
   post(SCHOOL_COURT.x, SCHOOL_COURT.z, SCHOOL_COURT.bed, 0.7); for (const s of [-1, 1]) boxes.push({ x: [TRACK.x - 1.6, TRACK.x + 1.6], z: [TRACK.z + s * 14.2 - 0.3, TRACK.z + s * 14.2 + 0.3], y: [0, 1.3] });
   for (const x of [21, 26.5, 32]) post(x, 61.7, 0.1, 3);
+  { const S = SEA_HOUSE, y = [S.floor - 0.5, S.floor + 0.95]; boxes.push({ ...S.base, y: [-7, S.floor - 0.2] }); for (const [x, z] of SEA_RAILS) boxes.push({ x: [x[0] - 0.05, x[1] + 0.05], z: [z[0] - 0.05, z[1] + 0.05], y }); }
   post(DOOR.x - 0.7, DOOR.z, 0.12, 2); post(DOOR.x + 0.7, DOOR.z, 0.12, 2);
   for (const b of BRIDGES) boxes.push(...b.rails);
   for (const [a, b] of [[57, 62], [64.6, 76], [78.6, 90], [92.6, 104]]) boxes.push({ x: [a, b], z: [72, 72.3], y: [-9, -2.4] }); // gờ mép bến, hở ở lối ra cầu tàu
-  return { boxes, slabs: [...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION] };
+  return { boxes, slabs: [...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
 }
 export { shoreline, HEADLAND };

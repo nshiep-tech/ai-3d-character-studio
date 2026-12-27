@@ -13,7 +13,7 @@ export async function load({ url }) {
     group: room.group, room,
     // đồ đạc lấy đúng vùng va chạm của lớp (bàn ghế, kệ, cây...)
     boxes: () => room.nav.boxes.map(b => ({ x: [b.x0, b.x1], z: [b.z0, b.z1], y: [0, 1.2] })),
-    interactions: () => [{ id: 'door', at: [4.6, 3.9], reach: 1.5, label: open ? 'Đóng cửa' : 'Mở cửa', act: actor => { if (open && actor.pos.x > 4.2 && Math.abs(actor.pos.z - 3.9) < 0.7) return false; open = !open; return true; } }],
+    interactions: () => [{ id: 'door', on: open, at: [4.6, 3.9], reach: 1.5, label: open ? 'Đóng cửa' : 'Mở cửa', act: actor => { if (open && actor.pos.x > 4.2 && Math.abs(actor.pos.z - 3.9) < 0.7) return false; open = !open; return true; } }],
     state: () => ({ door: open ? 'open' : 'closed' }),
     tick: dt => { k += (+open - k) * (1 - Math.exp(-dt * 5)); room.doorLeaf.rotation.y = -1.65 * k; },
     setTime: () => {},

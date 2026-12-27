@@ -10,10 +10,12 @@ export const VoiceState = { Off: 0, Muted: 1, Open: 2, Speaking: 3 } as const;
 export type VoiceState = (typeof VoiceState)[keyof typeof VoiceState];
 export type VoiceProfile = keyof typeof VOICE.profiles;
 export type Role = 'guest' | 'host';
-/** Hai căn phòng: vùng đi được, chỗ xuất hiện (mỗi người một chỗ), chỗ ngồi (mỗi chỗ một người). */
+/** Các phòng: vùng đi được, chỗ xuất hiện (mỗi người một chỗ), chỗ ngồi (mỗi chỗ một người). */
 export const SPACES = {
   class: { x0: -4.6, x1: 4.6, z0: -4.6, z1: 5.4, spawn: [[-1, 1.75], [-1.7, 2.3], [0.6, 2.4], [-1.6, 0.6], [1.4, 2.6], [-0.2, 3]], seats: ['desk'] },
   bedroom: { x0: -2.5, x1: 2.5, z0: -3, z1: 3, spawn: [[0.5, 0.2], [-0.2, 1.3], [1.2, 1], [0.6, 1.8], [-0.7, 1.9], [0.4, -1.2]], seats: ['desk', 'g1', 'g2', 'g3', 'bed', 'bed2', 'lie'] },
+  /** Cả thế giới (the-gioi.html). Điểm hẹn ở trục đường giữa cổng trường và phố. */
+  world: { x0: -108, x1: 108, z0: -74, z1: 98, spawn: [[14, 7], [12.8, 8.4], [15.2, 8.4], [13.2, 10], [14.8, 10], [14, 11.6]], seats: [] },
 } as const;
 export type Space = keyof typeof SPACES;
 /** Công tắc dùng chung trong phòng ngủ: ai bấm thì mọi người cùng thấy. */
@@ -23,8 +25,10 @@ export interface Pose { x: number; z: number; yaw: number; slide: number; clip: 
 export interface PlayerState extends Omit<Pose, 'seq'> { displayName: string; wear: string; role: Role; clipSeq: number; seat: string; voice: VoiceState; voiceProfile: VoiceProfile; connected: boolean }
 export type ErrorCode = 'BAD_INPUT' | 'RATE_LIMIT' | 'OCCUPIED' | 'FORBIDDEN' | 'NOT_FOUND';
 const int = (v: unknown, lo: number, hi: number): v is number => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+/** Chỗ đứng, cm; ranh giới thật do từng phòng chặn. */
+export const isSpot = (p: { x?: unknown; z?: unknown }): boolean => int(p.x, -11000, 11000) && int(p.z, -11000, 11000);
 export function isPose(v: unknown): v is Pose {
-  const p = v as Pose; return typeof v === 'object' && v !== null && int(p.x, -2000, 2000) && int(p.z, -2000, 2000) && int(p.yaw, 0, 255) && int(p.slide, 0, 100) && int(p.seq, 0, 255) && int(p.speed, -100, 100) && typeof p.once === 'boolean' && typeof p.clip === 'string' && /^[A-Za-z0-9]{1,24}$/.test(p.clip) && typeof p.mood === 'string' && /^[a-z]{0,12}$/.test(p.mood);
+  const p = v as Pose; return typeof v === 'object' && v !== null && isSpot(p) && int(p.yaw, 0, 255) && int(p.slide, 0, 100) && int(p.seq, 0, 255) && int(p.speed, -100, 100) && typeof p.once === 'boolean' && typeof p.clip === 'string' && /^[A-Za-z0-9]{1,24}$/.test(p.clip) && typeof p.mood === 'string' && /^[a-z]{0,12}$/.test(p.mood);
 }
 /** Trang phục: "hair=long;topC=#2f3950;...". Chỉ nhận chữ, số và mã màu. */
 export const isWear = (v: unknown): v is string => typeof v === 'string' && v.length <= 300 && /^[a-zA-Z0-9=#;]*$/.test(v);

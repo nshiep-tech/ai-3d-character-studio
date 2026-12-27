@@ -9,18 +9,23 @@
 <body>
 <canvas id="view" tabindex="0" aria-label="Khung nhìn 3D của thế giới"></canvas>
 <header class="card"><h1>Thế giới anime 3D</h1><p><b>NGUYỄN SỸ HIỆP</b> <span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></p></header>
+<div id="side"><button id="people" class="card" aria-label="Vào cùng nhau: mời người khác vào phòng"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.6 3-5.400 6-5.400s5.400 1.800 6 5.400"/><path d="M16 5.200a3 3 0 010 5.600M17.500 14c2 .7 3.200 2.300 3.600 5"/></svg><b>Cùng chơi</b><span id="count" hidden></span></button><a id="studio" class="card" href="./">Studio</a></div>
 <div id="where" class="card" role="status">Đang tải…</div>
 <canvas id="map" class="card" width="360" height="300" aria-label="Bản đồ thế giới, chạm để phóng to"></canvas>
 <nav id="bar" class="card">
   <select id="go" aria-label="Đi tới khu vực"></select>
   <select id="time" aria-label="Thời điểm trong ngày"></select>
   <button id="cam" type="button">Góc nhìn</button>
-  <a id="studio" href="./">Studio</a>
 </nav>
 <button id="act" type="button" hidden></button>
 <div id="stick" aria-label="Cần điều khiển"><i></i></div>
 <button id="run" type="button" aria-pressed="false">Chạy</button>
 <p id="help" class="card">Đi: W A S D hoặc phím mũi tên. Giữ Shift để chạy. Kéo chuột để xoay, cuộn để gần xa. E: mở cửa, bật đèn. V: đổi góc nhìn.</p>
+<div id="tags" aria-hidden="true"></div><div id="log" aria-live="polite"></div>
+<form id="chat" class="card"><input id="cmdin" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Nhắn cho mọi người" aria-label="Nhắn cho mọi người"><button type="submit">Gửi</button><button type="button" id="mic" aria-pressed="false">Bật mic</button></form>
+<dialog id="together" aria-labelledby="thead"><button type="button" id="tclose" class="ib" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div id="tin"><h2 id="thead">Vào cùng nhau</h2><p class="hint" id="troom"></p><form id="tform"><label for="tname">Tên của bạn</label><input id="tname" maxlength="24" autocomplete="nickname" placeholder="Ví dụ: Hiệp"><span class="lb2">Nhân vật</span><div id="cast"></div><label for="tcode">Mã vào phòng</label><input id="tcode" autocomplete="off" placeholder="Chủ phòng cho bạn mã này"><details><summary>Tôi là chủ phòng</summary><label for="thost">Mã chủ phòng</label><input id="thost" type="password" autocomplete="off"></details><p id="terr" role="alert"></p><button id="tgo" class="pri">Vào phòng</button></form><button type="button" id="tinvite" class="lk">Gửi link mời</button><p class="hint" id="tnote" aria-live="polite"></p><p class="hint">Tiếng nói và tin nhắn đi qua máy chủ của phòng, không ghi âm, không lưu lại.</p></div>
+<div id="tnow" hidden><h2 id="tcount"></h2><ul id="plist"></ul><button type="button" id="tinvite2" class="wide">Gửi link mời</button><p class="hint" id="tnote2" aria-live="polite"></p><button type="button" id="tleave">Rời phòng</button></div></dialog>
 <div id="load" class="card"><b>Đang dựng thế giới…</b><p id="loadmsg">Đang tải nhân vật và phòng ngủ</p></div>
 <script type="module" src="/src/world/boot.js"></script>
 </body>

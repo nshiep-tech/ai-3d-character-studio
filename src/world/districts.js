@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { Kit, buildingMaterial } from './kit.js';
 import { groundHeight as gh } from './terrain.js';
-import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS } from './layout.js';
-import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE } from './props.js';
+import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
+import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS } from './props.js';
 import { rng } from './anime.js';
 
 // mỗi khu một họ màu mái để nhìn từ xa đã nhận ra khu: dân cư xanh xám, phố ấm, ven biển đất nung
@@ -52,13 +52,31 @@ export function buildDistricts(root) {
   const arms = [], material = buildingMaterial(), kits = new Map(), kit = id => kits.get(id) ?? kits.set(id, new Kit()).get(id), r = rng(29);
   for (const h of HOUSES) kit(h.zone).at(h.x, gh(h.x, h.z), h.z, h.rot, k => (h.kind === 'shop' ? shop : house)(k, h));
 
-  // ---- nhà chính: module phòng ngủ là gian đông, thêm khối hai tầng ôm quanh
-  { const k = kit('house'), [px, , pz] = moduleById('bedroom').position, roof = '#55648a';
-    k.at(px, 0, pz, 0, q => { shell(q, -2.62, 2.62, -3.27, 3.27, 3.05, [{ axis: 'x', at: 3.27, from: 0.7, to: 1.67, y0: 0, y1: 2.14 }, { axis: 'x', at: -3.27, from: -1.45, to: 1.45, y0: 0.55, y1: 2.66 }]); q.box(2.2, 0.1, 1.2, 1.2, 2.45, 3.9, 'plain', DARK); for (const s of [0.25, 2.15]) q.box(0.1, 2.45, 0.1, s, 0, 4.4, 'plain', WOOD); });
+  // ---- nhà chính: gian đông có hiên cửa, khối hai tầng ôm quanh
+  { const k = kit('house'), roof = '#55648a';
+    k.at(-82, 0, -20.2, 0, q => { const w = 5.4, d = 7, f = d / 2; q.box(w, 3.05, d, 0, 0, 0, 'plaster', '#ffffff'); q.box(w + 0.06, 0.95, d + 0.06, 0, 0.02, 0, 'siding', '#ecd2c0', 1.6); q.window(1.17, 0.02, f + 0.03, 1.05, 2.15, 'door'); q.window(-1.1, 0.75, f, 1.7, 1.5); q.at(0, 0, 0, 90, s => s.window(0, 0.9, w / 2, 1.8, 1.3)); q.at(0, 0, 0, 180, s => s.window(0, 0.9, f, 1.8, 1.3)); q.box(2.2, 0.1, 1.2, 1.2, 2.45, 4.1, 'plain', DARK); for (const s of [0.25, 2.15]) q.box(0.1, 2.45, 0.1, s, 0, 4.6, 'plain', WOOD); });
     k.at(-89.85, 0, -20.3, 0, q => { const w = 10.3, d = 9.4, f = d / 2; q.box(w, 3.05, d, 0, 0, 0, 'plaster', '#ffffff'); q.box(w + 0.06, 0.95, d + 0.06, 0, 0.02, 0, 'siding', '#ecd2c0', 1.6); q.window(-2.6, 0.35, f, 3.2, 2.1); q.window(2.4, 0.4, f, 2.6, 2); q.at(0, 0, 0, -90, s => { s.window(1.5, 0.9, w / 2, 1.8, 1.3); s.window(-2, 0.9, w / 2, 1.8, 1.3); }); q.at(0, 0, 0, 180, s => { s.window(2.6, 0.9, f, 1.8, 1.3); s.window(-2, 0.9, f, 1.8, 1.3); }); });
     // sàn mái tầng một và khối tầng hai lùi vào
     k.hip(15.7, 9.4, 3.12, 0.8, 0.7, roof, -87.2, -20.3); k.at(-87.6, 0, -21, 0, q => { const w = 11.2, d = 7, f = d / 2; q.box(w, 2.75, d, 0, 3.2, 0, 'plaster', '#ffffff'); q.window(-3.2, 3.95, f, 2.4, 1.65); q.window(0.4, 3.95, f, 2.4, 1.65); q.window(3.9, 4.2, f, 1.7, 1.3); q.box(6.4, 0.14, 1.3, -1.4, 3.75, f + 0.65, 'plain', '#efe9df'); for (let i = 0; i < 17; i++) q.box(0.05, 0.85, 0.05, -4.55 + i * 0.394, 3.85, f + 1.25, 'plain', WOOD); q.box(6.4, 0.08, 0.1, -1.4, 4.68, f + 1.25, 'plain', WOOD); q.at(0, 0, 0, 90, s => s.window(0, 4.2, w / 2, 1.8, 1.3)); q.at(0, 0, 0, -90, s => s.window(0, 4.2, w / 2, 1.8, 1.3)); q.at(0, 0, 0, 180, s => { s.window(2.6, 4.2, f, 1.8, 1.3); s.window(-2.6, 4.2, f, 1.8, 1.3); }); q.hip(w, d, 5.95, 1.9, 0.85, roof); });
     for (const x of [-82.2, -79.4]) k.box(0.5, 1.75, 0.5, x, 0, -4.6, 'block', '#e6e2e6'); }
+
+  // ---- nhà bên biển: gian đông là module phòng ngủ, cửa sổ quay ra khơi; gian tây hai tầng có ban công
+  { const k = kit('seaside'), S = SEA_HOUSE, Y = S.floor, [px, , pz] = moduleById('bedroom').position, roof = '#5f86a6', white = '#fffdf6', W = S.wing, wx = (W.x[0] + W.x[1]) / 2, wz = (W.z[0] + W.z[1]) / 2, w = W.x[1] - W.x[0], d = W.z[1] - W.z[0], f = d / 2;
+    k.box(S.base.x[1] - S.base.x[0], 3.6, S.base.z[1] - S.base.z[0], (S.base.x[0] + S.base.x[1]) / 2, Y - 3.72, (S.base.z[0] + S.base.z[1]) / 2, 'block', '#dcd6d6', 1.8);
+    k.at(px, Y, pz, 180, q => { shell(q, -2.62, 2.8, -3.27, 3.27, 3.05, [{ axis: 'x', at: 3.27, from: 0.7, to: 1.67, y0: 0, y1: 2.14 }, { axis: 'x', at: -3.27, from: -1.45, to: 1.45, y0: 0.55, y1: 2.66 }]); q.hip(5.4, 6.7, 3.1, 1.5, 0.75, roof, 0.05, 0);
+      q.box(1.9, 0.09, 0.95, 1.18, 2.4, 3.7, 'plain', DARK); q.cyl(0.13, 0.13, 0.28, 0.3, 1.75, 3.5, '#fff2c4', 8); });
+    k.at(wx, Y, wz, 0, q => { q.box(w, 2.95, d, 0, 0, 0, 'plaster', white); q.box(w + 0.06, 0.95, d + 0.06, 0, 0, 0, 'siding', '#c9a08a', 1.6); q.hip(w, d, 3, 0.7, 0.55, roof); q.box(w - 0.5, 2.6, d - 1.6, 0, 3, -0.6, 'plaster', white); q.gable(w - 0.5, d - 1.6, 5.6, 1.7, 0.6, roof, white);
+      q.window(-1.1, 0.1, f, 2.3, 2.2); q.window(1.55, 0.5, f, 1.3, 1.7); q.at(0, 0, 0, 180, s => { s.window(1.2, 0.95, f, 1.7, 1.3); s.window(-1.2, 3.9, f - 0.2, 1.7, 1.2); s.window(1.2, 3.9, f - 0.2, 1.3, 1.2); }); q.at(0, 0, 0, -90, s => { s.window(-1.4, 0.95, w / 2, 1.8, 1.3); s.window(1.3, 0.95, w / 2, 1.6, 1.3); s.window(0.4, 3.9, w / 2 - 0.25, 1.8, 1.2); }); q.at(0, 0, 0, 90, s => s.window(0.4, 4.1, w / 2 - 0.25, 1.6, 1.1)); });
+    // tầng hai mở ra ban công nhìn biển
+    k.at(wx, Y, wz, 0, q => { const z = f - 1.4; q.window(0, 3.35, z, 2.6, 2); q.box(w - 0.3, 0.14, 1.7, 0, 3.22, z + 0.85, 'plank'); for (let i = 0; i <= 12; i++) q.box(0.05, 0.85, 0.05, -w / 2 + 0.2 + i * (w - 0.4) / 12, 3.36, z + 1.65, 'plain', white); q.box(w - 0.3, 0.08, 0.1, 0, 4.2, z + 1.65, 'plain', WOOD); for (const s of [-1, 1]) q.box(0.08, 0.08, 1.6, s * (w / 2 - 0.2), 4.2, z + 0.85, 'plain', WOOD); });
+    // hiên gỗ, chân cột, bậc, lan can mảnh để không che biển
+    const plank = (r, y, t = 0.12) => k.box(r.x[1] - r.x[0], t, r.z[1] - r.z[0], (r.x[0] + r.x[1]) / 2, y - t, (r.z[0] + r.z[1]) / 2, 'plank', '#ffffff', 1.6);
+    for (const r of S.decks) plank(r, Y - 0.02); for (const r of S.steps) plank(r, r.y, 0.3); for (const r of S.beach) plank(r, r.y, 0.1); k.beam([-25.2, Y - 0.35, 70.25], [-22.6, Y - 1.85, 70.25], 0.12, WOOD); k.beam([-25.2, Y - 0.35, 71.55], [-22.6, Y - 1.85, 71.55], 0.12, WOOD);
+    for (let x = -37.1; x <= -25.2; x += 2.95) k.box(0.18, 3.4, 0.18, x, Y - 3.5, 75.2, 'plain', WOOD); for (const z of [66.2, 69.4, 72.4]) k.box(0.16, 2.6, 0.16, -25.35, Y - 2.7, z, 'plain', WOOD);
+    for (const [[x0, x1], [z0, z1]] of SEA_RAILS) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.9)); for (let i = 0; i <= n; i++) k.box(0.07, 0.86, 0.07, x0 + (x1 - x0) * i / n, Y - 0.02, z0 + (z1 - z0) * i / n, 'plain', white); for (const [h, t] of [[0.86, 0.08], [0.58, 0.025], [0.32, 0.025]]) k.beam([x0, Y + h, z0], [x1, Y + h, z1], t, h > 0.8 ? WOOD : white); }
+    // ghế dài ngắm biển và bàn nhỏ ở hiên gian tây
+    k.box(1.7, 0.08, 0.5, -35.2, Y + 0.4, 73.75, 'plank'); for (const s of [-0.7, 0.7]) k.box(0.08, 0.4, 0.42, -35.2 + s, Y, 73.75, 'plain', WOOD); k.cyl(0.28, 0.28, 0.05, -33.7, Y + 0.45, 74.1, white, 12); k.cyl(0.04, 0.04, 0.45, -33.7, Y, 74.1, DARK, 6);
+    for (const x of [-32.1, -26.6]) { k.cyl(0.2, 0.26, 0.36, x, Y, 66.05, '#c97b57', 8); k.cyl(0.3, 0.12, 0.42, x, Y + 0.34, 66.05, '#7dbb67', 7); } }
 
   // ---- trường học: dãy ba tầng ôm lớp học ở tầng một, tháp đồng hồ trên trục cổng, hội trường là cánh tây
   { const k = kit('school'), F = 3.7, CX = 14, CZ = -60, w = 34, d = 10, f = d / 2, L = -w / 2, R0 = 18.2 - CX, R1 = 28.95 - CX, R = w / 2;
