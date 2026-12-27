@@ -66,3 +66,11 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - `boats.js` thân thuyền cong nối từ các mặt cắt: thuyền câu, thuyền đèn câu mực, thuyền buồm, thuyền lồng đèn, phà, thuyền gỗ. Đội thuyền khai báo ở `FLEET` trong `districts.js`.
 - `grass.js` cỏ và lau: ba tấm cong bắt chéo mang ảnh lá vẽ tay, màu gốc lấy theo màu đất.
 - Mái ngói: `Kit.slope`, `Kit.hip`, `Kit.gable` dựng mặt võng, góc vểnh, gờ nóc; ngói lặp theo mét thật nhờ `roofMaterial()`, nên mỗi khu có hai nhóm vẽ.
+
+## Làng có chuyện để chơi
+
+- Luật nằm ở `src/world/life/story.js`, giao diện ở `src/world/life/talk.js`. Bộ não chung vẫn chấm điểm từng việc; phần này chỉ cộng trừ vào điểm (tránh người đang giận, theo người đã hẹn, bữa tối ngồi với người nhà). Đây là luật viết tay, không phải do huấn luyện mà có.
+- Có gia đình, trí nhớ tối đa 24 chuyện mỗi người, giận và làm lành, rủ nhau đi chơi, việc cư dân nhờ, xu, tặng bánh, rủ đi cùng.
+- Chơi một mình thì làng lưu trong máy, vắng lâu thì sống bù tối đa một ngày của làng. Chơi chung thì tạm dùng cộng đồng theo giờ để mọi máy thấy giống nhau, chưa có việc nhờ và trí nhớ.
+- Lời thoại ghép từ mẫu câu và trí nhớ thật, chưa dùng mô hình ngôn ngữ.
+- Số đo trong báo cáo huấn luyện là của bộ não khi chưa có lớp này.

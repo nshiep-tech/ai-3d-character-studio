@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { FOLK, SPOTS, born, custom, HABITS } from '../src/world/life/cast.js';
 import { Community, ACTS, ACT, TICKS, BLOCK, TICK } from '../src/world/life/minds.js';
+import { Story, KIN } from '../src/world/life/story.js';
 import { Brain } from '../src/world/life/brain.js';
 import { Paths } from '../src/world/life/paths.js';
 import { WorldNav } from '../src/world/nav.js';
@@ -37,4 +38,13 @@ test('sinh thêm tới 100 người: ai cũng riêng, máy nào cũng giống nh
 test('người tự tạo: giá trị lạ bị chặn, thói quen làm việc đó nhiều hơn', () => {
   const x = custom({ id: 'a', name: 'x'.repeat(99), years: 999, sex: '?', zone: 'mặt trăng', habit: '?', pers: [9, 'a'], hairC: 'url(x)' }); assert.equal(x.name.length, 16); assert.equal(x.years, 95); assert.equal(x.zone, 'seaside'); assert.deepEqual(x.pers, [1, 0, 0, 0, 0]); assert.equal(x.wear.hairC, '#3a2a24');
   const share = habit => { let n = 0; for (let b = 1; b < 9; b++) { const c = new Community(brain, [...FOLK, custom({ id: 'b', name: 'Thử', years: 30, habit })], SPOTS, () => 9 + 7 * c.n / 150); c.begin(b); for (let i = 0; i < TICKS; i++) { c.tick(); const f = c.folk[20]; if (f.there && c.ax[f.cur] === ACT.read) n++; } } return n / 8 / TICKS; }, a = share('read'), b = share('eat'); console.log({ doc_khi_thich: a, doc_khi_khong: b }); assert.ok(a > b);
+});
+const village = (box = { v: null }, seed = 5) => { let a = seed; const rnd = () => (a = a * 16807 % 2147483647) / 2147483647, st = new Story({ get: () => box.v, set: v => { box.v = v; } }, rnd), c = new Community(brain, FOLK, SPOTS, () => 7 + 13 * (c.n % 150) / 150); c.story = st; return { c, st, box }; };
+test('làng riêng nhớ lâu: người nhà thân nhau, có chuyện để kể, mở lại vẫn còn', () => {
+  for (const [a, b] of KIN) assert.ok(FOLK.some(f => f.id === a) && FOLK.some(f => f.id === b)); const { c, st, box } = village(); let t = 1e6; c.catchUp(t, 1); while (c.n < 4 * TICKS) c.catchUp(t += TICK, 2); const hai = c.folk.find(f => f.id === 'hai'), bin = c.folk.find(f => f.id === 'bin'); assert.ok(c.rel[hai.i][bin.i] >= .24); assert.ok(FOLK.filter(f => st.s.mem[f.id]?.length).length >= 18); for (const f of c.folk) assert.ok(typeof st.recall(f) === 'string' && !/undefined/.test(st.recall(f) + st.circle(f) + st.greet(f)));
+  console.log({ ngay: st.day, tin: st.s.feed.length, gian: st.sum().mad, ban: c.survey().pairs, kiet: c.folk.filter(f => f.need.some(n => n > .95)).length, byte: box.v.length, vd: st.s.feed.slice(0, 3).map(e => e.text), ke: st.recall(bin) }); st.save(); const two = village(box); two.c.catchUp(t + 1e6, 1); assert.ok(two.c.n >= 4 * TICKS); assert.ok(two.c.late <= TICKS); assert.equal(JSON.stringify(two.st.s.mem.bin.at(-1)), JSON.stringify(st.s.mem.bin.at(-1))); assert.ok(Math.abs(two.c.rel[hai.i][bin.i] - c.rel[hai.i][bin.i]) < .1);
+});
+test('việc cư dân nhờ làm đổi quan hệ thật: xin lỗi thì làm lành, giới thiệu thì thành quen', () => {
+  const { c, st } = village(); c.catchUp(1e6, 1); const f = c.folk[0], g = c.folk[9], k = [f.id, g.id].sort().join('|'); st.s.grudge[k] = c.n + 99; assert.ok(st.mad(f.i, g.i)); const q = st.ask(f); assert.equal(q.k, 'sorry'); st.accept(q); assert.equal(st.ask(f), null); assert.equal(st.deliver(c.folk[3]), null); const r = c.rel[f.i][g.i], d = st.deliver(g); assert.equal(d.pay, 30); assert.ok(!st.mad(f.i, g.i)); assert.ok(c.rel[f.i][g.i] > r); assert.equal(st.s.coins, 30); assert.match(st.greet(f), /Cảm ơn|Chào/); assert.match(st.gift(f), /cảm ơn/); assert.equal(st.s.coins, 20);
+  const h = c.folk[13]; for (const x of c.folk) if (x !== h) st._rel(h.i, x.i, 0); const m = st.ask(h); assert.equal(m.k, 'meet'); st.accept(m); st.deliver(st.by.get(m.to)); assert.ok(c.rel[h.i][st.by.get(m.to).i] > .34);
 });

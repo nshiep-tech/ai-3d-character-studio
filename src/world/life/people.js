@@ -5,6 +5,7 @@ import { Avatar } from '../avatar.js';
 import { HOLD, SEAT } from '../moves.js';
 import { Community, ACTS, NEED_NAMES, TRAIT_NAMES } from './minds.js';
 import { Brain } from './brain.js';
+import { Story, localStore } from './story.js';
 import { Paths } from './paths.js';
 import { FOLK, SPOTS, born, custom } from './cast.js';
 import { groundHeight } from '../terrain.js';
@@ -24,16 +25,21 @@ export class People {
   constructor({ scene, nav, stand, url, bounds, roads, time, phone, player }) {
     Object.assign(this, { scene, nav, stand, url, time, phone, player }); this.on = false; this.max = phone ? 10 : 20; this.show = phone ? 6 : 12; this.reach = phone ? 38 : 60; this.keep = phone ? 14 : 36; this.own = mine(); this.bodies = []; this.paths = new Paths(nav, bounds, roads); this.frame = 0; this.group = new THREE.Group(); this.group.name = 'cư dân'; scene.add(this.group); this.dt = 0;
   }
-  get hour() { const [a, d] = HOURS[this.time()]; return a + d * (this.town.n ?? 0) / 150; }
+  get hour() { const [a, d] = HOURS[this.time()]; return a + d * (this.town.n ?? 0) % 150 / 150; }
   /** Bật hoặc tắt. count: số cư dân. Lần đầu mới tải trọng số và dựng người, từng người một. */
   async set(on, count = this.max) {
     count = Math.max(1, Math.min(LIMIT, Math.round(count) || 10)); this.on = on; this.max = count; try { localStorage.setItem(KEY, JSON.stringify({ on, count })); } catch { /* chế độ riêng tư */ } this.group.visible = on; if (!on) return this.changed?.();
     this.brain ??= fetch(this.url('models/brain.json')).then(r => { if (!r.ok) throw new Error('brain ' + r.status); return r.json(); }).then(j => new Brain(j)); let brain; try { [brain] = await Promise.all([this.brain, ready]); } catch (e) { console.error(e); this.brain = null; this.on = false; this.group.visible = false; this.changed?.(); return; }
-    const own = this.own.map(custom), folk = [...pick(count), ...own], sig = JSON.stringify(folk); if (this.sig !== sig) { this.sig = sig; this.town = new Community(brain, folk, SPOTS, () => this.hour); for (const b of this.bodies) b.f = this.town.folk.find(f => f.id === b.id) ?? null; } this.changed?.(); this._fill();
+    const own = this.own.map(custom), folk = [...pick(count), ...own], sig = JSON.stringify([!!this.shared, folk]); if (this.sig !== sig) { this.sig = sig; this.town = new Community(brain, folk, SPOTS, () => this.hour); if (!this.shared) this.town.story = this.life ??= new Story(localStore); for (const b of this.bodies) b.f = this.town.folk.find(f => f.id === b.id) ?? null; } this.changed?.(); this._fill();
   }
   async _fill() { if (this.making) return; this.making = true; try { await this._make(); } catch (e) { console.error(e); } finally { this.making = false; } }
   /** Thêm, sửa hoặc xóa người do người chơi tạo; lưu trên máy này. */
   edit(c, remove) { const i = this.own.findIndex(q => q.id === c.id); if (remove) { if (i >= 0) this.own.splice(i, 1); } else if (i >= 0) this.own[i] = c; else if (this.own.length < 30) this.own.push(c); try { localStorage.setItem(MINE, JSON.stringify(this.own)); } catch { /* chế độ riêng tư */ } const b = this.bodies.findIndex(q => q.id === c.id); if (b >= 0) this._drop(this.bodies[b]); return this.set(true); }
+  /** Chơi chung thì mọi máy phải thấy cùng một cộng đồng nên dùng bản tính theo giờ; chơi một mình thì dùng làng riêng, nhớ lâu. */
+  mode(shared) { if (!!this.shared === !!shared) return; this.life?.save(); this.shared = !!shared; for (const b of this.bodies) b.follow = false; if (this.on) void this.set(true); this.changed?.(); }
+  get story() { return this.on && this.town?.block >= 0 ? this.town.story ?? null : null; }
+  /** Nơi đang đứng của một cư dân, kể cả người ở xa. */
+  where(id) { const b = this.bodies.find(q => q.id === id && q.f), f = this.town?.folk.find(q => q.id === id); return b ? [b.x, b.z] : f ? [f.x, f.z] : null; }
   _drop(b) { this.bodies.splice(this.bodies.indexOf(b), 1); b.me.root.removeFromParent(); b.ring?.removeFromParent(); b.me.root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (o.isSkinnedMesh) m.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
   /** Dựng hình những người ở gần người chơi, từng người một; ai ở xa thì chỉ sống trong mô phỏng, không tốn bộ nhớ đồ họa. */
   async _make() {
@@ -47,7 +53,7 @@ export class People {
   _far(f) { return Math.hypot(f.x - this.player.x, f.z - this.player.z); }
   update(dt, camera) {
     if (!this.on || !this.town || !this.paths.build(this.paths.row ? 5 : 8)) return; this.frame++; if (this.frame % 45 === 0) this._fill();
-    const T = performance.now(); if (this.frame % 3 === 0 || this.town.block < 0) this.town.catchUp(Date.now() / 1000, this.town.late > 8 ? 3 : 1); this.cost = (this.cost ?? 0) * .98 + (performance.now() - T) * .02;
+    const T = performance.now(); if (this.frame % 3 === 0 || this.town.block < 0) do this.town.catchUp(Date.now() / 1000, 1); while (this.town.late > 8 && performance.now() - T < 24); // vừa mở trang thì sống bù nhanh, mỗi khung hình tối đa 24 ms this.cost = (this.cost ?? 0) * .98 + (performance.now() - T) * .02;
     const list = this.bodies.filter(b => b.f); for (const b of this.bodies) if (!b.f) b.hide(); for (const b of list) b.d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z); list.sort((a, b) => a.d - b.d); this.budget = 1;
     list.forEach((b, i) => { b.think(dt); b.draw(dt, i < this.show && b.d < this.reach, camera, this.frame + i); });
   }
@@ -98,8 +104,16 @@ class Body {
     if (s.seats && this.f.slot < s.seats.length) { this.loop = 'SitChair'; return; } if (s.ground) { this.loop = 'SitGround'; return; }
     const c = s.how === 'Sweep' ? 'Sweep' : HANDS[s.act]; if (c) this.loop = c; else this.list = DO[s.how] ?? DO[s.act] ?? DO.rest;
   }
+  /** Đi cùng người chơi: bám sau lưng chừng hai mét, đường vướng thì tìm lối vòng. */
+  trail(dt) {
+    const { me, w } = this, p = w.player, d = Math.hypot(p.x - this.x, p.z - this.z); if ((this.follow -= dt) <= 0 || d > 45) { this.follow = 0; this.at = -1; this.here = false; this.walk = null; return false; }
+    if (me.seated) { me.rise(); this.v = 0; return true; } if (me.rising || me.act?.air) { this.v = 0; return true; } this.here = false; this.wet = false; this.deep = false; this.loop = null; this.ox = this.oz = 0;
+    if ((this.ask = (this.ask ?? 0) - dt) <= 0 && d > 2.4) { this.ask = .7; this.way = w.paths.find(this.x, this.z, p.x, p.z); this.wi = 1; } let t = d < 2 ? null : this.way?.[this.wi]; if (t && Math.hypot(t[0] - this.x, t[1] - this.z) < .5) t = this.way[++this.wi];
+    let top = 0; if (t) { if (me.act) me.stop(); const want = Math.atan2(t[0] - this.x, t[1] - this.z); this.h += wrap(want - this.h) * (1 - Math.exp(-dt * 8)); top = (d > 7 ? 4 : d > 3.5 ? 2.4 : 1.3) * Math.max(.2, 1 - Math.abs(wrap(want - this.h)) * .7); } else if (d < 2.4) this.h += wrap(Math.atan2(p.x - this.x, p.z - this.z) - this.h) * (1 - Math.exp(-dt * 3));
+    this.pace += Math.max(-dt * 8, Math.min(dt * 6, top - this.pace)); const nx = this.x + Math.sin(this.h) * this.pace * dt, nz = this.z + Math.cos(this.h) * this.pace * dt; if (w.paths.free(nx, nz) || !w.paths.free(this.x, this.z)) { this.x = nx; this.z = nz; } this.v = this.pace; return true;
+  }
   think(dt) {
-    const { f, me, w } = this, s = SPOTS[f.cur];
+    const { f, me, w } = this, s = SPOTS[f.cur]; if (this.talking) { this.v = this.pace = 0; return; } if (this.follow && this.trail(dt)) return; // đang nói chuyện thì đứng lại
     if (this.at !== f.cur || this.slot !== f.slot) { // đổi chỗ
       if (w.town.late > 4 || !me.root.visible && this.d > w.reach + 12 && Math.hypot(SPOTS[f.cur].x - w.player.x, SPOTS[f.cur].z - w.player.z) > w.reach) { this.settle(); return; }
       if (me.act?.air) return; if (me.seated) { me.rise(); return; } if (me.rising) return; if (!w.budget) return; w.budget--; me.stop(); const [x, z] = this.spot(), at = this.wet && this.shore ? this.shore : null, q = w.paths.find(at?.[0] ?? this.x, at?.[1] ?? this.z, x, z), p = at && q ? [[this.x, this.z], ...q] : q; // đang ở dưới nước thì lội thẳng vào bờ trước

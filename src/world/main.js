@@ -13,6 +13,7 @@ import { GYM_SPEED } from './gym.js';
 import { Sharpness } from './sharp.js';
 import { MOVES, SEAT, moodOf } from './moves.js';
 import { People, saved as savedPeople } from './life/people.js';
+import { Talk } from './life/talk.js';
 import { Panel } from './panel.js';
 import { Together } from '../ui/Together.js';
 import { isSoftware } from '../core/Lite.js';
@@ -94,7 +95,8 @@ export async function start() {
     tab: name => { if (name === 'folk') panel.town(people); if (name === 'char') { before ??= [pitch, first ? 4.5 : dist]; look(actor.heading + Math.PI - 0.3, 0.05, 2.7); } else if (before) { look(actor.heading, ...before); before = null; } size(); },
   }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); paintSound(); paintSky(); $('snd').onclick = () => { sound.toggle(); paintSound(); }; $('folk').onclick = () => void people.set(!people.on); people.changed = () => { $('folk').setAttribute('aria-pressed', people.on); panel.press('people', people.on ? people.max : 0); panel.town(people); }; people.hello = b => together.bubble('cu-dan-' + b.id, `Chào bạn, mình là ${b.f.name}!`, 3); { const s = savedPeople(); people.max = s.count ?? people.max; panel.owns(people.own); people.changed(); if (s.on !== false) setTimeout(() => void people.set(true), 1500); } $('sky').onclick = () => { setTime(TIMES[time].night ? 'day' : 'night'); net?.share(); }; panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
   /** Ghế gần thì ngồi, cửa hoặc đèn gần thì bật tắt. */
-  const interact = () => { if (!near) return; if (near.person) { const b = near.person; together.bubble('cu-dan-' + b.id, people.tell(b.f), 9); b.hail = 6; if (!b.me.seated && !b.loop) b.h = Math.atan2(actor.x - b.x, actor.z - b.z); b.me.face.brief('joy', 4); return; } if (near.seat) { const [x, z, h, y] = near.seat; goSit({ x, z, h, y }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
+  const talk = new Talk(people, actor, { bubble: (...a) => together.bubble(...a) });
+  const interact = () => { if (!near) return; if (near.person) { talk.open(near.person); return; } if (near.seat) { const [x, z, h, y] = near.seat; goSit({ x, z, h, y }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;
 
   // ---- đi chung: chỉ tải phần mạng khi người dùng vào phòng
@@ -153,7 +155,7 @@ export async function start() {
     g.font = '600 12px "Be Vietnam Pro", sans-serif'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
     for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -40], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
   }
-  const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of people.dots()) { map.fillStyle = '#f08a24'; map.beginPath(); map.arc(M.x(x), M.z(z), 3.2, 0, 7); map.fill(); } for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
+  const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of people.dots()) { map.fillStyle = '#f08a24'; map.beginPath(); map.arc(M.x(x), M.z(z), 3.2, 0, 7); map.fill(); } if (talk.at) { map.fillStyle = '#d6249f'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(talk.at[0]), M.z(talk.at[1]), 7, 0, 7); map.fill(); map.stroke(); } for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
   // ---- vòng lặp
   const clock = new THREE.Clock(); let walkTo = null, settle = null, sitting = null, fps = 60, beat = 0, tick = 0, indoor = 0, pace = 0; const go2 = new THREE.Vector2();
@@ -198,8 +200,8 @@ export async function start() {
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt); sound.update(dt, { x: actor.x, z: actor.z, night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near });
     if ((tick += dt) > 0.15) {
-      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && (!me.act || me.act.loop && !me.seated && !me.rising) && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
-      if ((beat = (beat + 1) % 14) === 0 && panel.open === 'folk') panel.town(people); $('act').hidden = !near; if (near) $('act').textContent = near.label;
+      tick = 0; people.mode(net?.active); talk.tick(yaw); if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && (!me.act || me.act.loop && !me.seated && !me.rising) && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
+      if ((beat = (beat + 1) % 14) === 0 && panel.open === 'folk') panel.town(people); $('act').hidden = !near || !!talk.who; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
       $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
@@ -216,5 +218,5 @@ export async function start() {
   });
   $('load').hidden = true;
   /** Cho kiểm thử trong trình duyệt. */
-  window.__world = { sky, scenery, sharp, people, together, get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+  window.__world = { talk, sky, scenery, sharp, people, together, get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
 }
