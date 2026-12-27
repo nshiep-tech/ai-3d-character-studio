@@ -21,8 +21,10 @@ const merge = l => mergeGeometries(l, false);
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(20261);
 
 export class Classroom extends RoomBase {
-  constructor(tex) {
+  /** opts.doorway: khoét lối cửa thật trên tường phải, cánh cửa mở được (dùng khi lớp nằm trong thế giới ngoài trời). */
+  constructor(tex, { doorway = false } = {}) {
     super({ minX: ROOM.minX, maxX: ROOM.maxX, minZ: ROOM.minZ + 0.35, maxZ: ROOM.maxZ }, PLACES);
+    this.doorway = doorway;
     const S = (o) => new THREE.MeshStandardMaterial(o);
     tex.floor.repeat.set(5, 5.4); tex.floorR.repeat.copy(tex.floor.repeat);
     this.m = {
@@ -41,17 +43,21 @@ export class Classroom extends RoomBase {
     const f = new THREE.PlaneGeometry(W, D); f.rotateX(-Math.PI / 2); f.translate(0, 0, cz); this.floorHit = this.add(f, m.floor, { cast: false });
     this.add(box(W, 0.1, D, 0, H + 0.05, cz), m.ceil, { recv: false });
     const bw = this.bwin = { x0: -3.95, x1: -1.55, y0: 1.0, y1: 2.85 }, zb = R.minZ - 0.1;
-    const wall = [box(bw.x0 - R.minX, H, 0.2, (bw.x0 + R.minX) / 2, H / 2, zb), box(R.maxX - bw.x1, H, 0.2, (R.maxX + bw.x1) / 2, H / 2, zb), box(bw.x1 - bw.x0, bw.y0, 0.2, (bw.x0 + bw.x1) / 2, bw.y0 / 2, zb), box(bw.x1 - bw.x0, H - bw.y1, 0.2, (bw.x0 + bw.x1) / 2, (H + bw.y1) / 2, zb), box(W, H, 0.12, 0, H / 2, R.maxZ + 0.06), box(0.12, H, D, R.maxX + 0.06, H / 2, cz)];
+    const wall = [box(bw.x0 - R.minX, H, 0.2, (bw.x0 + R.minX) / 2, H / 2, zb), box(R.maxX - bw.x1, H, 0.2, (R.maxX + bw.x1) / 2, H / 2, zb), box(bw.x1 - bw.x0, bw.y0, 0.2, (bw.x0 + bw.x1) / 2, bw.y0 / 2, zb), box(bw.x1 - bw.x0, H - bw.y1, 0.2, (bw.x0 + bw.x1) / 2, (H + bw.y1) / 2, zb), box(W, H, 0.12, 0, H / 2, R.maxZ + 0.06)];
+    // đoạn tường phải: liền một mảnh, hoặc chia hai bên lối cửa
+    const gap = this.doorway, side = (w, h, x, y) => (gap ? [[R.minZ, 3.42], [4.38, R.maxZ]] : [[R.minZ, R.maxZ]]).map(([a, b]) => box(w, h, b - a, x, y, (a + b) / 2));
+    wall.push(...side(0.12, H, R.maxX + 0.06, H / 2)); if (gap) wall.push(box(0.12, H - 2.15, 0.96, R.maxX + 0.06, (H + 2.15) / 2, 3.9));
     // tường trái chừa 3 ô cửa sổ
     this.win = { y0: 0.92, y1: 2.72, zs: [-2.75, 0.4, 3.55], w: 2.2 }; const { y0, y1, zs, w } = this.win, xl = R.minX - 0.1;
     wall.push(box(0.2, y0, D, xl, y0 / 2, cz), box(0.2, H - y1, D, xl, (H + y1) / 2, cz)); let z = R.minZ;
     for (const c of [...zs, null]) { const e = c === null ? R.maxZ : c - w / 2; wall.push(box(0.2, y1 - y0, e - z, xl, (y0 + y1) / 2, (z + e) / 2)); if (c !== null) z = c + w / 2; }
     this.add(merge(wall), m.wall);
-    this.add(merge([box(W, 0.86, 0.02, 0, 0.43, R.minZ + 0.01), box(0.02, 0.86, D, R.maxX - 0.01, 0.43, cz), box(0.02, 0.86, D, R.minX + 0.01, 0.43, cz), box(W, 0.86, 0.02, 0, 0.43, R.maxZ - 0.01)]), m.dado, { cast: false });
-    this.add(merge([box(W, 0.045, 0.045, 0, 0.88, R.minZ + 0.022), box(0.045, 0.045, D, R.maxX - 0.022, 0.88, cz), box(W, 0.1, 0.03, 0, 0.05, R.minZ + 0.03), box(0.03, 0.1, D, R.maxX - 0.03, 0.05, cz), box(0.03, 0.1, D, R.minX + 0.03, 0.05, cz), box(W, 0.07, 0.07, 0, H - 0.035, R.minZ + 0.035), box(0.07, 0.07, D, R.maxX - 0.035, H - 0.035, cz)]), m.trim, { cast: false });
+    this.add(merge([box(W, 0.86, 0.02, 0, 0.43, R.minZ + 0.01), ...side(0.02, 0.86, R.maxX - 0.01, 0.43), box(0.02, 0.86, D, R.minX + 0.01, 0.43, cz), box(W, 0.86, 0.02, 0, 0.43, R.maxZ - 0.01)]), m.dado, { cast: false });
+    this.add(merge([box(W, 0.045, 0.045, 0, 0.88, R.minZ + 0.022), ...side(0.045, 0.045, R.maxX - 0.022, 0.88), box(W, 0.1, 0.03, 0, 0.05, R.minZ + 0.03), ...side(0.03, 0.1, R.maxX - 0.03, 0.05), box(0.03, 0.1, D, R.minX + 0.03, 0.05, cz), box(W, 0.07, 0.07, 0, H - 0.035, R.minZ + 0.035), box(0.07, 0.07, D, R.maxX - 0.035, H - 0.035, cz)]), m.trim, { cast: false });
     const L = []; for (const x of [-2.2, 1.6]) for (const zz of [-2.4, 0.6, 3.6]) L.push(box(1.7, 0.035, 0.24, x, H - 0.1, zz)); this.add(merge(L), m.lamp, { cast: false, recv: false });
     // cửa ra vào tường phải
-    this.add(box(0.05, 2.15, 0.95, R.maxX - 0.02, 1.075, 3.9), m.woodD, { cast: false }); this.add(merge([box(0.07, 2.25, 0.07, R.maxX - 0.03, 1.12, 3.39), box(0.07, 2.25, 0.07, R.maxX - 0.03, 1.12, 4.41), box(0.07, 0.07, 1.09, R.maxX - 0.03, 2.22, 3.9)]), m.trim); this.add(rod([R.maxX - 0.09, 0.98, 3.52], [R.maxX - 0.09, 1.12, 3.52], 0.012), m.steel);
+    const leaf = this.doorLeaf = new THREE.Group(); leaf.position.set(R.maxX - 0.02, 0, 4.375); this.group.add(leaf); // bản lề ở mép sát cuối lớp
+    this.add(box(0.05, 2.15, 0.95, 0, 1.075, -0.475), m.woodD, { cast: false, parent: leaf }); this.add(merge([box(0.07, 2.25, 0.07, R.maxX - 0.03, 1.12, 3.39), box(0.07, 2.25, 0.07, R.maxX - 0.03, 1.12, 4.41), box(0.07, 0.07, 1.09, R.maxX - 0.03, 2.22, 3.9)]), m.trim); this.add(rod([-0.07, 0.98, -0.855], [-0.07, 1.12, -0.855], 0.012), m.steel, { parent: leaf });
   }
   _windows() {
     const { m, win: { y0, y1, zs, w } } = this, x = ROOM.minX, fr = [], gl = [], sill = [];

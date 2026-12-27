@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #1d2433; background: #dff0ff; -webkit-user-select: none; user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+.card { position: fixed; z-index: 2; margin: 0; background: rgba(255, 255, 255, .9); border: 1px solid #d5dbe8; border-radius: 12px; box-shadow: 0 4px 16px rgba(40, 60, 100, .14); }
+header { top: calc(8px + env(safe-area-inset-top)); left: 8px; padding: 7px 12px; max-width: min(430px, calc(100vw - 150px)); }
+header h1 { margin: 0; font-size: 15px; }
+header p { margin: 1px 0 0; font-size: 12px; line-height: 1.35; }
+#map { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: 180px; height: 150px; cursor: pointer; }
+#map.big { width: min(90vw, 660px); height: min(75vw, 550px); }
+#where { top: calc(166px + env(safe-area-inset-top)); right: 8px; padding: 5px 10px; font-size: 13px; }
+#bar { bottom: calc(8px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; max-width: calc(100vw - 16px); }
+select, button, #studio { font: inherit; font-size: 16px; color: #1d2433; background: #fff; border: 1px solid #b9c3d8; border-radius: 9px; min-height: 40px; padding: 0 10px; min-width: 0; white-space: nowrap; }
+#studio { display: grid; place-items: center; text-decoration: none; }
+#go { flex: 1 1 auto; } #time { flex: 0 1 auto; }
+#act { position: fixed; z-index: 3; left: 50%; bottom: calc(68px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2f6fe0; border-color: #2f6fe0; color: #fff; padding: 0 22px; font-weight: 600; }
+#stick, #run { display: none; position: fixed; z-index: 2; bottom: calc(68px + env(safe-area-inset-bottom)); }
+#stick { left: 16px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255, 255, 255, .55); border: 2px solid #fff; touch-action: none; }
+#stick i { position: absolute; left: 33px; top: 33px; width: 46px; height: 46px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(30, 50, 90, .3); pointer-events: none; }
+#run { right: 16px; width: 68px; height: 68px; border-radius: 50%; background: rgba(255, 255, 255, .85); }
+#run[aria-pressed="true"] { background: #2f6fe0; color: #fff; }
+#help { left: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); padding: 6px 10px; font-size: 12px; max-width: 270px; line-height: 1.4; }
+#load { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 24px; text-align: center; }
+#load p { margin: 6px 0 0; font-size: 13px; }
+[hidden] { display: none !important; }
+@media (pointer: coarse) { #stick, #run { display: block; } #help { display: none; } }
+@media (max-width: 600px) {
+  header { max-width: calc(100vw - 134px); padding: 6px 9px; } header h1 { font-size: 13px; } header p { font-size: 11px; }
+  #map { width: 114px; height: 95px; } #where { top: calc(110px + env(safe-area-inset-top)); font-size: 12px; }
+  #bar { left: 8px; right: 8px; transform: none; max-width: none; } #cam { padding: 0 7px; font-size: 14px; } #studio { display: none; }
+}

@@ -45,3 +45,7 @@ Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dự
 ## Ngọc (0.13.0)
 
 - `public/models/ngoc.glb`: rút gọn từ `nu-3.glb` của Interactive 3D Campus bằng `tools/ngoc/rut_gon.py`. Lưới nền VRoid CC0, chuyển động nền Microsoft Rocketbox (MIT), tóc, trang phục, kính, sách do dự án tự dựng. Chi tiết: `tools/ngoc/LICENSE.txt`.
+
+## Giảng đường (trang thế giới)
+
+`public/the-gioi/campus/*.glb` và `src/world/campus/*.json` lấy từ kho `nshiep-tech/interactive-3d-campus` (commit 5db0bce): giảng đường, ghế, bục, bảng và bản đồ campus 0.2.0. Tự tạo trong dự án đó, giấy phép CC0-1.0.

@@ -1,0 +1,151 @@
+// Trang thế giới: ghép cảnh, module, nhân vật, camera, điều khiển.
+import '@fontsource/be-vietnam-pro/400.css'; import '@fontsource/be-vietnam-pro/600.css'; import '@fontsource/patrick-hand'; import './style.css';
+import * as THREE from 'three';
+import { MASTER_WORLD_LAYOUT as W, CAMPUS_ORIGIN, toWorld, moduleById } from './layout.js';
+import { groundHeight, waterLevel } from './terrain.js';
+import { outdoorColliders, HOUSES, houseRect } from './props.js';
+import { WorldNav } from './nav.js';
+import { ModuleManager } from './manager.js';
+import { buildScenery } from './scenery.js';
+import { Sky, TIMES } from './sky.js';
+import { loadAnime } from '../character/AnimeLoader.js';
+import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
+import { AnimationManager } from '../character/AnimationManager.js';
+import { isSoftware } from '../core/Lite.js';
+
+const $ = id => document.getElementById(id), url = p => new URL(p, document.baseURI).href;
+const WALK = 1.4, RUN = 3.2;
+/** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
+const PLACES = [
+  ['Phòng ngủ (nhà chính)', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -18.8, 9, Math.PI / 2], ['Khu dân cư', 26, -14, Math.PI / 2], ['Công viên Nhật Bản', -80, 0, -Math.PI / 2], ['Phố thương mại', 0, 90, Math.PI / 2],
+  ['Đỉnh đồi rừng', -222, -172, 0.9], ['Cổng trường', 0, -68, Math.PI], ['Lớp học', -72.5, -213, Math.PI], ['Hội trường', 0, -215, Math.PI], ['Bãi đất trống', 0, CAMPUS_ORIGIN[2], -Math.PI / 2], ['Bờ sông', 0, 150, 0], ['Vườn hoa bốn mùa', 170, 10, Math.PI / 2],
+];
+
+start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
+
+async function start() {
+  const canvas = $('view'), touch = matchMedia('(pointer: coarse)').matches;
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  let ratio = weak ? 0.6 : Math.min(devicePixelRatio, touch ? 1.5 : 2);
+  gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
+  const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+  const sky = new Sky(scene, gl), scenery = buildScenery(scene);
+  let time = 'day';
+  const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel });
+  const out = outdoorColliders(); nav.setGroup('outdoor', out.boxes, out.slabs);
+  const modules = new ModuleManager({ scene, nav, url });
+  nav.stateOf = box => modules.stateOf(box);
+
+  // ---- nhân vật Linh của studio, dùng lại mô hình và hoạt ảnh
+  const actor = { x: 0, z: 0, y: 0, heading: 0 };
+  const asset = await loadAnime(url('models/anime.glb'), () => {}), wardrobe = new AnimeWardrobe(asset, {}, url); await wardrobe.apply({});
+  const anim = new AnimationManager(asset.root, asset.clips); anim.play('Idle'); scene.add(asset.root);
+  const speeds = { Walk: 1.214, Run: 2.269 }; // tốc độ gốc của hai hoạt ảnh (tools/loco.json)
+
+  // ---- camera
+  let yaw = 0, pitch = 0.22, dist = 4.5, first = false;
+  const eye = new THREE.Vector3(), focus = new THREE.Vector3();
+  const teleport = (x, z, h = 0) => { Object.assign(actor, { x, z, heading: h, y: nav.floorAt(x, z, groundHeight(x, z) + 0.1) }); yaw = h; pitch = 0.22; };
+  const bedroom = modules.get('bedroom');
+  teleport(PLACES[0][1], PLACES[0][2], 0); actor.y = 0.03;
+  sky.set(time); scenery.setTime(sky.t);
+  await modules.load(bedroom, () => sky.t);
+  if (bedroom.status !== 'ready') throw new Error('Không tải được phòng ngủ');
+
+  // ---- giao diện
+  for (const [i, p] of PLACES.entries()) $('go').add(new Option(p[0], i));
+  for (const [k, t] of Object.entries(TIMES)) $('time').add(new Option(t.name, k)); $('time').value = time;
+  const setTime = k => { time = k; sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
+  $('go').onchange = e => { const [, x, z, h] = PLACES[e.target.value]; teleport(x, z, h); canvas.focus(); };
+  $('time').onchange = e => { setTime(e.target.value); canvas.focus(); };
+  $('cam').onclick = () => { first = !first; canvas.focus(); };
+  $('map').onclick = () => $('map').classList.toggle('big');
+  let near = null;
+  const interact = () => { if (near && !modules.interact(near, actor)) $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; };
+  $('act').onclick = interact;
+
+  // ---- điều khiển
+  const keys = new Set(), MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (MOVES[e.code] || e.key === 'Shift') { keys.add(e.code); e.preventDefault(); } if (e.code === 'KeyE') interact(); if (e.code === 'KeyV') first = !first; });
+  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  const pointers = new Map(); let pinch = 0;
+  canvas.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); canvas.focus(); pinch = 0; });
+  const drop = e => { pointers.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+    if (pointers.size === 1) { yaw -= dx * 0.005; pitch = Math.min(1.25, Math.max(-0.6, pitch + dy * 0.004)); }
+    else { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = Math.min(14, Math.max(1.4, dist * pinch / d)); pinch = d; }
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(14, Math.max(1.4, dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+  const stick = { x: 0, y: 0, id: null }, knob = $('stick').firstElementChild;
+  const steer = e => { const r = $('stick').getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${x / n * 34}px, ${y / n * 34}px)`; };
+  $('stick').addEventListener('pointerdown', e => { stick.id = e.pointerId; $('stick').setPointerCapture(e.pointerId); steer(e); });
+  $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) steer(e); });
+  for (const t of ['pointerup', 'pointercancel']) $('stick').addEventListener(t, () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; });
+  let running = false; $('run').onclick = () => { running = !running; $('run').setAttribute('aria-pressed', running); };
+
+  // ---- bản đồ nhỏ
+  const map = $('map').getContext('2d'), M = (() => { const b = W.bounds, k = Math.min(360 / (b.x[1] - b.x[0]), 300 / (b.z[1] - b.z[0])); return { k, x: v => 180 + v * k, z: v => 150 + (v - (b.z[0] + b.z[1]) / 2) * k }; })();
+  const base = document.createElement('canvas'); base.width = 360; base.height = 300;
+  {
+    const g = base.getContext('2d'), rect = (r, c) => { g.fillStyle = c; g.fillRect(M.x(r.x[0]), M.z(r.z[0]), (r.x[1] - r.x[0]) * M.k, (r.z[1] - r.z[0]) * M.k); };
+    g.fillStyle = '#e8f3dd'; g.fillRect(0, 0, 360, 300);
+    const fill = { house: '#ffe3c2', residential: '#f6e7d4', park: '#cfeac4', shopping: '#ffdcd6', forest: '#b9dcae', school: '#e3e6f4', riverside: '#d8efe0', flower: '#fbe0ee' };
+    for (const z of W.zones) rect(z, fill[z.id]);
+    rect({ x: W.bounds.x, z: W.water.river.z }, '#9fd0ee'); const p = W.water.pond; g.fillStyle = '#9fd0ee'; g.beginPath(); g.ellipse(M.x(p.x), M.z(p.z), p.rx * M.k, p.rz * M.k, 0, 0, 7); g.fill();
+    g.strokeStyle = '#fff'; g.lineJoin = 'round'; for (const r of W.roads) { g.lineWidth = Math.max(1.2, r.width * M.k); g.beginPath(); r.points.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](M.x(x), M.z(z))); g.stroke(); }
+    for (const h of HOUSES) rect(houseRect(h), '#a59a8c');
+    for (const m of modules.items) if (m.def.footprint) rect({ x: [m.bbox.min.x - 1, m.bbox.max.x + 1], z: [m.bbox.min.z - 1, m.bbox.max.z + 1] }, '#2f6fe0');
+    g.fillStyle = '#1d2433'; g.font = '600 10px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
+    for (const [t, x, z] of [['Nhà', -30, 24], ['Dân cư', 90, 12], ['Công viên', -127, 56], ['Phố', 60, 120], ['Đồi rừng', -222, -200], ['Trường học', 0, -135], ['Bờ sông', -170, 205], ['Vườn hoa', 220, 88]]) g.fillText(t, M.x(x), M.z(z));
+  }
+  const drawMap = () => { map.drawImage(base, 0, 0); map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
+
+  // ---- vòng lặp
+  const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0;
+  const step = dt => {
+    let ix = stick.x, iy = stick.y; for (const k of keys) if (MOVES[k]) { ix += MOVES[k][0]; iy += MOVES[k][1]; }
+    const n = Math.hypot(ix, iy), run = running || keys.has('ShiftLeft') || keys.has('ShiftRight');
+    let moved = 0;
+    if (n > 0.12) {
+      const s = Math.sin(yaw), c = Math.cos(yaw), dx = (s * iy - c * ix) / n, dz = (c * iy + s * ix) / n, v = (run ? RUN : WALK) * Math.min(1, n);
+      const [x, z, y] = nav.move(actor.x, actor.z, actor.y, dx * v * dt, dz * v * dt); moved = Math.hypot(x - actor.x, z - actor.z) / (dt || 1); Object.assign(actor, { x, z, y });
+      const want = Math.atan2(dx, dz); actor.heading += Math.atan2(Math.sin(want - actor.heading), Math.cos(want - actor.heading)) * (1 - Math.exp(-dt * 12));
+    }
+    const clip = moved < 0.15 ? 'Idle' : moved > 2 ? 'Run' : 'Walk'; anim.play(clip, { fade: 0.25, speed: clip === 'Idle' ? 1 : moved / speeds[clip] }); anim.update(dt); asset.phys.update(dt);
+    asset.root.position.x = actor.x; asset.root.position.z = actor.z; asset.root.position.y += (actor.y - asset.root.position.y) * (Math.abs(actor.y - asset.root.position.y) > 1 ? 1 : 1 - Math.exp(-dt * 16)); asset.root.rotation.y = actor.heading;
+
+    const inside = modules.inside(actor.x, actor.z); indoor += ((inside ? 1 : 0) - indoor) * (1 - Math.exp(-dt * 4));
+    focus.set(actor.x, asset.root.position.y + 1.4, actor.z);
+    const f = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    let d = 0;
+    if (!first) {
+      const max = inside ? Math.min(dist, 2.6) : dist, roof = inside ? inside.bbox.max.y - 0.2 : Infinity;
+      for (d = 0.15; d < max; d += 0.12) { eye.copy(focus).addScaledVector(f, -d); if (eye.y > roof || eye.y < nav.floorAt(eye.x, eye.z, eye.y) + 0.2 || nav.hit(eye.x, eye.z, eye.y - 0.12, eye.y + 0.12, 0.12)) { d -= 0.12; break; } }
+      d = Math.max(0.05, Math.min(d, max)); camera.position.copy(focus).addScaledVector(f, -d);
+    } else camera.position.copy(focus).y += 0.05;
+    camera.lookAt(eye.copy(camera.position).add(f));
+    asset.root.visible = d > 0.55;
+
+    modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
+    sky.update(dt, camera, focus, indoor); scenery.update(actor.x, actor.z);
+    if ((tick += dt) > 0.15) {
+      tick = 0; near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
+      const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
+      $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
+      $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
+      drawMap();
+    }
+    gl.render(scene, camera);
+  };
+  gl.setAnimationLoop(() => {
+    const dt = Math.min(0.1, clock.getDelta()); step(dt);
+    if (dt > 0) { fps += (1 / dt - fps) * 0.05; slow = fps < 26 ? slow + dt : 0; if (slow > 3 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.8); slow = 0; size(); } } // máy yếu: giảm độ phân giải
+  });
+  $('load').hidden = true;
+  /** Cho kiểm thử trong trình duyệt. */
+  window.__world = { actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+}
