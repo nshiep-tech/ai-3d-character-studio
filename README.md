@@ -23,6 +23,10 @@ Khi trình duyệt không dùng được card đồ họa (tên card là Microso
 - Máy quay có hai kiểu: đi theo nhân vật (Gần, Vừa, Xa, Bao quát) và đứng một chỗ. Xem `src/core/CameraRig.js`.
 - Cửa phòng ngủ thông sang phòng học và ngược lại (`EXIT` trong `src/environment/Space.js`).
 
+## Bản 0.16.0
+
+- Cập nhật Hân theo bản mới của dự án Digital Human: da, bàn tay, cổ chân, gáy sửa lại; thêm xương phụ ở hông, gối, vai, khuỷu và hình sửa nách khi giơ tay (`Costume.bend`). Khoảng 67.100 tam giác.
+
 ## Bản 0.15.0
 
 - Thêm nhân vật Hân, lấy từ dự án Digital Human (kho `xlths`, `viewer_nguoi/nguoi.glb`). Bản dùng ở đây đã giảm từ 176.800 xuống 66.700 tam giác. Cách dựng lại: `tools/han`.

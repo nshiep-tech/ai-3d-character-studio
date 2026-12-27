@@ -15,6 +15,6 @@ test('Ngọc: đủ khớp dùng chung với Linh, đủ lưới, biến hình v
 });
 test('Hân: đủ khớp dùng chung với Linh, dưới 4 MB, đủ biến hình mặt', () => {
   const p = new URL('../public/models/han.glb', import.meta.url), read = f => { const b = readFileSync(new URL('../public/models/' + f, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); }, A = read('anime.glb'), N = read('han.glb'), names = new Set(A.nodes.map(n => n.name));
-  assert.ok(statSync(p).size < 4e6); for (const s of N.skins) for (const j of s.joints) assert.ok(names.has(N.nodes[j].name) || N.nodes[j].name === 'Root', N.nodes[j].name); const t = N.meshes.flatMap(m => m.extras?.targetNames ?? []); for (const n of ['eyeBlink_L', 'jawOpen', 'smile', 'pucker', 'browUp']) assert.ok(t.includes(n), n);
+  assert.ok(statSync(p).size < 4e6); for (const s of N.skins) for (const j of s.joints) { const n = N.nodes[j].name; assert.ok(names.has(n.replace(/^Half /, 'Bip01 ')) || n === 'Root' || n.startsWith('Unused '), n); } const t = N.meshes.flatMap(m => m.extras?.targetNames ?? []); for (const n of ['eyeBlink_L', 'jawOpen', 'smile', 'pucker', 'browUp', 'vai_l', 'vai_r']) assert.ok(t.includes(n), n);
   assert.ok(N.meshes.flatMap(m => m.primitives).reduce((a, q) => a + N.accessors[q.indices].count / 3, 0) < 70000);
 });

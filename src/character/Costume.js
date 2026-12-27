@@ -27,7 +27,10 @@ function soft(name, map) {
 export class Costume {
   static async make(ch, id, url) { return new Costume(ch, id, await load(url, id)); }
   constructor(ch, id, src) {
-    this.ch = ch; this.id = id; this.size = PEOPLE[id].size; this.real = !!PEOPLE[id].real; this.meshes = []; this.props = {}; this.skirts = []; this.faces = []; this.on = false; const K = 1 / this.size, scene = src.scene, by = n => ch.root.getObjectByName(n), all = []; scene.traverse(o => { if (o.isBone) all.push(o); }); scene.updateMatrixWorld(true);
+    this.ch = ch; this.id = id; this.size = PEOPLE[id].size; this.real = !!PEOPLE[id].real; this.meshes = []; this.props = {}; this.skirts = []; this.faces = []; this.shoulders = []; this.on = false; const K = 1 / this.size, scene = src.scene, by = n => ch.root.getObjectByName(n), all = []; scene.traverse(o => { if (o.isBone) all.push(o); }); scene.updateMatrixWorld(true);
+    // xương phụ ở hông, gối, vai, khuỷu: cùng chỗ với khớp thật, mỗi khung hình quay nửa góc của khớp đó
+    this.halves = []; const rig = ch.root.getObjectByProperty('isSkinnedMesh', true).skeleton;
+    for (const b of all) if (b.name.startsWith('Half_') && !by(b.name)) { const j = by(b.name.replace('Half_', 'Bip01_')), c = new THREE.Bone(), i = rig.bones.indexOf(j), up = rig.bones.indexOf(j.parent); c.name = b.name; new THREE.Matrix4().copy(rig.boneInverses[up]).multiply(new THREE.Matrix4().copy(rig.boneInverses[i]).invert()).decompose(p, q, a); c.position.copy(j.position); c.quaternion.copy(q); j.parent.add(c); this.halves.push([c, j, q.clone()]); }
     // khớp riêng (bím tóc, sách) mắc thêm vào xương sẵn có
     for (const b of all) if (!by(b.name)) { const c = new THREE.Bone(); c.name = b.name; c.position.copy(b.position).multiplyScalar(K); c.quaternion.copy(b.quaternion); const p = by(b.parent.name); (p ?? ch.root).add(c); }
     const grow = new THREE.Matrix4().makeScale(K, K, K), host = ch.root.getObjectByProperty('isSkinnedMesh', true).parent, list = []; scene.traverse(o => { if (o.isSkinnedMesh) list.push(o); });
@@ -35,7 +38,7 @@ export class Costume {
       const bones = o.skeleton.bones.map(b => by(b.name)); if (bones.some(b => !b)) throw new Error('Nhân vật không khớp bộ xương'); const sk = new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => grow.clone().multiply(m))), prop = o.name.startsWith('PROP_'), map = o.material.map; map.anisotropy = 8; ownMips(map);
       const add = line => { const m = new THREE.SkinnedMesh(o.geometry, this.real ? soft(o.material.name, map) : toon(o.name, map, line)); if (o.material.name === 'soi') m.renderOrder = 2; m.name = `${id}_${o.name}${line ? '_line' : ''}`; m.bind(sk, o.bindMatrix); if (o.morphTargetDictionary) { m.morphTargetDictionary = o.morphTargetDictionary; m.morphTargetInfluences = o.morphTargetInfluences.map(() => 0); } m.frustumCulled = false; m.visible = false; m.castShadow = !line; m.receiveShadow = !line && /body/.test(o.name); m.userData.line = line; host.add(m); return m; };
       const m = add(false), l = !this.real && /body|PROP_/.test(o.name) ? add(true) : null; if (l && m.morphTargetInfluences) { l.morphTargetInfluences = m.morphTargetInfluences; l.morphTargetDictionary = m.morphTargetDictionary; }
-      if (prop) this.props[o.name] = [m, l]; else this.meshes.push(...[m, l].filter(Boolean)); if (m.morphTargetDictionary?.sit !== undefined) this.skirts.push(m); if (m.morphTargetDictionary?.[this.real ? 'jawOpen' : 'blink'] !== undefined) this.faces.push(m);
+      if (prop) this.props[o.name] = [m, l]; else this.meshes.push(...[m, l].filter(Boolean)); if (m.morphTargetDictionary?.sit !== undefined) this.skirts.push(m); if (m.morphTargetDictionary?.[this.real ? 'jawOpen' : 'blink'] !== undefined) this.faces.push(m); if (m.morphTargetDictionary?.vai_l !== undefined) this.shoulders.push(m);
     }
     this.braids = this.real ? [] : ['L', 'R'].map(s => braid(scene, ch.root, s, K)); this.wide = []; const w = PEOPLE[id].shoulder; if (w) { const sk = host.children.find(x => x.isSkinnedMesh).skeleton; for (const [s, x] of [['L', w], ['R', -w]]) { const i = sk.bones.findIndex(b => b.name === SAFE(`Bip01 ${s} Clavicle`)), arm = by(SAFE(`Bip01 ${s} UpperArm`)); this.wide.push([arm, arm.position.clone(), arm.position.clone().add(new THREE.Vector3(x, 0, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(sk.boneInverses[i])))]); } } const have = ch.anim.actions, hip = SAFE('Bip01 Pelvis');
     for (const c of src.animations) if (!have[c.name]) { const k = c.clone(); for (const t of k.tracks) if (t.name.endsWith('.position')) t.values = t.values.map(v => v * K); have[c.name] = ch.anim.mixer.clipAction(k); } void hip;
@@ -45,8 +48,16 @@ export class Costume {
   /** Vật cầm tay, độ phủ váy và bím tóc; gọi sau khi xương đã vào tư thế. */
   update(dt, clip, sit) {
     const want = PROPS[clip] ?? []; for (const n in this.props) for (const m of this.props[n]) if (m) m.visible = want.includes(n);
+    this.bend();
     const p = this.ch.bones.Pelvis; p.getWorldQuaternion(q0); v0.set(0, 1, 0).applyQuaternion(q0); const h = this.ch.heading, pitch = Math.atan2(v0.x * Math.sin(h) + v0.z * Math.cos(h), v0.y), k = THREE.MathUtils.clamp((pitch + 0.552) / 0.945, 0, 1);
     for (const m of this.skirts) { const D = m.morphTargetDictionary, I = m.morphTargetInfluences; I[D.sit] = sit * (1 - k); I[D.bend] = sit * k; } for (const b of this.braids) sway(b, dt);
+  }
+  /** Quay xương phụ theo khớp; giơ tay cao thì bật hình sửa nách. */
+  bend() {
+    for (const [c, j, rest] of this.halves) { c.position.copy(j.position); c.quaternion.copy(rest).slerp(j.quaternion, 0.5); c.scale.setScalar(1 / Math.cos(Math.acos(Math.min(1, Math.abs(rest.dot(j.quaternion)))) / 2)); }
+    if (!this.shoulders.length) return; const at = n => this.ch.root.getObjectByName(SAFE(`Bip01 ${n}`)); this.arms ??= [at('Spine2'), at('Neck'), ['L', 'R'].map(s => [at(`${s} UpperArm`), at(`${s} Forearm`)])];
+    const [chest, neck, arms] = this.arms; neck.getWorldPosition(v0); chest.getWorldPosition(b); v0.sub(b).normalize().negate();
+    arms.forEach(([u, f], i) => { f.getWorldPosition(a); u.getWorldPosition(p); const k = THREE.MathUtils.clamp((a.sub(p).angleTo(v0) - 0.5) / 1.5, 0, 1) ** 1.5; for (const m of this.shoulders) m.morphTargetInfluences[m.morphTargetDictionary[i ? 'vai_r' : 'vai_l']] = k; });
   }
   /** Đổi nét mặt của Linh sang bộ biến hình riêng. */
   face(val, blink, vow, joy) {

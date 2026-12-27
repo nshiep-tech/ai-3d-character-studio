@@ -39,13 +39,25 @@ for s in 'lr':
         a, b, c = (f'{f}_0{i}_{s}' for i in (1, 2, 3)); seg(a, b, h); seg(b, c, a); R[c] = R[b]; M[c] = T(R[c], I, P[c], Q[c])
     seg(f'thigh_{s}', f'calf_{s}', None); seg(f'calf_{s}', f'foot_{s}', f'thigh_{s}')
     k = Q[f'foot_{s}'][1] / P[f'foot_{s}'][1]; M[f'foot_{s}'] = T(I, along(np.array([0, 1., 0]), k), P[f'foot_{s}'], Q[f'foot_{s}']); M[f'ball_{s}'] = M[f'foot_{s}']
-names = [J['nodes'][i]['name'] for i in skin['joints']]; IB = np.stack([np.linalg.inv(A[NAME[n]]) @ M[n] for n in names]).transpose(0, 2, 1).astype('<f4')
+names = [J['nodes'][i]['name'] for i in skin['joints']]
+# xương phụ "<khớp>_half" (quay nửa góc, giữ bề dày khi gập): giữ lại, studio tự quay chúng lúc chạy.
+# Xương vặn cẳng tay và xương mắt: gộp trọng số về xương cha (studio không điều khiển).
+UP = {'lowerarm': 'upperarm', 'calf': 'thigh', 'thigh': 'pelvis', 'upperarm': 'clavicle'}; BIND = {}; MERGE = {}
+for n in names:
+    if '_half_' in n:
+        k, s = n.split('_half_'); j = f'{k}_{s}'; par = 'pelvis' if k == 'thigh' else f'{UP[k]}_{s}'; BIND[n] = np.linalg.inv(A[NAME[j]]) @ ((M[par] + M[j]) / 2); NAME[n] = NAME[j].replace('Bip01', 'Half')
+    elif 'twist' in n or n.startswith('eye'):
+        par = 'lowerarm' + n[-2:] if 'twist' in n else 'head'; MERGE[n] = par; BIND[n] = np.linalg.inv(A[NAME[par]]) @ M[par]; NAME[n] = 'Unused ' + n
+    else: BIND[n] = np.linalg.inv(A[NAME[n]]) @ M[n]
+IB = np.stack([BIND[n] for n in names]).transpose(0, 2, 1).astype('<f4')
 a = J['accessors'][skin['inverseBindMatrices']]; v = J['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); B[o:o + IB.nbytes] = IB.tobytes(); [a.pop(k, None) for k in ('min', 'max')]
 # hai khớp cùng về Pelvis: gộp Root vào pelvis
 r, p = names.index('Root'), names.index('pelvis')
 for me in J['meshes']:
     for pr in me['primitives']:
-        a = J['accessors'][pr['attributes']['JOINTS_0']]; v = J['bufferViews'][a['bufferView']]; x = np.frombuffer(bytes(B[v['byteOffset']:v['byteOffset'] + a['count'] * 8]), '<u2').copy(); x[x == r] = p; B[v['byteOffset']:v['byteOffset'] + x.nbytes] = x.tobytes()
+        a = J['accessors'][pr['attributes']['JOINTS_0']]; v = J['bufferViews'][a['bufferView']]; x = np.frombuffer(bytes(B[v['byteOffset']:v['byteOffset'] + a['count'] * 8]), '<u2').copy(); x[x == r] = p
+        for n, par in MERGE.items(): x[x == names.index(n)] = names.index(par)
+        B[v['byteOffset']:v['byteOffset'] + x.nbytes] = x.tobytes()
 for i, n in zip(skin['joints'], names): J['nodes'][i]['name'] = NAME[n] if n != 'Root' else 'Root'
 js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); B += b'\0' * (-len(B) % 4); J = None
 open(sys.argv[3], 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(B)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(B), 0x004E4942) + bytes(B)); print('xong', {k: M[k][:3, :3].round(2).tolist() for k in ('upperarm_l', 'hand_l')})
