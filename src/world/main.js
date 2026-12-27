@@ -198,7 +198,7 @@ export async function start() {
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt); sound.update(dt, { x: actor.x, z: actor.z, night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near });
     if ((tick += dt) > 0.15) {
-      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && !me.act && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
+      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && (!me.act || me.act.loop && !me.seated && !me.rising) && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
       if ((beat = (beat + 1) % 14) === 0 && panel.open === 'folk') panel.town(people); $('act').hidden = !near; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
       $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
