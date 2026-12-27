@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 export const TIMES = {
   dawn: { name: 'Bình minh', top: '#4a72cf', mid: '#a9b4f0', low: '#ffd4bd', cloud: '#fff0e6', shade: '#a893cf', sun: '#ffc9a0', sunI: 2.0, dir: [0.85, 0.22, 0.35], sky: '#cdd4ff', ground: '#b9a08f', hemi: 1.45, fog: '#e8cfd8', exp: 1.0, glow: 0.35, star: 0.12 },
-  day: { name: 'Ban ngày', top: '#0f55c8', mid: '#3f9cf2', low: '#c3ecff', cloud: '#ffffff', shade: '#9dbcee', sun: '#fff1d2', sunI: 2.5, dir: [0.45, 0.72, 0.44], sky: '#cfe2ff', ground: '#9cb878', hemi: 1.55, fog: '#c3e2fb', exp: 1.0, glow: 0, star: 0 },
-  sunset: { name: 'Hoàng hôn', top: '#2f3f96', mid: '#c66a9e', low: '#ffa255', cloud: '#ffc58a', shade: '#7c4f93', sun: '#ff964a', sunI: 2.5, dir: [-0.92, 0.16, 0.3], sky: '#ffc4b4', ground: '#8d6a6a', hemi: 1.2, fog: '#e59f8e', exp: 1.02, glow: 0.7, star: 0.15 },
+  day: { name: 'Ban ngày', top: '#0f55c8', mid: '#3f9cf2', low: '#c3ecff', cloud: '#ffffff', shade: '#9dbcee', sun: '#fff1d2', sunI: 2.5, dir: [0.55, 0.52, 0.35], sky: '#cfe2ff', ground: '#9cb878', hemi: 1.55, fog: '#c3e2fb', exp: 1.0, glow: 0, star: 0 },
+  sunset: { name: 'Hoàng hôn', top: '#2f3f96', mid: '#c66a9e', low: '#ffa255', cloud: '#ffc58a', shade: '#7c4f93', sun: '#ff964a', sunI: 2.5, dir: [-0.92, 0.16, 0.3], sky: '#ffc4b4', ground: '#8a6f8c', hemi: 1.45, fog: '#e59f8e', exp: 1.02, glow: 0.7, star: 0.15 },
   dusk: { name: 'Chạng vạng', top: '#0b1650', mid: '#3b3f9a', low: '#e47f9c', cloud: '#b287c0', shade: '#3c3a78', sun: '#a9b6ff', sunI: 0.9, dir: [-0.6, 0.5, -0.4], sky: '#8f9ce8', ground: '#4d4a66', hemi: 1.35, fog: '#63609a', exp: 1.05, glow: 1, star: 1, night: true },
 };
 

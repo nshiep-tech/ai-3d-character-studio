@@ -59,13 +59,14 @@ test('va chạm: tường chắn, cửa đóng chắn, cửa mở đi qua; nư�
   [, z] = pond.move(-3, 16, 0, 0, 12); assert.ok(z < 20, 'lội xuống ao: ' + z);
 });
 
-test('cầu: bậc không quá cao và nối hai bờ', () => {
+test('lối đá ra giữa ao đi được, hai bên là nước', () => {
   for (const b of BRIDGES) {
     let y = 0; for (const s of b.slabs) { assert.ok(Math.abs(s.y - y) <= STEP_UP); y = s.y; }
     assert.ok(y <= STEP_UP);
   }
   const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: waterLevel }); nav.setGroup('b', BRIDGES[0].rails, BRIDGES[0].slabs);
-  const [x] = nav.move(-11, 22, 0, 16, 0); assert.ok(x > 4.9, 'không qua được cầu: ' + x);
+  const [, z] = nav.move(-3, 15, 0, 0, 6.5); assert.ok(z > 21, 'không ra được cửa: ' + z);
+  const [x] = nav.move(-3, 20, 0.02, 4, 0); assert.ok(x < -1.9, 'bước xuống nước: ' + x);
 });
 
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });

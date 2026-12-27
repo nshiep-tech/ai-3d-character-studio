@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, RESERVED, WATER, moduleById } from './layout.js';
 import { groundHeight as gh, STEP } from './terrain.js';
-import { TREES, LAMPS, PAVILIONS, TORII, BRIDGES, SEASONS, roadGap, moduleRects } from './props.js';
+import { TREES, LAMPS, PAVILIONS, TORII, BRIDGES, SEASONS, DOOR, RUINS, roadGap, moduleRects } from './props.js';
 import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, grassTuft, grassMaterial, waterMaterial, softDot } from './anime.js';
 import { buildVista } from './vista.js';
 
@@ -48,10 +48,11 @@ export function buildScenery(scene) {
     edge(0, z0 - E / 2, x1 - x0 + 2 * E, E);
     for (const x of [x0 - E / 2, x1 + E / 2]) edge(x, (z0 + z1) / 2, E, z1 - z0);
     mesh(merge(g), toon('#7dbb55'), { cast: false, recv: false });
-    const rail = [], L = x1 - x0;
-    for (let t = x0; t <= x1; t += 2) for (const [x, z] of [[t, z0], [t, z1], [x0, t], [x1, t]]) rail.push(box(0.12, 0.95, 0.12, x, 0.47, z));
-    for (const y of [0.45, 0.82]) rail.push(box(L, 0.09, 0.05, 0, y, z0), box(L, 0.09, 0.05, 0, y, z1), box(0.05, 0.09, L, x0, y, 0), box(0.05, 0.09, L, x1, y, 0));
-    mesh(merge(rail), toon('#f1ead8'), { cast: false });
+    const wall = [], cap = [], rail = [], q = rng(83), L = x1 - x0;
+    for (let t = x0; t < x1; t += 0.9) for (const [x, z, ax] of [[t + 0.45, z0, 1], [t + 0.45, z1, 1], [x0, t + 0.45, 0], [x1, t + 0.45, 0]]) wall.push(box(ax ? 0.86 : 0.34, 0.3 + q() * 0.12, ax ? 0.34 : 0.86, x, 0.17, z));
+    for (let t = x0; t <= x1; t += 3) for (const [x, z] of [[t, z0], [t, z1], [x0, t], [x1, t]]) cap.push(box(0.1, 0.6, 0.1, x, 0.65, z));
+    rail.push(box(L, 0.08, 0.1, 0, 0.95, z0), box(L, 0.08, 0.1, 0, 0.95, z1), box(0.1, 0.08, L, x0, 0.95, 0), box(0.1, 0.08, L, x1, 0.95, 0));
+    mesh(merge(wall), toon('#b3b4b8'), { cast: false }); mesh(merge([...cap, ...rail]), toon('#6e503c'), { cast: false });
   }
 
   // ---- đường lát đá và đường đất, bám theo địa hình
@@ -67,7 +68,7 @@ export function buildScenery(scene) {
   const stones = paint(256, 256, g => { const q = rng(31); g.fillStyle = '#b7b3b4'; g.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 8; y++) for (let x = -1; x < 6; x++) { const v = q(); g.fillStyle = ['#d9d5cd', '#cfcac6', '#e2ddd2', '#c8c6c8'][Math.floor(v * 4)]; g.beginPath(); g.roundRect(x * 48 + (y % 2) * 24 + 2, y * 32 + 2, 43, 27, 7); g.fill(); } }, { repeat: true });
   const earth = paint(256, 256, (g, w, h) => { g.fillStyle = '#d6bd8b'; g.fillRect(0, 0, w, h); blots(g, w, h, 500, ['#c8ab77', '#e6d2a4', '#bda06f'], 5, 41); }, { repeat: true });
-  const trail = new Set(['pond-west', 'pond-east', 'viewpoint-path']);
+  const trail = new Set(['viewpoint-path']);
   for (const [isTrail, map, lift] of [[true, earth, 0.035], [false, stones, 0.045]]) {
     const list = ROADS.filter(q => trail.has(q.id) === isTrail);
     mesh(merge(list.flatMap(q => q.points.slice(1).map((b, i) => ribbon([q.points[i], b], q.width, lift)))), toon('#ffffff', { map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { cast: false });
@@ -79,22 +80,15 @@ export function buildScenery(scene) {
 
   // ---- ao và đá quanh bờ
   const p = WATER.pond;
-  { const pond = waterMaterial({ deep: '#1f7fa8', shallow: '#5fc6cf', opacity: 0.86 }); waters.push(pond);
+  { const pond = waterMaterial({ deep: '#14668f', shallow: '#4fb4c8', opacity: 0.8 }); waters.push(pond);
     mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(p.rx, 1, p.rz).translate(p.x, p.level, p.z), pond, { cast: false, recv: false });
-    const rocks = []; for (let a = 0; a < 6.28; a += 0.23) { const x = p.x + Math.cos(a) * p.rx * (0.99 + r() * 0.06), z = p.z + Math.sin(a) * p.rz * (0.99 + r() * 0.06); if (Math.abs(z - p.z) > 1.4 && roadGap(x, z) > 0.1) rocks.push({ x, z, s: 0.14 + r() * 0.22 }); }
+    const rocks = []; for (let a = 0; a < 6.28; a += 0.23) { const x = p.x + Math.cos(a) * p.rx * (0.99 + r() * 0.06), z = p.z + Math.sin(a) * p.rz * (0.99 + r() * 0.06); if (roadGap(x, z) > 0.1 && Math.hypot(x - p.x, z - (p.z - p.rz)) > 1.5) rocks.push({ x, z, s: 0.14 + r() * 0.22 }); }
     inst(flatten(new THREE.IcosahedronGeometry(1, 0)), toon('#aab0b8'), rocks, (o, k) => { o.position.set(k.x, Math.max(gh(k.x, k.z), p.level) + k.s * 0.25, k.z); o.rotation.set(k.s * 9, k.x, k.s * 5); o.scale.set(k.s * 1.4, k.s * 0.8, k.s); });
-    const pads = []; for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = 0.35 + r() * 0.45, x = p.x + Math.cos(a) * p.rx * d, z = p.z + Math.sin(a) * p.rz * d; if (Math.abs(z - p.z) > 1.6) pads.push({ x, z, s: 0.18 + r() * 0.2 }); }
+    const pads = []; for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = 0.35 + r() * 0.45, x = p.x + Math.cos(a) * p.rx * d, z = p.z + Math.sin(a) * p.rz * d; if (Math.abs(x - p.x) > 2) pads.push({ x, z, s: 0.18 + r() * 0.2 }); }
     inst(flatten(new THREE.CircleGeometry(1, 12, 0.3, 5.8)).rotateX(-Math.PI / 2), toon('#4fa35a'), pads, (o, k) => { o.position.set(k.x, p.level + 0.012, k.z); o.rotation.y = k.x * 7; o.scale.setScalar(k.s); }, { cast: false }); }
 
-  // ---- cầu son
-  for (const b of BRIDGES) {
-    const deck = [], rail = [], cap = [];
-    for (const s of b.slabs) deck.push(box(s.x[1] - s.x[0] - 0.05, 0.14, s.z[1] - s.z[0], (s.x[0] + s.x[1]) / 2, s.y - 0.07, (s.z[0] + s.z[1]) / 2));
-    for (const side of [-1, 1]) { const c = b.at + side * (b.half + 0.1), len = b.to - b.from - 6, mid = (b.from + b.to) / 2, top = b.rise + 0.9;
-      rail.push(box(len + 0.5, 0.1, 0.12, mid, top, c), box(len, 0.06, 0.08, mid, top - 0.35, c));
-      for (let t = b.from + 3; t <= b.to - 3 + 1e-6; t += len / Math.round(len / 2)) { rail.push(box(0.15, top + 0.1, 0.15, t, top / 2, c)); cap.push(box(0.2, 0.1, 0.2, t, top + 0.14, c)); deck.push(box(0.26, 1.6, 0.26, t, -0.75, c)); } }
-    mesh(merge(deck), toon('#c99a6b')); mesh(merge(rail), toon('#e2503c')); mesh(merge(cap), toon('#3a3f55'));
-  }
+  // ---- lối đá ra cửa
+  for (const b of BRIDGES) mesh(merge(b.slabs.flatMap((s, i) => [box(s.x[1] - s.x[0] - (i % 2) * 0.16, 0.14, 0.86, b.at + (i % 2 ? 0.06 : -0.04), s.y - 0.07, (s.z[0] + s.z[1]) / 2), box(0.3, 1.2, 0.3, b.at, -0.7, (s.z[0] + s.z[1]) / 2)])), toon('#c9c6bd'));
 
   // ---- cây: tán nhiều tấm lá, nhuộm màu theo loài
   const leaf = foliage(leafTexture('leaf')), blossom = foliage(leafTexture('blossom')), needle = foliage(leafTexture('needle'));
@@ -180,40 +174,60 @@ export function buildScenery(scene) {
 
   // ---- vỏ ngoài của nhà chứa phòng ngủ và lớp học (nội thất là của module)
   const shell = (x0, x1, z0, z1, h, wall, roof, openings, rise) => {
-    const T = 0.16, parts = [], trim = [], base = [];
+    const T = 0.16, BH = 0.95, parts = [], trim = [], base = [];
     const side = (axis, at, from, to) => { // tường ngoài có khoét lỗ cửa
       const holes = openings.filter(o => o.axis === axis && Math.abs(o.at - at) < 0.01).sort((a, b) => a.from - b.from); let s = from;
       const piece = (a, b, y0, y1, out = parts, t = T) => { if (b - a > 0.01 && y1 - y0 > 0.01) out.push(axis === 'x' ? box(b - a, y1 - y0, t, (a + b) / 2, (y0 + y1) / 2, at) : box(t, y1 - y0, b - a, at, (y0 + y1) / 2, (a + b) / 2)); };
       for (const o of holes) {
-        piece(s, o.from, 0, h); piece(o.from, o.to, 0, o.y0); piece(o.from, o.to, o.y1, h); piece(s, o.from, 0, 0.42, base, T + 0.06); if (o.y0 > 0.42) piece(o.from, o.to, 0, 0.42, base, T + 0.06);
+        piece(s, o.from, 0, h); piece(o.from, o.to, 0, o.y0); piece(o.from, o.to, o.y1, h); piece(s, o.from, 0, BH, base, T + 0.06); if (o.y0 > 0) piece(o.from, o.to, 0, Math.min(o.y0, BH), base, T + 0.06);
         piece(o.from - 0.09, o.from, o.y0, o.y1, trim, T + 0.08); piece(o.to, o.to + 0.09, o.y0, o.y1, trim, T + 0.08); piece(o.from - 0.09, o.to + 0.09, o.y1, o.y1 + 0.1, trim, T + 0.1); if (o.y0 > 0) piece(o.from - 0.12, o.to + 0.12, o.y0 - 0.09, o.y0, trim, T + 0.18); s = o.to; }
-      piece(s, to, 0, h); piece(s, to, 0, 0.42, base, T + 0.06);
+      piece(s, to, 0, h); piece(s, to, 0, BH, base, T + 0.06);
     };
     side('x', z0, x0, x1); side('x', z1, x0, x1); side('z', x0, z0, z1); side('z', x1, z0, z1);
-    mesh(merge(parts), toon(wall)); mesh(merge(base), toon('#9a9aa8'), { cast: false });
+    mesh(merge(parts), toon(wall)); const boards = paint(64, 64, g => { g.fillStyle = '#6a4f40'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#4c382e'; for (let x = 0; x < 64; x += 16) g.fillRect(x, 0, 3, 64); }, { repeat: true });
+    { const g = mergeGeometries(base.map(b => { const q = b.clone(), n = q.attributes.position.count, pos = q.attributes.position, uv = []; for (let i = 0; i < n; i++) uv.push((pos.getX(i) + pos.getZ(i)) * 0.9, pos.getY(i)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return q; }), false); mesh(g, toon('#ffffff', { map: boards }), { cast: false }); }
     for (const x of [x0, x1]) for (const z of [z0, z1]) trim.push(box(0.2, h, 0.2, x, h / 2, z));
     mesh(merge(trim), toon('#7a5540'), { cast: false });
     mesh(box(x1 - x0 + 0.3, 0.14, z1 - z0 + 0.3, (x0 + x1) / 2, h + 0.05, (z0 + z1) / 2), toon('#7a5540'));
     roofOn(x0, x1, z0, z1, h + 0.08, rise, roof, wall);
   };
   { const [px, , pz] = moduleById('bedroom').position, x = a => px + a, z = a => pz + a;
-    shell(x(-2.62), x(2.62), z(-3.27), z(3.27), 3.05, '#fff1dc', '#4f73a8', [{ axis: 'x', at: z(3.27), from: x(0.7), to: x(1.67), y0: 0, y1: 2.14 }, { axis: 'x', at: z(-3.27), from: x(-1.45), to: x(1.45), y0: 0.55, y1: 2.66 }], 1.7);
-    mesh(box(2.4, 0.08, 1.3, x(1.2), 2.45, z(3.9)), toon('#4f73a8')); }
+    shell(x(-2.62), x(2.62), z(-3.27), z(3.27), 3.05, '#f6eee0', '#4d5f7d', [{ axis: 'x', at: z(3.27), from: x(0.7), to: x(1.67), y0: 0, y1: 2.14 }, { axis: 'x', at: z(-3.27), from: x(-1.45), to: x(1.45), y0: 0.55, y1: 2.66 }], 1.7);
+    mesh(box(2.4, 0.08, 1.3, x(1.2), 2.45, z(3.9)), toon('#4d5f7d')); }
   { const [px, , pz] = moduleById('classroom').position, z = a => pz + a, x = a => px - a; // đổi từ tọa độ lớp học
-    shell(x(5.62), x(-4.84), z(-4.84), z(4.95), 3.34, '#fbf3e4', '#c65d45', [{ axis: 'x', at: z(4.95), from: x(4.4), to: x(3.4), y0: 0, y1: 2.18 },
+    shell(x(5.62), x(-4.84), z(-4.84), z(4.95), 3.34, '#f6eee0', '#4d5f7d', [{ axis: 'x', at: z(4.95), from: x(4.4), to: x(3.4), y0: 0, y1: 2.18 },
       ...[-2.75, 0.4, 3.55].map(c => ({ axis: 'x', at: z(-4.84), from: x(c + 1.1), to: x(c - 1.1), y0: 0.92, y1: 2.72 }))], 1.8); }
 
-  // ---- cánh cửa đứng giữa ao: khung trắng cũ, hé mở ra bầu trời sao
+  // ---- mái ngói cho hội trường
+  roofOn(-9.4, 9.4, -26.4, -9.3, 5.02, 2.6, '#4d5f7d', '#f6eee0');
+
+  // ---- phế tích cột vòm và cánh cửa giữa ao
+  const ruin = new THREE.Group(); root.add(ruin);
+  { const stone = [], moss = [];
+    for (const [i, q] of RUINS.entries()) {
+      stone.push(flatten(new THREE.CylinderGeometry(0.22, 0.27, q.h + 1.2, 10)).translate(q.x, (q.h - 1.2) / 2, q.z), box(0.66, 0.18, 0.66, q.x, 0.09, q.z));
+      if (q.h > 3) stone.push(box(0.6, 0.2, 0.6, q.x, q.h + 0.1, q.z));
+      moss.push(crown(34, 0.34, ball(q.x, i % 2 ? q.h * 0.82 : 0.45, q.z, 0.34, i % 2 ? 0.55 : 0.3), 20 + i));
+      const n = RUINS[i + 1]; if (n && q.h > 3 && n.h > 3 && Math.hypot(n.x - q.x, n.z - q.z) < 4) { const d = Math.hypot(n.x - q.x, n.z - q.z); stone.push(flatten(new THREE.TorusGeometry(d / 2, 0.14, 6, 18, Math.PI)).rotateY(-Math.atan2(n.z - q.z, n.x - q.x)).translate((q.x + n.x) / 2, q.h + 0.2, (q.z + n.z) / 2)); }
+    }
+    mesh(merge(stone), toon('#d9d5c8'), { parent: ruin }); mesh(mergeGeometries(moss, false), foliage(leafTexture('leaf')), { parent: ruin, cast: false }).material.color.set('#6faa52');
+  }
   const sky = paint(256, 512, (g, w, h) => { const q = rng(77), d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#0a1050'); d.addColorStop(0.55, '#4b4fc0'); d.addColorStop(0.8, '#f29ac0'); d.addColorStop(1, '#ffd9a0'); g.fillStyle = d; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 320; i++) { g.fillStyle = `rgba(255,255,255,${0.35 + q() * 0.65})`; g.beginPath(); g.arc(q() * w, q() * h * 0.72, q() < 0.04 ? 2.6 : 0.5 + q(), 0, 6.28); g.fill(); } });
-  { const g = new THREE.Group(); g.position.set(p.x + 0.4, p.level - 0.04, p.z + 2.7); g.rotation.y = 0.12; root.add(g);
-    mesh(merge([box(0.14, 2.35, 0.18, -0.62, 1.17, 0), box(0.14, 2.35, 0.18, 0.62, 1.17, 0), box(1.52, 0.15, 0.22, 0, 2.38, 0)]), toon('#f4efe2'), { parent: g });
-    mesh(box(1.8, 0.22, 0.6, 0, -0.04, 0), toon('#b9bcc6'), { parent: g });
-    mesh(new THREE.PlaneGeometry(1.1, 2.24), new THREE.MeshBasicMaterial({ map: sky, side: THREE.DoubleSide, toneMapped: false }), { parent: g, cast: false, recv: false }).position.set(0, 1.19, 0);
-    const leafDoor = new THREE.Group(); leafDoor.position.set(-0.55, 0.07, -0.02); leafDoor.rotation.y = 1.9; g.add(leafDoor);
+  const door = new THREE.Group(); door.position.set(DOOR.x, 0, DOOR.z); ruin.add(door);
+  mesh(merge([box(0.14, 2.35, 0.18, -0.62, 1.17, 0), box(0.14, 2.35, 0.18, 0.62, 1.17, 0), box(1.52, 0.15, 0.22, 0, 2.38, 0)]), toon('#f4efe2'), { parent: door });
+  mesh(box(1.8, 0.2, 0.7, 0, -0.08, 0), toon('#b9bcc6'), { parent: door });
+  mesh(new THREE.PlaneGeometry(1.1, 2.24), new THREE.MeshBasicMaterial({ map: sky, side: THREE.DoubleSide, toneMapped: false }), { parent: door, cast: false, recv: false }).position.set(0, 1.14, 0);
+  { const leafDoor = new THREE.Group(); leafDoor.position.set(-0.55, 0.02, -0.02); leafDoor.rotation.y = 1.75; door.add(leafDoor);
     mesh(box(1.08, 2.23, 0.06, 0.54, 1.115, 0), toon('#f8f4ea'), { parent: leafDoor });
     mesh(merge([0.62, 1.62].flatMap(y => [-0.04, 0.04].map(z => box(0.72, 0.72, 0.012, 0.54, y, z)))), toon('#dcd6c8'), { parent: leafDoor, cast: false });
     mesh(merge([-0.07, 0.07].map(z => flatten(new THREE.SphereGeometry(0.045, 8, 6)).translate(0.94, 1.08, z))), toon('#e8b23c'), { parent: leafDoor, cast: false }); }
+  { // bóng soi: lật phế tích và cửa qua mặt nước, chỉ vẽ trong vùng ao (dùng stencil)
+    const mask = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
+    mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(p.rx, 1, p.rz).translate(p.x, p.level + 0.004, p.z), mask, { cast: false, recv: false }).renderOrder = 2;
+    const mirror = ruin.clone(true); mirror.scale.y = -1; mirror.position.y = 2 * p.level;
+    mirror.traverse(o => { if (!o.isMesh) return; const m = new THREE.MeshBasicMaterial({ map: o.material.map ?? null, color: o.material.color.clone().multiply(C('#8fb8d8')), alphaTest: o.material.alphaTest, side: THREE.DoubleSide, transparent: true, opacity: 0.38, depthTest: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }); o.material = m; o.renderOrder = 3; o.castShadow = o.receiveShadow = false; });
+    root.add(mirror); }
 
   // ---- hạt sáng và cánh hoa bay
   const motes = (count, color, size, additive, spread) => {
@@ -227,7 +241,7 @@ export function buildScenery(scene) {
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; root.add(pts); return m;
   };
   motes(220, '#ffc4da', 0.09, false, TREES.filter(t => t.kind === 'sakura').map(t => [t.x, t.z, 7]));
-  const fireflies = motes(160, '#fff2b0', 0.13, true, [[p.x, p.z + 1, 14], [p.x + 0.4, p.z + 2.7, 3], [13, -10, 8], [-20, 18, 14]]);
+  const fireflies = motes(160, '#fff2b0', 0.13, true, [[p.x, p.z, 14], [DOOR.x, DOOR.z, 3], [13, -10, 8], [-20, 18, 14]]);
 
   // ---- ghế ngồi ngắm biển
   mesh(merge([-7, 9].flatMap(x => [box(1.8, 0.08, 0.5, x, 0.45, 28.4), box(1.8, 0.4, 0.07, x, 0.75, 28.14), box(0.1, 0.45, 0.45, x - 0.75, 0.22, 28.4), box(0.1, 0.45, 0.45, x + 0.75, 0.22, 28.4)])), toon('#c4874f'));

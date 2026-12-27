@@ -25,16 +25,22 @@ function bridge(axis, from, to, at, half, rise) {
   for (const s of [-1, 1]) { const c = at + s * (half + 0.1); rails.push(axis === 'z' ? { x: [c - 0.1, c + 0.1], z: [from + 3, to - 3], y: [-3, rise + 1] } : { x: [from + 3, to - 3], z: [c - 0.1, c + 0.1], y: [-3, rise + 1] }); }
   return { axis, from, to, at, half, rise, slabs, rails };
 }
-export const BRIDGES = [bridge('x', WATER.pond.x - 8, WATER.pond.x + 8, WATER.pond.z, 1, 0.45)];
+/** Lối đá thấp đi ra giữa ao, tới trước cánh cửa. */
+export const BRIDGES = [{ axis: 'z', from: 16, to: 22, at: WATER.pond.x, half: 0.8, rise: 0.02, rails: [],
+  slabs: Array.from({ length: 6 }, (_, i) => ({ x: [WATER.pond.x - 0.8, WATER.pond.x + 0.8], z: [16 + i, 17 + i], y: 0.02 })) }];
+export const DOOR = { x: WATER.pond.x, z: 22.7 };
+/** Phế tích hàng cột vòm ôm nửa phía nam của ao; chừa khoảng giữa để nhìn ra biển. */
+export const RUINS = [25, 45, 64, 116, 135, 155].map((deg, i) => { const a = deg * Math.PI / 180; return { x: WATER.pond.x + Math.cos(a) * (WATER.pond.rx + 0.5), z: WATER.pond.z + Math.sin(a) * (WATER.pond.rz + 0.5), h: [1.5, 3.6, 3.6, 3.6, 3.6, 2.3][i] }; });
 
-/** Cây theo từng khu: mỗi khu một kiểu, không phải chỗ nào cũng hoa anh đào. */
+/** Cây trồng có chủ ý: hai hàng anh đào đối xứng dọc trục, các khóm xanh làm khung. */
+const AVENUE = [-1, 7.5].flatMap(z => [-7, 1].map(x => ({ zone: 'garden', kind: 'sakura', x, z, s: 0.92 })));
 const PLANTING = [
-  ['school', 'ginkgo', 4], ['school', 'cedar', 3], ['viewpoint', 'pine', 4], ['viewpoint', 'cedar', 3],
-  ['house', 'maple', 3], ['house', 'broad', 3], ['garden', 'sakura', 3], ['garden', 'willow', 2], ['lot', 'broad', 4],
+  ['school', 'broad', 4], ['school', 'cedar', 3], ['viewpoint', 'pine', 4], ['viewpoint', 'cedar', 3],
+  ['house', 'broad', 4], ['house', 'willow', 1], ['garden', 'willow', 1], ['lot', 'broad', 3],
 ];
 function trees() {
-  const r = rng(97), l = [], busy = (x, z) => roadGap(x, z) < 1.2 || moduleRects.some(q => inRect(x, z, q, 2)) || RESERVED.some(q => inRect(x, z, q, 1.2)) || PLAZAS.some(q => inRect(x, z, q, 1)) ||
-    groundHeight(x, z) < -0.05 || PAVILIONS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || BRIDGES.some(b => Math.abs(z - b.at) < 2.5 && x > b.from - 1 && x < b.to + 1) || Math.abs(x) > 28 || Math.abs(z) > 28;
+  const r = rng(97), l = [...AVENUE], busy = (x, z) => roadGap(x, z) < 1.2 || moduleRects.some(q => inRect(x, z, q, 2)) || RESERVED.some(q => inRect(x, z, q, 1.2)) || PLAZAS.some(q => inRect(x, z, q, 1)) ||
+    groundHeight(x, z) < -0.05 || PAVILIONS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - DOOR.x, z - DOOR.z) < 9 || (Math.abs(x - DOOR.x) < 7 && z > 14) || Math.abs(x) > 28 || Math.abs(z) > 28;
   for (const [id, kind, n] of PLANTING) {
     const Z = ZONES.find(z => z.id === id);
     for (let k = 0, tries = 0; k < n && tries < n * 80; tries++) {
@@ -49,17 +55,17 @@ export const TREES = trees();
 /** Khối tán cây, để camera không chui vào lá. */
 export const CROWNS = TREES.map(t => ({ x: t.x, z: t.z, y: 3.4 * t.s, r: 2 * t.s }));
 
-/** Bốn luống hoa bốn mùa cạnh bãi đất. */
+/** Dải hoa đồng nội cạnh bãi đất: chuyển nhẹ từ trắng sang lam, tím. */
 const bed = (name, x, colors) => ({ name, x: [x, x + 3.4], z: [-3, 2], colors });
 export const SEASONS = [
-  bed('Xuân', 9, ['#f6b6c8', '#fbe3ea', '#e98aa8']), bed('Hạ', 13, ['#f6c431', '#f59e2a', '#fdf0a0']),
-  bed('Thu', 17, ['#c8452c', '#e07b2a', '#9c3a5a']), bed('Đông', 21, ['#f4f7ff', '#a9c3ee', '#d7dcf5']),
+  bed('Trắng', 9, ['#ffffff', '#f3f7ff', '#e6eeff']), bed('Lam nhạt', 13, ['#dbe6ff', '#c3d6ff', '#adc6ff']),
+  bed('Lam', 17, ['#97b4fb', '#88a4f4', '#8f9bee']), bed('Tím', 21, ['#a79bec', '#b9a6ee', '#d3c2f4']),
 ];
-export const LAMPS = ROADS.filter(r => ['main', 'spine', 'east'].includes(r.id)).flatMap(r => {
+export const LAMPS = [...[-1, 7.5].flatMap(z => [-4.9, -1.1].map(x => ({ x, z: z + 4.2 }))), ...ROADS.filter(r => ['main', 'spine'].includes(r.id)).flatMap(r => {
   const out = []; for (let i = 1; i < r.points.length; i++) { const [a, b] = [r.points[i - 1], r.points[i]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len;
     for (let s = 5; s < len; s += 12) { const x = a[0] + (b[0] - a[0]) * s / len + nx * (r.width / 2 + 0.45), z = a[1] + (b[1] - a[1]) * s / len + nz * (r.width / 2 + 0.45); if (roadGap(x, z) > 0.2 && !moduleRects.some(q => inRect(x, z, q, 1)) && !out.some(o => Math.hypot(o.x - x, o.z - z) < 6)) out.push({ x, z }); } }
   return out;
-});
+})];
 
 /** Toàn bộ vật cản ngoài trời và sàn cầu cho WorldNav. */
 export function outdoorColliders() {
@@ -69,6 +75,7 @@ export function outdoorColliders() {
   for (const l of LAMPS) post(l.x, l.z, 0.1);
   for (const p of PAVILIONS) for (const sx of [-2.6, 2.6]) for (const sz of [-2.6, 2.6]) post(p.x + sx, p.z + sz, 0.16);
   for (const t of TORII) for (const s of [-2, 2]) post(t.x + s * Math.cos(t.yaw), t.z - s * Math.sin(t.yaw), 0.2);
+  for (const q of RUINS) post(q.x, q.z, 0.3, q.h);
   for (const b of BRIDGES) boxes.push(...b.rails);
   return { boxes, slabs: BRIDGES.flatMap(b => b.slabs) };
 }

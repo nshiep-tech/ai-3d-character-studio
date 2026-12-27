@@ -22,8 +22,7 @@ export const ROADS = [
   road('house-path', 1.6, [[-16.83, 12.6], [-16.83, 15], [-12, 15]]),
   road('south', 2, [[-12, 15], [6, 15]]),
   road('east', 2, [[6, -6.5], [6, 15]]),
-  road('pond-west', 2, [[-12, 15], [-12, 22], [-11, 22]]),
-  road('pond-east', 2, [[5, 22], [6, 22], [6, 15]]),
+  road('axis', 2.6, [[-3, -6.5], [-3, 15.6]]), // trục chính dẫn tới cánh cửa giữa ao
   road('lot-path', 2, [[6, 4.5], [18, 4.5]]),
   road('viewpoint-path', 1.8, [[13, -6.5], [13, -13], [18, -18]]),
 ];

@@ -18,14 +18,14 @@ const WALK = 1.4, RUN = 3.2;
 /** Điểm đến nhanh: [tên, x, z, hướng nhìn]. */
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Sân trước nhà', -16.8, 14, Math.PI], ['Lớp học', -22.9, -9, Math.PI], ['Hội trường', -6, -7, Math.PI],
-  ['Cầu qua ao', -11, 22, Math.PI / 2], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI], ['Ngắm biển', 0, 27.5, 0],
+  ['Cánh cửa giữa ao', -3, 14.5, 0], ['Bãi đất trống', 18, 5, 0], ['Gò ngắm cảnh', 13, -8, Math.PI], ['Ngắm biển', 0, 27.5, 0],
 ];
 
 start().catch(e => { console.error(e); $('load').innerHTML = `<b>Chưa mở được thế giới</b><p>${/WebGL/i.test(e.message) ? 'Trình duyệt chưa bật WebGL 2. Hãy thử Chrome hoặc Safari.' : e.message}</p>`; });
 
 async function start() {
   const canvas = $('view'), touch = matchMedia('(pointer: coarse)').matches;
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
   const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   let ratio = weak ? 0.6 : Math.min(devicePixelRatio, touch ? 1.5 : 2);
   gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak; gl.shadowMap.type = THREE.PCFSoftShadowMap;
