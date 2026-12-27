@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Kit, buildingMaterial } from './kit.js';
 import { groundHeight as gh } from './terrain.js';
 import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
-import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS } from './props.js';
+import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES } from './props.js';
 import { rng } from './anime.js';
 
 // mỗi khu một họ màu mái để nhìn từ xa đã nhận ra khu: dân cư xanh xám, phố ấm, ven biển đất nung
@@ -125,7 +125,7 @@ export function buildDistricts(root) {
   const pavilion = (k, x, z, roof = ROOF[1]) => k.at(x, gh(x, z), z, 0, q => { q.box(6, 0.2, 6, 0, -0.08, 0, 'plank', '#e8c9a4', 2); for (const a of [-2.4, 2.4]) for (const b of [-2.4, 2.4]) q.box(0.26, 2.8, 0.26, a, 0, b, 'plain', WOOD); for (const a of [-2.4, 2.4]) { q.box(0.16, 0.2, 5, a, 2.55, 0, 'plain', WOOD); q.box(5, 0.2, 0.16, 0, 2.55, a, 'plain', WOOD); q.box(0.5, 0.1, 4.2, a * 0.8, 0.45, 0, 'plank'); } q.hip(5, 5, 2.8, 1.9, 0.9, roof); q.cyl(0.18, 0.05, 0.6, 0, 4.7, 0, DARK, 8); });
   for (const p of PAVILIONS) pavilion(kit('park'), p.x, p.z);
   const bench = (id, x, z, rot) => kit(id).at(x, gh(x, z), z, rot, q => { q.box(1.7, 0.08, 0.5, 0, 0.42, 0, 'plank'); q.box(1.7, 0.42, 0.07, 0, 0.6, -0.24, 'plank'); for (const s of [-0.7, 0.7]) q.box(0.09, 0.45, 0.45, s, 0, 0, 'plain', DARK); });
-  for (const [x, z, a] of [[-80, 8.4, 0], [-86, 8.4, 0], [-66, 34.8, 180], [-82, 34.8, 180]]) bench('park', x, z, a); for (const x of [-52, -36, -18, -8, 8]) bench('seaside', x, 62.3, 0); for (const x of [-31, -10, 0, 9.6, 18.4, 27]) bench('shopping', x, 34.4, 0); for (const z of [-46, -26, -14, 12, 28]) bench('riverside', 36, z, 90);
+  for (const [id, x, z, rot, own] of BENCHES) if (!own) bench(id, x, z, rot);
 
   // ---- đồi rừng: cổng torii, tháp ngắm cảnh
   { const k = kit('forest'), y = gh(TOWER.x, TOWER.z); for (const t of TORII) k.at(t.x, gh(t.x, t.z), t.z, t.yaw * 57.3, q => { for (const s of [-2, 2]) { q.cyl(0.2, 0.17, 3.7, s, 0, 0, '#e2573f', 10); q.cyl(0.32, 0.28, 0.35, s, 0, 0, DARK, 10); } q.box(5.4, 0.28, 0.42, 0, 3.65, 0, 'plain', '#e2573f'); q.box(5.9, 0.16, 0.6, 0, 3.93, 0, 'plain', DARK); q.box(4.6, 0.2, 0.26, 0, 2.95, 0, 'plain', '#e2573f'); q.box(0.4, 0.55, 0.1, 0, 3.12, 0, 'sign'); });

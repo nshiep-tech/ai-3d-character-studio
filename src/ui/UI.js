@@ -1,8 +1,8 @@
 import { PEOPLE } from '../character/Costume.js';
-import './together.css'; import './style.css'; import { me } from '../ai/Me.js'; import { VOICES } from '../ai/Gemini.js'; import { SCENES } from '../ai/Brain.js'; import { BRANCHES } from '../ai/Behavior.js'; import { LOOKS, ANIME } from '../character/Look.js'; import { WEAR, COLORS } from '../character/Wardrobe.js'; import { CATALOG } from '../environment/RoomEditor.js';
+import './together.css'; import './style.css'; import { me } from '../ai/Me.js'; import { VOICES } from '../ai/Gemini.js'; import { SCENES } from '../ai/Brain.js'; import { BRANCHES } from '../ai/Behavior.js'; import { LOOKS, ANIME } from '../character/Look.js'; import { WEAR, COLORS, SHIRTS, SKIRTS } from '../character/Wardrobe.js'; import { CATALOG } from '../environment/RoomEditor.js';
 import { SPACES, SPACE, BED, SHOTS } from '../environment/Space.js';
 const $ = id => document.getElementById(id);
-export const SHIRTS = [['#fafaff', 'Trắng'], ['#d6e4f7', 'Xanh nhạt'], ['#fbeee0', 'Kem'], ['#f8dfe2', 'Hồng phấn']], SKIRTS = [['#3b3e4c', 'Xanh navy'], ['#5a1f2b', 'Đỏ rượu'], ['#1f4036', 'Xanh rêu'], ['#3c3d45', 'Xám than']];
+export { SHIRTS, SKIRTS };
 export const THUMBS = [['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['back', 'Phía sau']];
 const IC = { act: '<circle cx="13" cy="4.5" r="2"/><path d="M6 11l4-3 4 1 2 4 3 1M10 8l-1 6 4 3 1 5M9 14l-3 7"/>', view: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>', char: '<path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z"/>', voice: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>' };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;

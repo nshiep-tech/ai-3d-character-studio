@@ -26,14 +26,15 @@ export class WorldOnline extends Online {
       if (g.wear !== p.wear) { g.wear = p.wear; void g.body.wear(p.wear); }
       const jumped = g.x === undefined || Math.hypot(s.x - g.x, s.z - g.z) > 2; g.x = s.x; g.z = s.z;
       g.y = nav.floorAt(s.x, s.z, jumped ? 1e3 : g.y + 0.25); g.body.root.visible = d < SEE;
-      if (d < SEE) g.body.place(dt, s.x, g.y, s.z, s.heading, /Walk|Run/.test(p.clip) ? p.speed / 20 : 0);
+      g.body.face.speech = lv > 0.02 ? 1 : 0; g.body.face.level = Math.min(1, lv * 1.6);
+      if (d < SEE) g.body.mirror(dt, s.x, this.a.stand(s.x, s.z, g.y), s.z, s.heading, p, d < 5 ? { position: me.bones.Head.getWorldPosition(this.eye ??= new THREE.Vector3()) } : null);
       v.set(s.x, g.body.root.position.y + 1.85, s.z).project(camera); const on = d < TAG && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
       ui.tag(s.id, { name: p.displayName, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, on, talk: lv > 0.02, mic: p.voice >= VoiceState.Open, off: !p.connected });
     }
     for (const id of [...this.people.keys()]) if (!alive.has(id)) this._drop(id);
     if (this.net.status !== 'online') return;
     if ((this.t += dt * 1000) >= NET.poseMs) {
-      this.t = 0; const a = me.anim, q = { x: Math.round(actor.x * 100), z: Math.round(actor.z * 100), yaw: radToDir(actor.heading), slide: 0, clip: a.name, seq: a.seq, once: false, speed: Math.min(100, Math.round(me.speed * 20)), mood: 'smile' }, k = JSON.stringify(q);
+      this.t = 0; const a = me.anim, q = { x: Math.round(actor.x * 100), z: Math.round(actor.z * 100), yaw: radToDir(actor.heading), slide: Math.round(me.lift * 100), clip: a.name, seq: a.seq, once: a.current.loop === THREE.LoopOnce, speed: Math.min(100, Math.round(me.speed * 20)), mood: me.face.mood }, k = JSON.stringify(q);
       if (k !== this.last || performance.now() - this.sentAt > 1500) { this.last = k; this.sentAt = performance.now(); this.net.pose(q); }
     }
     { const s = this.net.me; this.far = s && Math.hypot(s.x / 100 - actor.x, s.z / 100 - actor.z) > 4 ? this.far + dt : 0; if (this.far > 1) this.jump(); } // vừa nối lại thì máy chủ còn giữ chỗ cũ
@@ -43,6 +44,8 @@ export class WorldOnline extends Online {
       camera.getWorldDirection(v); this.voice.update({ x: actor.x, y: 1.5, z: actor.z, cameraYaw: Math.atan2(v.x, v.z), zone: 0 }, m);
     }
   }
+  /** Người đứng gần nhất trong tầm d mét: [x, z] hoặc null. */
+  nearest(d) { let to = null; for (const [x, z] of this.dots()) { const r = Math.hypot(x - this.a.actor.x, z - this.a.actor.z); if (r < d && r > 0.2) { d = r; to = [x, z]; } } return to; }
   /** Chỗ của bạn bè, để vẽ lên bản đồ. */
   dots() { return this.active ? [...this.people.values()].filter(g => g.x !== undefined).map(g => [g.x, g.z]) : []; }
 }

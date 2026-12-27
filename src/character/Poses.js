@@ -4,8 +4,9 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), Z = V(0, 0, 1
 /** Độ nâng của gốc nhân vật khi ở trên giường (mặt giường cao hơn mặt ghế). */
 export const BED_LIFT = 0.07;
 export const BED_CLIPS = ['SitBed', 'SitBed2'], CLOSED = ['Lie'], READING = ['ReadBed'];
-export function addPoses(asset) {
-  const { root, bones: B, clips } = asset, base = n => clips.find(c => c.name === n); if (!base('Sit') || clips.some(c => c.name === 'SitBed')) return; const keep = [root.position.clone(), root.quaternion.clone()], all = Object.values(B).filter(b => !/Eye/.test(b.name)), rest = new Map(all.map(b => [b, b.quaternion.clone()])), p0 = B.Pelvis.position.clone();
+/** Bộ dựng tư thế trên bộ xương của nhân vật: lấy mẫu clip gốc, xoay khớp, động học ngược tay chân, ghép mốc thành clip. Dựng xong phải gọi done(). */
+export function poser(asset) {
+  const { root, bones: B, clips } = asset, base = n => clips.find(c => c.name === n), keep = [root.position.clone(), root.quaternion.clone()], all = Object.values(B).filter(b => !/Eye/.test(b.name)), rest = new Map(all.map(b => [b, b.quaternion.clone()])), p0 = B.Pelvis.position.clone();
   root.position.set(0, 0, 0); root.quaternion.identity(); const mixer = new THREE.AnimationMixer(root), scale = 1;
   const sample = n => { mixer.stopAllAction(); for (const [b, q] of rest) b.quaternion.copy(q); B.Pelvis.position.copy(p0); const a = mixer.clipAction(base(n)); a.reset().play(); mixer.update(0); root.updateMatrixWorld(true); };
   const turn = (b, q) => { const p = b.parent.getWorldQuaternion(new THREE.Quaternion()), w = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(q); b.quaternion.copy(p.invert().multiply(w)); b.updateWorldMatrix(false, true); }; // xoay thêm q trong hệ thế giới
@@ -37,6 +38,11 @@ export function addPoses(asset) {
     for (const b of all) { const v = []; T.forEach(([, s], i) => { const q = s.q.get(b).clone(); if (breath && (b === B.Spine1 || b === B.Neck)) q.multiply(new THREE.Quaternion().setFromAxisAngle(b === B.Neck ? Z : Z, Math.sin(i / (T.length - 1) * Math.PI * 2) * breath * (b === B.Neck ? -0.8 : 1))); v.push(q.x, q.y, q.z, q.w); }); out.push(new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, t, v)); }
     out.push(new THREE.VectorKeyframeTrack(`${B.Pelvis.name}.position`, t, T.flatMap(([, s]) => s.p.toArray()))); const c = new THREE.AnimationClip(name, t.at(-1), out); clips.push(c); return c;
   };
+  const done = () => { mixer.stopAllAction(); mixer.uncacheRoot(root); for (const [b, q] of rest) b.quaternion.copy(q); B.Pelvis.position.copy(p0); root.position.copy(keep[0]); root.quaternion.copy(keep[1]); root.updateMatrixWorld(true); };
+  return { B, V, wp, rest, scale, sample, turn, rot, pelvis, fingers, thumbTo, arm, leg, snap, clip, done };
+}
+export function addPoses(asset) {
+  const { clips } = asset; if (!clips.some(c => c.name === 'Sit') || clips.some(c => c.name === 'SitBed')) return; const { B, rest, scale, sample, turn, rot, pelvis, fingers, thumbTo, arm, leg, snap, clip, done } = poser(asset);
   sample('Idle'); const ankle = wp(B.L_Foot).y, toe = B.L_Toe0 ? wp(B.L_Toe0).sub(wp(B.L_Foot)).normalize() : V(0, -0.5, 1), thigh = wp(B.L_Thigh).distanceTo(wp(B.L_Calf)), calf = wp(B.L_Calf).distanceTo(wp(B.L_Foot)), L = BED_LIFT;
   sample('Sit'); const hip = wp(B.L_Thigh), hy = wp(B.Pelvis).y, hz = wp(B.Pelvis).z;
   // ---- ngồi mép giường: hai bàn chân chạm sàn, gối khép, tay xếp trên đùi
@@ -68,7 +74,7 @@ export function addPoses(asset) {
   onBed(M + 0.085, 1.36, 0.16, 0.2); legsOut(0.012, false); const b0 = wp(B.Spine), by = b0.y + 0.13; arm('R', V(-0.05, by, b0.z + 0.02), V(-1, -0.5, 0), V(0.93, -0.05, 0.3), V(0, 1, 0)); arm('L', V(0.055, by + 0.022, b0.z + 0.06), V(1, -0.5, 0), V(-0.93, -0.05, 0.3), V(0, 1, 0)); clip('Lie', [[0, snap()]], 0.016);
   // ---- với tay kéo cửa tủ
   sample('Idle'); const s0 = snap(), sh = wp(B.R_UpperArm); arm('R', V(-0.1, sh.y - 0.16, 0.44), V(-0.6, -1, -0.2), V(0.15, 0.1, 1), V(-0.8, 0.5, 0)); const s1 = snap(); arm('R', V(-0.26, sh.y - 0.2, 0.24), V(-0.6, -1, -0.4), V(0.1, 0.1, 1), V(-0.8, 0.5, 0)); const s2 = snap(); clip('Reach', [[0, s0], [0.75, s1], [1, s1], [1.7, s2], [2.4, s0]]);
-  mixer.stopAllAction(); mixer.uncacheRoot(root); for (const [b, q] of rest) b.quaternion.copy(q); B.Pelvis.position.copy(p0); root.position.copy(keep[0]); root.quaternion.copy(keep[1]); root.updateMatrixWorld(true);
+  done();
 }
 /** Quyển sách mở, mặt giấy hướng về người đọc. */
 function makeBook() {

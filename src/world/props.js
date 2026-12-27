@@ -5,6 +5,8 @@ import { groundHeight, waterLevel } from './terrain.js';
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 export const roadGap = (x, z) => { let d = Infinity; for (const r of ROADS) for (let i = 1; i < r.points.length; i++) d = Math.min(d, segDist(x, z, r.points[i - 1], r.points[i]) - r.width / 2); return d; };
+/** Mặt đường vẽ cao hơn mặt đất vài phân: nâng nhân vật lên đúng bằng ấy để giày không lún. */
+export const paveLift = (x, z) => { let y = 0; for (const r of ROADS) { const h = r.kind === 'asphalt' ? 0.065 : 0.045; if (h > y) for (let i = 1; i < r.points.length; i++) if (segDist(x, z, r.points[i - 1], r.points[i]) < r.width / 2) { y = h; break; } } if (!y && PLAZAS.some(p => x > p.x[0] && x < p.x[1] && z > p.z[0] && z < p.z[1])) y = 0.025; if (!y && x > -42.8 && x < 34.6 && z > 16 && z < 24) y = 0.035; return y; };
 export const inRect = (x, z, r, pad = 0) => x > r.x[0] - pad && x < r.x[1] + pad && z > r.z[0] - pad && z < r.z[1] + pad;
 export const moduleRects = MODULES.filter(m => m.footprint).map(m => toWorldRect(m, m.footprint.x, m.footprint.z));
 
@@ -113,6 +115,12 @@ export const POLE_LINES = [along('res-street', 4, 14, -1), along('sea-street', 6
 
 /** Lan can hiên nhà bên biển, hở ở bậc xuống bãi cát. */
 export const SEA_RAILS = [[[-37.3, -25.2], [75.4, 75.4]], [[-25.2, -25.2], [71.6, 75.4]], [[-25.2, -25.2], [65.6, 70.2]], [[-37.3, -37.3], [73.3, 75.4]]];
+
+/** Ghế dài ngồi được: [khu, x, z, hướng nhìn (độ), tự có hình riêng, cao độ sàn]. */
+export const BENCHES = [
+  ...[[-80, 8.4, 0], [-86, 8.4, 0], [-66, 34.8, 180], [-82, 34.8, 180]].map(b => ['park', ...b]), ...[-52, -36, -18, -8, 8].map(x => ['seaside', x, 62.3, 0]), ...[-31, -10, 0, 9.6, 18.4, 27].map(x => ['shopping', x, 34.4, 0]), ...[-46, -26, -14, 12, 28].map(z => ['riverside', 36, z, 90]),
+  ...[-14, -20.5, -28.5, -36].map(z => ['school', 7.9, z, -90, true]), ['seaside', -35.2, 73.75, 0, true, SEA_HOUSE.floor], ...[23.8, 29.2].map(x => ['seaside', x, 61.6, 180, true, STATION.y]),
+];
 
 /** Toàn bộ vật cản ngoài trời và sàn cầu cho WorldNav. */
 export function outdoorColliders() {

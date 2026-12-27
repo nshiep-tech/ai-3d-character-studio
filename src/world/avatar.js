@@ -1,10 +1,14 @@
+import * as THREE from 'three';
 // Một nhân vật trong thế giới: mình hoặc khách. Dùng lại mô hình, tủ đồ và hoạt ảnh của studio.
 import { loadAnime } from '../character/AnimeLoader.js';
 import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
 import { AnimationManager } from '../character/AnimationManager.js';
+import { FaceManager } from '../character/FaceManager.js';
+import { addMoves, SITTING, AIR, IDLES } from './moves.js';
 import { unpackWear } from '../online/shared/protocol.ts';
 
 const SPEED = { Walk: 1.214, Run: 2.269 }; // tốc độ gốc của hai hoạt ảnh (tools/loco.json)
+const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v ?? '') ? v : d);
 /** Bộ đồ đang dùng ở studio, để sang thế giới vẫn là nhân vật ấy. */
 export const savedWear = () => { try { return JSON.parse(localStorage.getItem('a3cs-wear-anime')) ?? {}; } catch { return {}; } };
@@ -13,8 +17,8 @@ export const saveWear = w => { try { localStorage.setItem('a3cs-wear-anime', JSO
 export class Avatar {
   static async make(url) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}), url); }
   constructor(asset, url) {
-    this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.heading = 0; this.wearing = {};
-    this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('Idle'); this.ward = new AnimeWardrobe(asset, this, url);
+    addMoves(asset); this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.morphs = asset.morphs; this.hair = asset.hair; this.anime = true; this.heading = 0; this.wearing = {}; this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
+    this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('Idle'); this.ward = new AnimeWardrobe(asset, this, url); this.face = new FaceManager(this);
   }
   /** Mặc đồ: đối tượng, hoặc chuỗi nhận từ phòng chung. */
   async wear(w) {
@@ -23,13 +27,43 @@ export class Avatar {
     return this.ward.apply(w);
   }
   get packed() { return { ...this.ward.now, shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
-  /** Đặt chỗ và chạy động tác theo tốc độ đi (m/s). */
-  place(dt, x, y, z, heading, speed) {
-    const clip = speed < 0.15 ? 'Idle' : speed > 2 ? 'Run' : 'Walk', p = this.root.position, dy = y - p.y;
-    this.anim.play(clip, { fade: 0.25, speed: clip === 'Idle' ? 1 : speed / SPEED[clip] }); this.anim.update(dt); this.heading = heading;
-    p.x = x; p.z = z; p.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.root.rotation.y = heading;
-    this.asset.phys.update(dt); if (this.ward.now.who !== 'linh') this.costume?.update(dt, clip, 0);
+  /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
+  perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
+    if (!this.anim.actions[clip]) return false; const air = AIR.test(clip); this.act = { clip, loop, mood, air }; this.lift = lift;
+    this.anim.play(clip, { fade: air ? 0.07 : 0.25, once: !loop, restart: true }); return true;
   }
-  get speed() { const a = this.anim, s = SPEED[a.name]; return s ? s * a.current.timeScale : 0; }
+  /** Đang bay thì chưa nhảy tiếp được. */
+  get airborne() { return !!this.act?.air; }
+  get seated() { return !!this.act && SITTING.test(this.act.clip); }
+  stop() { this.act = null; this.lift = 0; this.still = 0; }
+  /** Nhân vật của mình: tự chọn động tác theo tốc độ đi (m/s) và việc đang làm. */
+  place(dt, x, y, z, heading, speed, look) {
+    const a = this.act, moving = speed >= 0.15; if (a) { const c = this.anim.current, left = c.getClip().duration - c.time; if (moving && !a.air || !a.loop && (left < 0.22 || !c.isRunning())) this.stop(); }
+    if (!this.act) {
+      if (moving) { this.still = 0; const clip = speed > 2 ? 'Run' : 'Walk'; this.anim.play(clip, { fade: 0.22, speed: speed / SPEED[clip] }); }
+      else if (!IDLES.includes(this.anim.name)) { this.anim.play('Idle', { fade: 0.28 }); this.still = 0; }
+      else if ((this.still += dt) > 9) { this.still = 0; const l = IDLES.filter(n => n !== this.anim.name); this.anim.play(l[Math.floor(Math.random() * l.length)], { fade: 0.9 }); }
+    }
+    this.face.mood = this.act?.mood ?? this.mood ?? 'smile'; this._pose(dt, x, y, z, heading, look);
+  }
+  /** Nhân vật của người khác: diễn lại đúng clip họ gửi. */
+  mirror(dt, x, y, z, heading, p, look) {
+    if (this.anim.actions[p.clip]) { const speed = SPEED[p.clip] ? p.speed / 20 / SPEED[p.clip] : p.speed / 20, fresh = p.clip !== this.anim.name || p.once && p.clipSeq !== this.seq; if (fresh) this.anim.play(p.clip, { fade: AIR.test(p.clip) ? 0.07 : 0.25, once: p.once, speed, restart: true }); else this.anim.current.timeScale = speed; this.seq = p.clipSeq; }
+    this.lift = SITTING.test(p.clip) ? p.slide / 100 : 0; this.face.mood = p.mood || 'smile'; this._pose(dt, x, y, z, heading, look);
+  }
+  _pose(dt, x, y, z, heading, look) {
+    const p = this.root.position, dy = y - this.y, far = Math.hypot(x - p.x, z - p.z) > 0.6; this.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.h = (this.h ?? 0) + (this.lift - (this.h ?? 0)) * (1 - Math.exp(-dt * 8)); this.heading = heading;
+    p.set(x, this.y + this.h, z); this.root.rotation.y = heading; const own = this.ward.now.who !== 'linh'; this.root.scale.setScalar(own && this.costume ? this.costume.size : 1);
+    this.face.restore(); this.anim.update(dt); this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
+  }
+  /** Tóc và váy lò xo; ngồi thì váy phủ lên đùi. */
+  _cloth(dt, far) {
+    const { skirt: S, sets, phys } = this.asset, B = this.bones; let w = 0;
+    if (SITTING.test(this.anim.name) || this.sitW > 0.01) { let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } w = THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35); }
+    if (S && w !== this.sitW) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = sets.skirt?.find(o => o.userData.line); if (l) l.visible = w < 0.3 && this.ward.now.who === 'linh'; } this.sitW = w;
+    if (far) phys.reset(); phys.update(dt); if (w > 0.01) for (const b of phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
+  }
+  /** Tốc độ gửi đi: đi và chạy là m/s, còn lại là nhịp của clip. */
+  get speed() { const a = this.anim; return (SPEED[a.name] ?? 1) * a.current.timeScale; }
   dispose() { this.anim.mixer.stopAllAction(); this.root.removeFromParent(); this.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); }
 }

@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { MASTER_WORLD_LAYOUT as W, toWorld, moduleById } from './layout.js';
 import { groundHeight, barrier } from './terrain.js';
-import { outdoorColliders, HOUSES, BUILDINGS, houseRect, CROWNS } from './props.js';
+import { outdoorColliders, HOUSES, BUILDINGS, houseRect, CROWNS, BENCHES, paveLift } from './props.js';
 import { WorldNav } from './nav.js';
 import { ModuleManager } from './manager.js';
 import { buildScenery } from './scenery.js';
 import { Sky, TIMES } from './sky.js';
 import { Avatar, savedWear, saveWear } from './avatar.js';
+import { MOVES, moodOf } from './moves.js';
+import { Panel } from './panel.js';
 import { Together } from '../ui/Together.js';
 import { isSoftware } from '../core/Lite.js';
 import { TOUCH, LITE, begin, finish, pause } from './quality.js';
@@ -31,7 +33,8 @@ export async function start() {
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; gl.setAnimationLoop(null); // máy hết bộ nhớ đồ họa
     if (!LITE) { begin(); location.replace('?nhe=1'); } else { $('load').hidden = false; $('load').innerHTML = '<b>Máy hết bộ nhớ đồ họa</b><p>Đóng bớt thẻ trình duyệt rồi mở lại trang.</p>'; } });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
-  const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+  let cover = () => [0, 0]; // phần bị bảng che, để nhân vật vào giữa vùng trống
+  const size = () => { gl.setPixelRatio(ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; const [cx, cy] = cover(); if (cx || cy) camera.setViewOffset(innerWidth, innerHeight, cx / 2, cy / 2, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
   const sky = new Sky(scene, gl), scenery = await buildScenery(scene, { light: TOUCH || weak || LITE, say });
   let time = 'day';
@@ -41,6 +44,7 @@ export async function start() {
   nav.stateOf = box => modules.stateOf(box);
 
   // ---- nhân vật đang chọn ở studio
+  const stand = (x, z, y) => (Math.abs(y - groundHeight(x, z)) < 0.01 ? y + paveLift(x, z) : y);
   const actor = { x: 0, z: 0, y: 0, heading: 0 };
   await say('Đang tải nhân vật');
   const me = await Avatar.make(url), asset = me.asset; if (!(await me.wear(savedWear()))) await me.wear({}); scene.add(me.root);
@@ -56,53 +60,70 @@ export async function start() {
   if (bedroom.status !== 'ready') throw new Error('Không tải được phòng ngủ');
 
   // ---- giao diện
-  for (const [i, p] of PLACES.entries()) $('go').add(new Option(p[0], i));
-  for (const [k, t] of Object.entries(TIMES)) $('time').add(new Option(t.name, k)); $('time').value = time;
   let net = null; const shared = {}; // cửa, đèn dùng chung khi đi cùng nhau
-  const setTime = k => { time = k; sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
-  $('go').onchange = e => { const [, x, z, h] = PLACES[e.target.value]; teleport(x, z, h); net?.jump(); canvas.focus(); };
-  $('time').onchange = e => { setTime(e.target.value); net?.share(); canvas.focus(); };
-  $('cam').onclick = () => { first = !first; canvas.focus(); };
+  const setTime = k => { time = k; panel?.press('time', k); sky.set(k); scenery.setTime(sky.t); modules.setTime(sky.t); };
   $('map').onclick = () => $('map').classList.toggle('big');
-  let near = null;
-  const interact = () => { if (!near) return; if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
+  let near = null, turnTo = null, running = false, aim = null, before = null, panel = null;
+  // ---- động tác: quay về phía bạn gần nhất, không có ai thì quay ra máy quay
+  const perform = clip => { const m = MOVES.find(q => q[0] === clip); if (!m || me.airborne) return; if (!me.seated) { const to = net?.nearest(6); turnTo = to ? Math.atan2(to[0] - actor.x, to[1] - actor.z) : yaw + Math.PI; } me.perform(clip, { loop: !!m[4], mood: m[3] }); };
+  const jump = () => { if (me.airborne) return; turnTo = null; me.perform(me.pace > 1.6 ? 'Leap' : 'Jump', { mood: 'joy' }); };
+  /** Ghế dài gần nhất còn chỗ: [x, z, hướng, cao độ mặt đất]. */
+  const seatNear = () => { let best = 1.5, to = null; for (const [, x, z, rot, , y] of BENCHES) { if (Math.abs(x - actor.x) > 3 || Math.abs(z - actor.z) > 3) continue; const h = rot * Math.PI / 180, floor = y ?? groundHeight(x, z); if (Math.abs(floor - actor.y) > 0.5) continue; for (const s of [-0.42, 0.42]) { const sx = x + Math.cos(h) * s + Math.sin(h) * 0.42, sz = z - Math.sin(h) * s + Math.cos(h) * 0.42, d = Math.hypot(sx - actor.x, sz - actor.z); if (d < best && !(net?.dots() ?? []).some(([a, b]) => Math.hypot(a - sx, b - sz) < 0.35)) { best = d; to = [sx, sz, h, floor]; } } } return to; };
+  $('jump').onpointerdown = e => { e.preventDefault(); jump(); }; $('jump').onclick = e => { if (!e.detail) jump(); };
+  // ---- bảng nút: hành động, đi tới, góc nhìn, nhân vật, cài đặt
+  const look = (y, p, d) => { first = false; aim = { yaw: y, pitch: p, dist: d }; };
+  const dress = async w => { panel.hint('Đang thay…'); const ok = await me.wear({ ...me.packed, ...w }); if (ok) { saveWear(me.packed); net?.wear(); } panel.wearing(me.packed); if (!ok) panel.hint('Chưa tải được nhân vật này, bạn thử lại nhé.'); return ok; };
+  const setRun = v => { running = v; $('run').setAttribute('aria-pressed', v); panel.press('run', v ? 1 : null); };
+  const toggle = (id, k) => panel.press(k, $(id).classList.toggle('off') ? null : 1);
+  panel = new Panel({
+    move: clip => perform(clip), jump: () => jump(), run: () => setRun(!running), stand: () => me.stop(),
+    go: i => { const [, x, z, h] = PLACES[i]; me.stop(); aim = null; teleport(x, z, h); net?.jump(); panel.press('go', i); if (panel.phone) panel.tab(null); },
+    view: v => { const h = actor.heading, V = { back: [h, 0.2, 4.5], front: [h + Math.PI, 0.06, 3], threeq: [h + Math.PI - 0.7, 0.08, 3], portrait: [h + Math.PI - 0.25, 0.02, 1.1], wide: [yaw, 0.55, 13] }[v]; before = null; if (V) look(...V); else { aim = null; first = true; yaw = h; pitch = 0.05; } },
+    dist: d => look(yaw, pitch, +d), time: k => { setTime(k); net?.share(); }, face: m => { me.mood = m; panel.press('face', m); }, wear: w => void dress(w), cast: async w => { if (await dress(w) && !me.act && !keys.size) me.perform('Spin', { mood: 'joy' }); },
+    map: () => { toggle('map', 'map'); $('where').classList.toggle('up', $('map').classList.contains('off')); }, help: () => toggle('help', 'help'), bare: () => panel.bare(true), full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}),
+    quality: v => { if ((v === 'lite') === LITE) return; const u = new URL(location.href); v === 'lite' ? u.searchParams.set('nhe', 1) : u.searchParams.delete('nhe'); finish(); location.href = u; },
+    /** Mở mục Nhân vật thì quay ra trước mặt để thấy đồ đang thay; đóng lại thì về góc cũ. */
+    tab: name => { if (name === 'char') { before ??= [pitch, first ? 4.5 : dist]; look(actor.heading + Math.PI - 0.3, 0.05, 2.7); } else if (before) { look(actor.heading, ...before); before = null; } size(); },
+  }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
+  /** Ghế gần thì ngồi, cửa hoặc đèn gần thì bật tắt. */
+  const interact = () => { if (!near) return; if (near.seat) { const [x, z, h, y] = near.seat; Object.assign(actor, { x, z, y, heading: h }); turnTo = null; me.perform('SitChair', { loop: true, lift: 0.015 }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;
 
   // ---- đi chung: chỉ tải phần mạng khi người dùng vào phòng
   const together = new Together({ keep: (k, v) => { try { localStorage.setItem('a3cs-' + k, v); } catch { /* chế độ riêng tư */ } }, place: { text: 'Mọi người gặp nhau ở điểm hẹn trước cổng trường rồi cùng đi khắp chín khu. Gửi link mời kèm mã vào phòng cho bạn bè.', query: {} },
     list: () => net?.list() ?? [], leave: () => net?.leave(), mute: (id, off) => net.mute(id, off), host: (k, id) => net.hostAction(k, id),
     enter: async (o, wait) => {
-      if (!net) { wait('Đang chuẩn bị…'); const { WorldOnline } = await import('./online.js'); net = new WorldOnline({ actor, me, nav, scene, url, space: 'world', getWear: () => me.packed,
+      if (!net) { wait('Đang chuẩn bị…'); const { WorldOnline } = await import('./online.js'); net = new WorldOnline({ actor, me, nav, stand, scene, url, space: 'world', getWear: () => me.packed,
         ch: { place: (x, z, h) => teleport(x, z, h), unstick() {} },
         getLayout: () => JSON.stringify({ v: 1, b: { time, s: shared }, a: [] }),
-        onLayout: s => { try { const b = JSON.parse(s).b; if (TIMES[b.time] && b.time !== time) { setTime(b.time); $('time').value = b.time; } for (const [k, v] of Object.entries(b.s ?? {})) shared[k] = v ? 1 : 0; modules.sync(shared); } catch { /* bỏ qua chuỗi hỏng */ } },
+        onLayout: s => { try { const b = JSON.parse(s).b; if (TIMES[b.time] && b.time !== time) { setTime(b.time); } for (const [k, v] of Object.entries(b.s ?? {})) shared[k] = v ? 1 : 0; modules.sync(shared); } catch { /* bỏ qua chuỗi hỏng */ } },
         ui: { chat: (...a) => together.chat(...a), notice: t => together.notice(t), link: s => together.link(s), tag: (...a) => together.tag(...a), left: w => { micro(false); together.left(w); } } }); }
-      if (o.wear) { if (!(await me.wear(o.wear))) return 'Chưa tải được nhân vật này, bạn thử lại nhé.'; saveWear(me.packed); }
-      keys.clear(); const wrong = await net.enter(o, wait); if (!wrong) $('go').value = PLACES.findIndex(p => p[0] === 'Điểm hẹn'); return wrong;
+      if (o.wear) { if (!(await me.wear(o.wear))) return 'Chưa tải được nhân vật này, bạn thử lại nhé.'; saveWear(me.packed); panel.wearing(me.packed); }
+      keys.clear(); const wrong = await net.enter(o, wait); if (!wrong) { me.stop(); panel.press('go', PLACES.findIndex(p => p[0] === 'Điểm hẹn')); } return wrong;
     } });
   const micro = on => { $('mic').setAttribute('aria-pressed', on); $('mic').textContent = on ? 'Tắt mic' : 'Bật mic'; };
   $('mic').onclick = async () => { if (!net?.active) return; const r = await net.mic(!net.talking); micro(r === 'on'); if (r === 'denied') together.notice('Trình duyệt chưa cho dùng micro. Bạn bật quyền micro cho trang này nhé.'); if (r === 'no-device') together.notice('Không tìm thấy micro trên máy này.'); };
-  $('chat').onsubmit = async e => { e.preventDefault(); const t = $('cmdin').value.trim(); if (!t || !net?.active) return canvas.focus(); $('cmdin').value = ''; const r = await net.chat(t); if (!r.ok) together.notice(r.code === 'RATE_LIMIT' ? 'Bạn nhắn hơi nhanh, chờ vài giây nhé.' : 'Chưa gửi được tin nhắn.'); if (!TOUCH) canvas.focus(); };
+  $('chat').onsubmit = async e => { e.preventDefault(); const t = $('cmdin').value.trim(); if (!t || !net?.active) return canvas.focus(); $('cmdin').value = ''; const r = await net.chat(t), m = moodOf(t); if (r.ok && m && !me.act && !keys.size) perform(m); if (!r.ok) together.notice(r.code === 'RATE_LIMIT' ? 'Bạn nhắn hơi nhanh, chờ vài giây nhé.' : 'Chưa gửi được tin nhắn.'); if (!TOUCH) canvas.focus(); };
 
   // ---- điều khiển
-  const keys = new Set(), MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-  addEventListener('keydown', e => { if (/SELECT|INPUT/.test(e.target.tagName) || $('together').open) return; if (e.key === 'Enter' && net?.active && e.target === canvas) { keys.clear(); $('cmdin').focus(); e.preventDefault(); return; } if (MOVES[e.code] || e.key === 'Shift') { keys.add(e.code); e.preventDefault(); } if (e.code === 'KeyE') interact(); if (e.code === 'KeyV') first = !first; });
+  const keys = new Set(), STEER = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  addEventListener('keydown', e => { if (/SELECT|INPUT/.test(e.target.tagName) || $('together').open) return; if (e.key === 'Enter' && net?.active && e.target === canvas) { keys.clear(); $('cmdin').focus(); e.preventDefault(); return; } if (STEER[e.code] || e.key === 'Shift') { keys.add(e.code); e.preventDefault(); } if (e.code === 'Space' && !e.target.matches?.('button:focus-visible, a:focus-visible')) { if (!e.repeat) jump(); e.preventDefault(); } if (/^Digit[1-9]$/.test(e.code) && !e.repeat) perform(MOVES[e.code[5] - 1][0]); if (e.code === 'Escape') { panel.bare(false); panel.tab(null); } if (e.code === 'KeyE') interact(); if (e.code === 'KeyV') first = !first; });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
   const pointers = new Map(); let pinch = 0;
-  canvas.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); canvas.focus(); pinch = 0; });
+  canvas.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); canvas.focus(); pinch = 0; aim = null; if (panel.phone && panel.open !== 'char') panel.tab(null); });
   const drop = e => { pointers.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
   canvas.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
     if (pointers.size === 1) { yaw -= dx * 0.005; pitch = Math.min(1.25, Math.max(-0.6, pitch + dy * 0.004)); }
     else { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = Math.min(14, Math.max(1.4, dist * pinch / d)); pinch = d; }
   });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(14, Math.max(1.4, dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); aim = null; dist = Math.min(14, Math.max(1.4, dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
   const stick = { x: 0, y: 0, id: null }, knob = $('stick').firstElementChild;
   const steer = e => { const r = $('stick').getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${x / n * 34}px, ${y / n * 34}px)`; };
   $('stick').addEventListener('pointerdown', e => { stick.id = e.pointerId; $('stick').setPointerCapture(e.pointerId); steer(e); });
   $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) steer(e); });
   for (const t of ['pointerup', 'pointercancel']) $('stick').addEventListener(t, () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; });
-  let running = false; $('run').onclick = () => { running = !running; $('run').setAttribute('aria-pressed', running); };
+  $('run').onclick = () => setRun(!running);
 
   // ---- bản đồ nhỏ
   const map = $('map').getContext('2d'), M = (() => { const b = W.bounds, k = Math.min(360 / (b.x[1] - b.x[0]), 300 / (b.z[1] - b.z[0])); return { k, x: v => 180 + v * k, z: v => 150 + (v - (b.z[0] + b.z[1]) / 2) * k }; })();
@@ -129,18 +150,21 @@ export async function start() {
   // ---- vòng lặp
   const clock = new THREE.Clock(); let fps = 60, slow = 0, tick = 0, indoor = 0;
   const step = dt => {
-    let ix = stick.x, iy = stick.y; for (const k of keys) if (MOVES[k]) { ix += MOVES[k][0]; iy += MOVES[k][1]; }
+    let ix = stick.x, iy = stick.y; for (const k of keys) if (STEER[k]) { ix += STEER[k][0]; iy += STEER[k][1]; }
     const n = Math.hypot(ix, iy), run = running || keys.has('ShiftLeft') || keys.has('ShiftRight');
     let moved = 0;
+    if (aim) { const k = 1 - Math.exp(-dt * 7), d = Math.atan2(Math.sin(aim.yaw - yaw), Math.cos(aim.yaw - yaw)); yaw += d * k; pitch += (aim.pitch - pitch) * k; dist += (aim.dist - dist) * k; if (Math.abs(d) + Math.abs(aim.dist - dist) + Math.abs(aim.pitch - pitch) < 0.01) aim = null; }
     if (n > 0.12) {
+      turnTo = null;
       const s = Math.sin(yaw), c = Math.cos(yaw), dx = (s * iy - c * ix) / n, dz = (c * iy + s * ix) / n, v = (run ? RUN : WALK) * Math.min(1, n);
       const [x, z, y] = nav.move(actor.x, actor.z, actor.y, dx * v * dt, dz * v * dt); moved = Math.hypot(x - actor.x, z - actor.z) / (dt || 1); Object.assign(actor, { x, z, y });
       const want = Math.atan2(dx, dz); actor.heading += Math.atan2(Math.sin(want - actor.heading), Math.cos(want - actor.heading)) * (1 - Math.exp(-dt * 12));
     }
-    me.place(dt, actor.x, actor.y, actor.z, actor.heading, moved);
+    if (turnTo !== null) { const d = Math.atan2(Math.sin(turnTo - actor.heading), Math.cos(turnTo - actor.heading)); actor.heading += d * (1 - Math.exp(-dt * 9)); if (Math.abs(d) < 0.02) turnTo = null; }
+    me.pace = moved; me.place(dt, actor.x, stand(actor.x, actor.z, actor.y), actor.z, actor.heading, moved, first ? null : camera);
 
     const inside = modules.inside(actor.x, actor.z); indoor += ((inside ? 1 : 0) - indoor) * (1 - Math.exp(-dt * 4));
-    focus.set(actor.x, asset.root.position.y + 1.4, actor.z);
+    focus.set(actor.x, me.y + (me.seated ? 1.1 : 1.4), actor.z);
     const f = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     let d = 0;
     if (!first) {
@@ -156,7 +180,7 @@ export async function start() {
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt);
     if ((tick += dt) > 0.15) {
-      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; $('act').hidden = !near; if (near) $('act').textContent = near.label;
+      tick = 0; if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && !me.act && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } $('act').hidden = !near; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
       $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
@@ -173,5 +197,5 @@ export async function start() {
   });
   $('load').hidden = true;
   /** Cho kiểm thử trong trình duyệt. */
-  window.__world = { get net() { return net; }, me, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+  window.__world = { get net() { return net; }, panel, me, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, info: () => ({ ...gl.info.render, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
 }

@@ -22,6 +22,7 @@ export const COLORS = {
   shoeC: [['#ffffff', 'Trắng'], ['#2c2a2c', 'Đen'], ['#7a4b30', 'Nâu'], ['#e7a9b4', 'Hồng'], ['#5b7fb0', 'Xanh']],
   frameC: [['#1f1f23', 'Đen'], ['#b08d4a', 'Vàng'], ['#8a4b35', 'Đồi mồi']],
 };
+export const SHIRTS = [['#fafaff', 'Trắng'], ['#d6e4f7', 'Xanh nhạt'], ['#fbeee0', 'Kem'], ['#f8dfe2', 'Hồng phấn']], SKIRTS = [['#3b3e4c', 'Xanh navy'], ['#5a1f2b', 'Đỏ rượu'], ['#1f4036', 'Xanh rêu'], ['#3c3d45', 'Xám than']];
 export const DEFAULT = ANIME ? { who: 'linh', hair: 'long', top: 'vest', bottom: 'skirt', glasses: 'none', shoes: 'loafer', bow: 'on', hairC: '#2e2c42', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' } : { hair: 'long', top: 'shirt', bottom: 'skirt', glasses: 'none', shoes: 'sneaker', bow: 'on', hairC: '#1c1817', topC: '#2f3950', shoeC: '#ffffff', frameC: '#1f1f23' };
 /** Chỉ giữ lựa chọn có trong danh mục. */
 export function validWear(o) { const r = { ...DEFAULT }; for (const k in WEAR) if (WEAR[k].some(v => v[0] === o?.[k])) r[k] = o[k]; for (const k in COLORS) if (COLORS[k].some(v => v[0] === o?.[k])) r[k] = o[k]; return r; }

@@ -21,6 +21,13 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - `boot.js` hiện tiêu đề và tiến độ trước rồi mới tải 3D, `quality.js` chọn mức đồ họa. Máy hết bộ nhớ đồ họa thì trang tự mở bản nhẹ; mở tay bằng `?nhe=1`.
 - Kiểm thử: `tests/world.test.mjs`.
 
+## Bảng nút và động tác
+
+- Thanh dưới có năm mục như studio: Hành động, Đi tới, Góc nhìn, Nhân vật, Cài đặt (`src/world/panel.js`, chỉ phát sự kiện; phần xử lý ở `main.js`). Bộ đồ lưu chung khóa `a3cs-wear-anime` với studio. Chưa có trò chuyện AI và ra lệnh bằng lời.
+- `src/world/moves.js`: danh sách động tác, và các clip dựng bằng mã lúc nạp (Jump, Leap, HopJoy, Spin, Dance, SitGround) nhờ `poser()` ở `src/character/Poses.js`. Độ cao khi bật nằm trong vị trí hông của clip, nên phòng chung chỉ cần gửi tên clip, không phải sửa máy chủ.
+- Thêm động tác: thêm một dòng vào `MOVES`; tên clip chỉ gồm chữ và số. Máy của bạn bè còn mở bản cũ thì bỏ qua clip chưa biết.
+- Ghế dài ngồi được nằm ở `BENCHES` trong `props.js`. `paveLift` nâng nhân vật theo mặt đường để giày không lún.
+
 ## Giới hạn hiện tại
 
 - Cảnh ngoài trời lấy cảm hứng không khí phim hoạt hình Nhật, tự vẽ bằng code, không dùng tài sản của phim nào.
@@ -29,5 +36,4 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Đường tàu không chặn người đi: thanh chắn hạ xuống nhưng chưa có va chạm với tàu.
 - Ngồi, nằm, sắp xếp đồ, ra lệnh bằng chữ vẫn chỉ có ở trang studio.
 - Bàn ghế trong lớp và đồ trong phòng ngủ là vật cản theo hộp; lớp học nhận ánh sáng ngoài trời nên khác trang studio.
-- Trang thế giới một người, chưa nối phòng chung.
 - Chưa đo tốc độ khung hình trên máy có card đồ họa và điện thoại thật.
