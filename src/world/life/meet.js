@@ -2,7 +2,8 @@
 // Chỉ là phần diễn trên từng máy; quan hệ lấy từ KIN, PALS và mạng quen biết của cộng đồng.
 import { tie } from './story.js';
 import { PALS } from './roles.js';
-const R = Math.random, one = l => l[Math.floor(R() * l.length)], pal = new Set(PALS.flatMap(([a, b]) => [a + b, b + a]));
+import { CHAT, FAMILY, BYE } from './words.js';
+let last = null; const R = Math.random, one = l => l[Math.floor(R() * l.length)], pal = new Set(PALS.flatMap(([a, b]) => [a + b, b + a]));
 
 /** Quan hệ của a với b: kin, mad, friend, known, stranger. */
 export function bond(town, a, b, story = null) { if (story?.mad(a.i, b.i)) return 'mad'; if (tie(a.id, b.id)) return 'kin'; const r = town.rel[a.i]?.[b.i] ?? 0; return pal.has(a.id + b.id) || r > .3 ? 'friend' : r > .06 || a.zone === b.zone ? 'known' : 'stranger'; }
@@ -16,15 +17,12 @@ export function hail(me, to) {
 export function lines(kind, a, b, { hour, off }) {
   if (kind === 'kin') {
     const t = tie(a.id, b.id) ?? '', young = /^(con|cháu|em)/.test(t) ? b : /^(con|cháu|em)/.test(tie(b.id, a.id) ?? '') ? a : null, first = hail(a, b), couple = /vợ|chồng|người yêu/.test(t);
-    const eve = hour > 16.4, L = couple ? (eve ? [['Tối nay ăn gì mình nhỉ?', 'Em nấu canh cá, về sớm nhé!'], ['Mình đợi tôi về cùng nhé.', 'Ừ, đi chậm thôi.']] : off ? [['Lát mình ra biển đi!', 'Hay đấy, để tôi gọi cả nhà.']] : [['Đi làm cẩn thận nhé!', 'Ừ, chiều gặp lại nhà mình.']])
-      : young === a ? (eve ? [['Tối nay nhà mình ăn gì ạ?', 'Có món con thích đấy!']] : off ? [['Cho con đi chơi với nhé!', 'Ừ, đi thì đi cả nhà cho vui.']] : [['Con đi học đây ạ!', 'Nhớ ăn trưa đúng giờ nhé.'], ['Hôm nay con được điểm mười!', 'Giỏi quá, tối thưởng kem nhé!']])
-        : eve ? [['Về ăn cơm thôi!', 'Vâng, con về ngay đây ạ!']] : off ? [['Hôm nay nghỉ, đi chơi vui nhé!', 'Vâng, chiều con về sớm ạ.']] : [['Học hành chăm chỉ nhé!', 'Vâng ạ!'], ['Đi đường nhớ nhìn tàu đấy.', 'Con nhớ rồi mà!']];
-    const [x, y] = one(L), elder = q => (young ? q : q.replace(/\bcon\b/g, 'em')); return [first, hail(b, a) === first ? 'Ơi!' : hail(b, a), elder(x), elder(y)];
+    const eve = hour > 16.4, W = FAMILY[couple ? 'couple' : young === a ? 'child' : 'parent'], L = eve ? W.eve : off ? W.off : W.day;
+    const talk = one(L), elder = q => (young ? q : q.replace(/\bcon\b/g, 'em')); return [first, hail(b, a) === first ? 'Ơi!' : hail(b, a), ...talk.map(elder)];
   }
   if (kind === 'friend') {
-    const kid = a.age === 'child' || b.age === 'child', old = a.years > 55 && b.years > 55; const L = kid ? [['Ra bãi cát chơi đi!', 'Đi, đứa nào tới sau thua!'], ['Tớ mới nhặt được vỏ ốc này!', 'Đẹp thế, cho tớ xem với!']] : old ? [['Chiều nay làm ván cờ không?', 'Sẵn sàng, hôm qua tôi nhường ông đấy!'], ['Dạo này lưng đỡ đau chưa?', 'Tập dưỡng sinh thấy nhẹ hẳn.']]
-      : hour > 18 ? [['Tối nay sao nhiều ghê.', 'Ra bờ biển ngắm đi!'], ['Về muộn thế?', 'Mình vừa tan làm, mệt mà vui.']] : off ? [['Được nghỉ rồi, đi đâu chơi không?', 'Lên đài ngắm cảnh đi, gió mát lắm!'], ['Phố hôm nay đông ghê!', 'Ngày nghỉ mà, qua uống trà sữa đi.']] : a.age === 'teen' ? [['Bài tập làm xong chưa?', 'Còn câu cuối, tí cho tớ hỏi nhé.'], ['Lát ra chơi gặp ở gốc anh đào nhé!', 'Ừ, tớ mang bánh ra.']] : [['Công việc thế nào rồi?', 'Bận lắm, mong tới cuối tuần ghê.'], ['Trưa đi ăn chung không?', 'Đi chứ, quán của Long nhé!']];
-    const [x, y] = one(L); return [hail(a, b), hail(b, a), x, y, one(['Thôi mình đi nhé!', 'Gặp lại sau nha!']), one(['Ừ, tạm biệt!', 'Đi cẩn thận nhé!'])];
+    const kid = a.age === 'child' || b.age === 'child', old = a.years > 55 && b.years > 55; const L = kid ? CHAT.kid : old ? CHAT.old : hour > 18 ? CHAT.night : off && R() < .6 ? CHAT.rest : a.age === 'teen' ? CHAT.teen : CHAT.adult, f = one(L.filter(t => t !== last)) ?? one(L); last = f;
+    return [hail(a, b), hail(b, a), ...f, ...one(BYE)];
   }
   if (kind === 'known') return [hail(a, b), hail(b, a)]; return a.pers[0] > .4 ? [one(['Xin chào!', 'Chào nhé!', 'Trời đẹp ghê!']), b.pers[0] > .1 ? 'Chào bạn!' : 'À, chào.'] : [];
 }
@@ -53,7 +51,7 @@ export class Meet {
   start(a, b, l, kind) { const s = { a, b, lines: l, kind, n: 0, wait: .5, t: 0, drive: null }; s.drive = (q, dt) => this._drive(s, q, dt); this.list.push(s); for (const q of [a, b]) { q.scene = s; if (q.me.act && !q.me.act.air) q.me.stop(); } return s; }
   _end(s) { this.list.splice(this.list.indexOf(s), 1); for (const q of [s.a, s.b]) if (q.scene === s) { q.scene = null; if (q.me.act?.loop) q.me.stop(); const p = q.here && !q.walk && !q.game ? q.spot() : null; if (p && Math.hypot(p[0] - q.x, p[1] - q.z) > .5) { q.at = -1; q.here = false; } } if (s.kind !== 'dog' && s.kind !== 'help') this.w.story?.remember(s.a.f, 'with', s.b.id, 5); }
   _play(s, dt) {
-    const { a, b } = s, w = this.w; s.t += dt; if (![a, b].every(q => q.scene === s && q.f && w.bodies.includes(q)) || s.t > 24 + (s.far ?? 0)) { this._end(s); return; } const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > (s.kind === 'dog' ? 1.6 : 1.45) && s.t < 5 + (s.far ?? 0)) return; if ((s.wait -= dt) > 0) return;
+    const { a, b } = s, w = this.w; s.t += dt; if (![a, b].every(q => q.scene === s && q.f && w.bodies.includes(q)) || s.t > 34 + (s.far ?? 0)) { this._end(s); return; } const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > (s.kind === 'dog' ? 1.6 : 1.45) && s.t < 5 + (s.far ?? 0)) return; if ((s.wait -= dt) > 0) return;
     if (s.n >= s.lines.length) { this._end(s); return; } const q = s.n % 2 ? b : a, o = q === a ? b : a, t = s.lines[s.n]; w.quiet?.(o); w.say(q, t, 2.4); w.sfx?.('voice', q.x, q.z, .55, q.f); const last = s.n >= s.lines.length - 2 && s.lines.length > 4;
     if (!q.me.act?.air) q.me.perform(s.kind === 'dog' && q === a ? 'Bow' : s.n < 2 ? (/ạ!|ạ\b/.test(t) ? 'Bow' : 'Wave') : last ? 'Wave' : one(['Talk', 'Talk2', 'Talk4', 'Nod2']), { mood: 'smile' }); if (s.kind !== 'help' && s.n === 3 && R() < .5) o.me.face.brief?.('joy', 3); s.n++; s.wait = 1.5 + Math.min(1.3, t.length * .03);
   }

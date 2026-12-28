@@ -15,12 +15,15 @@ const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v ?? '') ? v : d);
 export const savedWear = () => { try { return JSON.parse(localStorage.getItem('a3cs-wear-anime')) ?? {}; } catch { return {}; } };
 export const saveWear = w => { try { localStorage.setItem('a3cs-wear-anime', JSON.stringify(w)); } catch { /* chế độ riêng tư */ } };
 
+/** Quầng tối mềm dưới chân: chỗ bàn chân chạm đất, mờ dần ra ngoài; nhấc người lên khỏi đất thì nhạt đi. */
+const PATCH = new THREE.CircleGeometry(0.46, 24).rotateX(-Math.PI / 2); PATCH.userData.shared = true; let patchM = null;
+const patchMat = () => (patchM ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: 'varying vec2 vP; void main() { vP = position.xz / .46; vec4 p = modelMatrix * vec4(position, 1.); p.y += .012; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec2 vP; void main() { float d = length(vP * vec2(1., 1.15)); gl_FragColor = vec4(.10, .10, .24, .36 * pow(max(0., 1. - d), 1.5)); }' }));
 export class Avatar {
   static async make(url) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}), url); }
   /** Cư dân: cùng nhân vật nhưng lưới nhẹ, chỉ giữ một kiểu tóc. */
   static async lite(url, form) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}, form), url); }
   constructor(asset, url) {
-    addMoves(asset); this.bells = dumbbells(asset.bones); this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.morphs = asset.morphs; this.hair = asset.hair; this.anime = true; this.heading = 0; this.wearing = {}; this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
+    addMoves(asset); this.bells = dumbbells(asset.bones); this.asset = asset; this.root = asset.root; this.bones = asset.bones; this.morphs = asset.morphs; this.hair = asset.hair; this.anime = true; this.heading = 0; this.wearing = {}; this.root.add(this.patch = new THREE.Mesh(PATCH, patchMat())); this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
     this.anim = new AnimationManager(asset.root, asset.clips); this.anim.play('Idle'); this.ward = new AnimeWardrobe(asset, this, url); this.face = new FaceManager(this);
   }
   /** Mặc đồ: đối tượng, hoặc chuỗi nhận từ phòng chung. */
@@ -33,7 +36,7 @@ export class Avatar {
   /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
   perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
     if (this.act && this.seated && !SITTING.test(clip)) { this.then = [clip, { loop, mood, lift }]; this.rise(); return true; } // đang ngồi thì đứng lên đã
-    if (/^Sit(Ground|Chair|Lie)$/.test(clip)) { if (this.seated) return true; this.act = { clip: clip + 'In', next: clip, mood, air: false }; this.lift = lift; this.anim.play(clip + 'In', { fade: 0.2, once: true, restart: true }); return true; }
+    if (/^Sit(Ground|Chair|Lie|Sun)$/.test(clip)) { if (this.seated) return true; this.act = { clip: clip + 'In', next: clip, mood, air: false }; this.lift = lift; this.anim.play(clip + 'In', { fade: 0.2, once: true, restart: true }); return true; }
     if (!this.anim.actions[clip]) return false; const air = AIR.test(clip); this.act = { clip, loop, mood, air }; this.lift = lift;
     this.anim.play(clip, { fade: air ? 0.07 : 0.25, once: !loop, restart: true }); return true;
   }

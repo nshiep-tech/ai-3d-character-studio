@@ -1,4 +1,5 @@
 // Khung nói chuyện với cư dân và việc đang nhận. Chỉ là giao diện; luật nằm ở story.js.
+import { lore } from './words.js';
 import { Tale, TALE } from './tale.js';
 const $ = id => document.getElementById(id);
 export class Talk {
@@ -22,7 +23,7 @@ export class Talk {
   say(t) { $('ktext').textContent = t; }
   menu(q) {
     const S = this.people.story, b = this.who, f = b.f, y = S.you(f), L = q ? [['Nhận lời', () => { S.accept(q); this.say(`Cảm ơn bạn! Theo mũi tên là gặp ${S.name(q.to)}.`); this.menu(); this.tick(0); }], ['Để lúc khác', () => { this.say('Không sao, khi nào rảnh nhé.'); this.menu(); }]] : [
-      ['Đang làm gì đấy?', () => this.say(this.people.tell(f))], ['Kể chuyện đi', () => this.say(S.recall(f))], ['Gia đình, bạn bè', () => this.say(S.circle(f))],
+      ['Đang làm gì đấy?', () => this.say(this.people.tell(f))], ['Tâm sự', () => this.say(lore(f))], ['Dạo này thế nào?', () => this.say(S.recall(f))], ['Gia đình, bạn bè', () => this.say(S.circle(f))],
       ['Cần giúp gì không?', () => { const a = S.ask(f); if (a) { this.say(a.text); this.menu(a); } else this.say(S.s.quest ? 'Bạn đang dở việc của người khác rồi, xong việc đó đã nhé.' : 'Giờ thì mình ổn, cảm ơn bạn.'); }],
       ['Tặng bánh (10 xu)', () => { this.say(S.gift(f)); this.menu(); }], [b.follow ? 'Thôi, chia tay nhé' : 'Đi cùng mình nhé', () => { if (b.follow) { b.follow = .01; this.say('Hẹn gặp lại bạn!'); } else if (y.love < 1) this.say('Mình chưa quen bạn lắm. Giúp mình một việc hoặc tặng bánh đã nhé.'); else { b.follow = 240; this.say('Được thôi, đi nào!'); } this.menu(); }]];
     $('kname').textContent = f.name; $('klove').textContent = `${y.love ? 'Quý bạn ' + '♥'.repeat(Math.min(5, y.love)) : f.role}. Bạn có ${S.s.coins} xu`; $('kask').replaceChildren(...L.map(([t, go]) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.onclick = () => { if (this.who) this.who.hail = 6; go(); }; return e; }));

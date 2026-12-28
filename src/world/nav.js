@@ -4,8 +4,8 @@ export const BODY = 1.7, RADIUS = 0.2, STEP_UP = 0.2, DROP = 0.4;
 const CELL = 8, key = (i, j) => (i + 512) * 1024 + (j + 512);
 
 export class WorldNav {
-  constructor({ bounds, ground, water = () => -Infinity, stateOf = () => '' }) {
-    Object.assign(this, { bounds, ground, water, stateOf }); this.groups = new Map(); this.dirty = true;
+  constructor({ bounds, ground, water = () => -Infinity, under = () => null, stateOf = () => '' }) {
+    Object.assign(this, { bounds, ground, water, under, stateOf }); this.groups = new Map(); this.dirty = true;
   }
   /** Thay toàn bộ hộp chắn và sàn của một nhóm (một module, cây cối, cầu...). */
   setGroup(id, boxes = [], slabs = []) { this.groups.set(id, { boxes, slabs }); this.dirty = true; }
@@ -21,7 +21,7 @@ export class WorldNav {
   }
   floorAt(x, z, y) {
     if (this.dirty) this._build();
-    let best = this.ground(x, z);
+    let best = this.ground(x, z); const u = this.under(x, z); if (u !== null && best > u && y < u + 1.2) best = u; // trong lòng hầm
     for (const s of this.slabAt(x, z)) if (x >= s.x[0] && x <= s.x[1] && z >= s.z[0] && z <= s.z[1] && s.y <= y + STEP_UP + 1e-9 && s.y > best) best = s.y;
     return best;
   }

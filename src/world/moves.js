@@ -78,7 +78,7 @@ export function addMoves(asset) {
   // ---- đạp xe: hông trên yên, bàn chân đi theo vòng bàn đạp; và ngồi lái thuyền, tay phải đặt trên cần lái
   { const turnAt = a => pose({ up: 0.955 - hip.y, z: -0.2 - hip.z, lean: 0.3, head: -0.16, grip: 62 }), foot = (a, k) => V(k * 0.12, 0.3 + Math.cos(a) * 0.17 + 0.09, 0.02 + Math.sin(a) * 0.17 - 0.09), keys = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; turnAt(a); for (const [s, k, p] of [['L', 1, 0], ['R', -1, Math.PI]]) { leg(s, foot(a + p, k), V(k * 0.1, 0.3, 1), V(k * 0.03, toe.y - 0.1, Math.hypot(toe.x, toe.z))); arm(s, V(k * 0.27, 1.05, 0.08), V(k, -0.5, -0.5), V(0, -0.25, 1), V(0, 1, 0)); fingers(s, [55, 60, 62, 62]); } keys.push([i / 12 * 1.0, snap()]); } clip('SitBike', keys);
     sample('SitChair'); const sh = wp(B.R_UpperArm); arm('R', sh.clone().add(V(-0.12, -0.36, -0.3)), V(-1, -0.2, -0.4), V(-0.1, -0.3, -1), V(0, 1, 0)); fingers('R', [55, 60, 62, 62]); const b = snap(); clip('SitBoat', [[0, b], [2, b]]); }
-  addDeeds({ pose, smooth, clip, work, at, snap, turn, pelvis, rot, B, V, wp, stand, dip, ground, crouch, low, lift });
+  addDeeds({ leg, arm, fingers, sample, pose, smooth, clip, work, at, snap, turn, pelvis, rot, B, V, wp, stand, dip, ground, crouch, low, lift });
   addGym(R);
   R.done(); made = asset.clips.slice(from);
 }

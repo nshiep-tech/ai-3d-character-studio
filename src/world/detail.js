@@ -1,6 +1,7 @@
 // Đồ vật nhỏ làm mỗi khu có chuyện để kể: xe đạp, mèo, lưới cá, tượng đá, đá phủ rêu, khối chắn sóng, bướm. Chỗ đặt ở detailplan.js.
 import * as THREE from 'three';
 import { groundHeight as gh } from './terrain.js';
+import { paveLift } from './props.js';
 import { LEVEL, LOOKOUT, WATER } from './layout.js';
 import { waterLevel } from './terrain.js';
 import { DETAILS, TETRAPODS, BUTTERFLIES } from './detailplan.js';
@@ -54,7 +55,7 @@ const S = {
 };
 /** Dựng tất cả vào các khối của khu. Trả về mặt nước cần cho vịt và thuyền đã tính sẵn. */
 export function buildDetails(kit) {
-  for (const [zone, list] of Object.entries(DETAILS)) list.forEach(([kind, x, z, rot, v], i) => { const y = zone === 'sky' && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < LOOKOUT.r ? LOOKOUT.y : gh(x, z); if (kind === 'ducks') return kit(zone).at(x, waterLevel(x, z), z, rot, q => S.ducks(q, v, i, 0.01)); const Y = kind === 'dock' ? WATER.river.level + 0.75 : y; kit(zone).at(x, Y, z, rot, q => S[kind](q, v, i + x | 0, WATER.river.level - Y)); });
+  for (const [zone, list] of Object.entries(DETAILS)) list.forEach(([kind, x, z, rot, v], i) => { const y = zone === 'sky' && Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < LOOKOUT.r ? LOOKOUT.y : gh(x, z) + (kind === 'dock' ? 0 : paveLift(x, z)); if (kind === 'ducks') return kit(zone).at(x, waterLevel(x, z), z, rot, q => S.ducks(q, v, i, 0.01)); const Y = kind === 'dock' ? WATER.river.level + 0.75 : y; kit(zone).at(x, Y, z, rot, q => S[kind](q, v, i + x | 0, WATER.river.level - Y)); });
   const k = kit('seaside'); TETRAPODS.forEach(([x, z, a], i) => { const R = 1.15; k.with(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(a * 0.7, a, a * 0.4)).setPosition(x, LEVEL.sea + 0.15 + (i % 3) * 0.35, z), q => { for (const [dx, dy, dz] of [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]]) q.tube([[0, 0, 0], [dx * R * 0.5, dy * R * 0.5, dz * R * 0.5], [dx * R, dy * R, dz * R], [dx * R * 1.02, dy * R * 1.02, dz * R * 1.02]], [0.42, 0.36, 0.28, 0.01], i % 2 ? '#d3d0d8' : '#c4c1ca', 8); }); });
 }
 /** Bướm bay lượn trên hoa: một lần vẽ, tất cả chuyển động nằm trong shader. */

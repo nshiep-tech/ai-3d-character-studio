@@ -16,4 +16,8 @@ test('tiếng bước chân theo mặt nền', () => {
   assert.equal(at(-46, 10), 'asphalt'); assert.equal(at(14, -30), 'stone'); assert.equal(at(-60, 20), 'trail'); assert.equal(at(-56, 25), 'grass'); assert.equal(at(-10, 72), 'sand'); assert.equal(at(0, 63.5), 'wood'); assert.equal(at(0, 79.5), 'water'); assert.equal(at(20, -57, 'classroom'), 'floor');
   const seen = new Set(); for (let x = -100; x < 175; x += 2.5) for (let z = -70; z < 90; z += 2.5) { const k = at(x, z); assert.ok(k in SURFACES, k); seen.add(k); } assert.ok(seen.size >= 7, [...seen].join());
 });
-test('nhạc chỉ vang ở đèo và vườn hoa', () => { assert.deepEqual(Object.keys(SLOTS).sort(), Object.keys(PIECES).sort()); const P = (x, z) => placeOf(x, z, groundHeight(x, z)); assert.equal(P(131, 63.5), 'deo'); assert.equal(P(157, 29), 'deo'); assert.equal(P(78, 21), 'hoa'); for (const p of [[-46, 20], [0, 70], [14, -40], [70, -30]]) assert.ok(!P(...p), p.join()); });
+test('mỗi khu một bản nhạc riêng, chỗ nào cũng có nhạc, giai điệu không tràn khỏi ô nhịp', () => {
+  assert.deepEqual(Object.keys(SLOTS).sort(), Object.keys(PIECES).sort()); const P = (x, z) => placeOf(x, z, groundHeight(x, z)), at = { deo: [[131, 63.5], [157, 29]], hoa: [[78, 21]], bien: [[0, 70]], ben: [[80, 70]], pho: [[-10, 20]], truong: [[14, -40]], cong: [[-66, 20]], song: [[46, 20]], rung: [[70, -30]], dong: [[141, -40]], nha: [[-46, -30], [-82, -10]] };
+  for (const [k, l] of Object.entries(at)) for (const p of l) assert.equal(P(...p), k, p.join()); for (let x = -105; x < 178; x += 6) for (let z = -72; z < 96; z += 6) assert.ok(SLOTS[P(x, z)], `${x},${z}`);
+  for (const [k, m] of Object.entries(PIECES)) { assert.equal(m.chords.length, m.tune.length, k); for (const b of m.tune) for (const [t, n, d] of b) { assert.ok(t + d <= m.beats + 1e-6, k); assert.ok(n > 57 && n < 92, `${k} ${n}`); } for (const c of m.chords) assert.ok(c.every(Number.isFinite), k); }
+});

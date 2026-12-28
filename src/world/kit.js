@@ -1,6 +1,6 @@
 // Bộ dựng công trình: một tấm tranh vật liệu vẽ tay dùng chung, và bộ gom hình để mỗi khu chỉ còn một lưới.
 import * as THREE from 'three';
-import { rng, rampTexture, paint, cloudShade } from './anime.js';
+import { rng, rampTexture, paint, cloudShade, uTime } from './anime.js';
 import { LITE, SMALL } from './quality.js';
 
 const S = 256, N = 6, INK = 'rgba(48,40,70,.85)';
@@ -49,8 +49,13 @@ const sheet = glow => { const c = document.createElement('canvas'); c.width = c.
 
 let shared;
 /** Vật liệu chung cho mọi công trình; emissiveIntensity bật dần khi trời tối. */
-const shaded = m => { m.onBeforeCompile = s => cloudShade(s); m.customProgramCacheKey = () => 'world-toon'; return m; };
-export const buildingMaterial = () => (shared ??= shaded(new THREE.MeshToonMaterial({ map: sheet(false), emissiveMap: sheet(true), emissive: '#ffffff', emissiveIntensity: 0, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide })));
+/** Rèm cửa hàng và cờ phướn lay theo gió: đầu treo đứng yên, đầu dưới đung đưa. */
+const CLOTH = `float hang = ${['norenA', 'norenB', 'nobori'].map(n => `step(abs(id - ${CELLS.indexOf(n)}.), .1) * ${n === 'nobori' ? '.13' : '.07'}`).join(' + ')}; if (hang > 0.) transformed += normal * hang * v * (sin(uWind * 1.9 + p) + .5 * sin(uWind * 3.7 + p * 2.3));`;
+const shaded = (m, cloth) => { m.onBeforeCompile = s => { cloudShade(s); if (!cloth) return; s.uniforms.uWind = uTime; s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    #ifdef USE_MAP
+    { vec2 g = vec2(uv.x, 1. - uv.y) * ${N}.; float id = floor(g.x) + floor(g.y) * ${N}., v = fract(g.y), p = position.x * 1.9 + position.z * 1.3; ${CLOTH} }
+    #endif`); }; m.customProgramCacheKey = () => 'world-toon' + (cloth ? '-vai' : ''); return m; };
+export const buildingMaterial = () => (shared ??= shaded(new THREE.MeshToonMaterial({ map: sheet(false), emissiveMap: sheet(true), emissive: '#ffffff', emissiveIntensity: 0, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide }), true));
 
 let tiled;
 /** Ngói sóng (sangawara) vẽ tay, lặp theo mét thật nên hàng ngói thẳng và đều trên mọi mái. */

@@ -1,5 +1,6 @@
 // Cảnh nhìn xa ngoài ranh giới đi bộ: đất và rừng ven vịnh, phố xa, đảo, chim biển và ba lớp núi. Chỉ để ngắm, không va chạm.
 import * as THREE from 'three';
+import { buildPlane } from './plane.js';
 import { buildFuji } from './fuji.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTime, rng, toon, foliage, leafTexture, crown, ball } from './anime.js';
@@ -37,10 +38,7 @@ export function buildVista(root, groundColor, crowd) {
   // ---- chim biển
   const flock = Array.from({ length: LITE ? 8 : 16 }, (_, i) => ({ cx: -52 + r() * 150, cz: 78 + r() * 46, rad: 9 + r() * 24, y: 8 + r() * 11, sp: (0.13 + r() * 0.1) * (i % 3 ? 1 : -1), ph: i * 2.3 })), gg = gullGeometry(), gulls = new THREE.InstancedMesh(gg, gullMaterial(), flock.length); gg.setAttribute('ph', new THREE.InstancedBufferAttribute(new Float32Array(flock.map(d => d.ph)), 1)); gulls.frustumCulled = false; gulls.name = 'gulls'; root.add(gulls);
 
-  // ---- máy bay nhỏ màu đỏ kéo vệt trắng ngang trời
-  const plane = new THREE.Group(); { const part = (g, c) => plane.add(new THREE.Mesh(g, toon(c, { fog: false }))); part(new THREE.CapsuleGeometry(0.62, 4.2, 4, 10).rotateZ(Math.PI / 2), '#f0453c'); part(new THREE.BoxGeometry(1.3, 0.14, 8.4).translate(0.5, 0.5, 0), '#f0453c'); part(new THREE.BoxGeometry(0.7, 0.1, 3).translate(-2.4, 0.3, 0), '#ffffff'); part(new THREE.BoxGeometry(0.8, 1.3, 0.1).translate(-2.4, 0.9, 0), '#ffffff'); part(new THREE.SphereGeometry(0.55, 10, 8).translate(0.6, 0.55, 0), '#7fb8e0');
-    const N = 40, p = [], a = [], ix = []; for (let i = 0; i <= N; i++) { const t = i / N; for (const s of [-1, 1]) { p.push(-3 - t * 150, s * (0.12 + 1.5 * t), 0); a.push((1 - t) ** 1.3 * 0.95); } if (i) { const q = i * 2; ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 1)); g.setIndex(ix);
-    plane.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute float a; varying float vA; void main() { vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float vA; void main() { gl_FragColor = vec4(1., 1., 1., vA); }' }))); root.add(plane); }
+  const plane = buildPlane(root);
 
   // ---- đảo xa và ba lớp núi (tô sẵn sáng tối, xa thì ngả xanh)
   const ranges = [];
@@ -72,8 +70,8 @@ export function buildVista(root, groundColor, crowd) {
   const rockIsle = toon('#ffffff', { vertexColors: true }); for (const [x, z, rad, h, s] of [[-150, 330, 24, 17, 5], [-128, 352, 9, 7, 2], [150, 430, 62, 30, 9], [60, 560, 74, 22, 3]]) mesh(island(rad, h, s), rockIsle).position.set(x, SEA - 0.3, z);
 
   return {
-    setTime(tm) { fuji(tm); gulls.visible = plane.visible = !tm.night; for (const q of ranges) { q.m.uniforms.uTint.value.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.moon ? 0.2 : tm.night ? 0.4 : 1); q.m.uniforms.uMist.value.set(tm.low).lerp(C(tm.mid), 0.22); } },
-    update() { { const u = (uTime.value * 9 + 330) % 760 - 330; plane.position.set(u, 84 + u * 0.05, 215); plane.rotation.z = 0.05; } flock.forEach((d, i) => { const a = uTime.value * d.sp + d.ph; dummy.position.set(d.cx + Math.cos(a) * d.rad, d.y + Math.sin(a * 3) * 0.8, d.cz + Math.sin(a) * d.rad); dummy.rotation.set(0, -a + (d.sp < 0 ? Math.PI : 0), d.sp < 0 ? -0.22 : 0.22, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix(); gulls.setMatrixAt(i, dummy.matrix); }); gulls.instanceMatrix.needsUpdate = true; dummy.rotation.order = 'XYZ'; },
+    setTime(tm) { fuji(tm); gulls.visible = !tm.night; plane.setTime(tm); for (const q of ranges) { q.m.uniforms.uTint.value.set('#ffffff').lerp(C(tm.low), tm.glow * (0.3 + q.far * 0.5)).multiplyScalar(tm.moon ? 0.2 : tm.night ? 0.4 : 1); q.m.uniforms.uMist.value.set(tm.low).lerp(C(tm.mid), 0.22); } },
+    update() { plane.update(); flock.forEach((d, i) => { const a = uTime.value * d.sp + d.ph; dummy.position.set(d.cx + Math.cos(a) * d.rad, d.y + Math.sin(a * 3) * 0.8, d.cz + Math.sin(a) * d.rad); dummy.rotation.set(0, -a + (d.sp < 0 ? Math.PI : 0), d.sp < 0 ? -0.22 : 0.22, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix(); gulls.setMatrixAt(i, dummy.matrix); }); gulls.instanceMatrix.needsUpdate = true; dummy.rotation.order = 'XYZ'; },
   };
 }
 

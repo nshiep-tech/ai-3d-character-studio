@@ -60,6 +60,19 @@ export const DAISY = { path: [[105.6, 3, 0], [109.6, 8, 1.1], [112, 14.4, 2.8], 
 /** Đồng lúa sau núi: hai mảng ruộng hai bên đường làng, ngăn thành thửa. */
 export const PADDY = { lane: 141, x: [116, 166], z: [-71, -21], cell: [11.6, 12] };
 /** Thác nước đổ từ sườn đồi rừng xuống vũng rồi theo khe ra sông. */
+/** Hầm đi bộ xuyên đồi rừng: trục theo x, từ lối ven sông (tây) ra cánh đồng (đông); sàn dốc nhẹ từ -0,6 lên 0. lid: cao độ thấp nhất của đất trên nóc hầm. */
+export const TUNNEL = { z: -32, x: [58, 108], half: 1.9, high: 2.95, lid: 3.3, floor: [-0.6, 0] };
+/** Cáp treo: đầu cáp dưới và trên [x, y, z], trụ giữa, khoảng lệch hai đường cáp, sàn hai ga, giây đỗ và giây chạy. */
+export const CABLE = { low: [174, 3.24, -36.4], high: [167, 26.07, 20.4], mast: [170.6, 16.5, -6], gap: 1.55, foot: { x: [170.6, 177.4], z: [-42.6, -37.75], y: 0.18 }, deck: { x: [163.6, 170.4], z: [21.75, 27.3], y: 23.02 }, wait: 12, run: 30 };
+/** Kênh đá dẫn nước vào ruộng, chia hai đoạn ở lối đi. */
+export const CANAL = { x: [[123.5, 139.2], [142.8, 164.5]], z: -19.6, half: 0.62, level: 0.24 };
+/** Bến thuyền: chỗ thuyền đậu [x, z, hướng], cầu gỗ, biển chỉ. route: đường thuyền tự lái ra biển. */
+export const DOCKS = [
+  { id: 'dong', name: 'Bến ruộng', boat: [184.6, -47.2, 180], jetty: { x: [177.6, 183.6], z: [-46.7, -45.1], y: 0.16 }, sign: [177.2, -44.3, 90] },
+  { id: 'bac', name: 'Bến hồ', boat: [-17.6, -76.6, 90] },
+  { id: 'song', name: 'Bến sông', boat: [43.4, -14, 0], slab: { x: [39.6, 42], z: [-15, -13], y: -0.45 } },
+];
+export const ROUTE = [[186, -58], [187, -80], [172, -86], [120, -87], [70, -87], [50, -84], ['sông', -70], ['sông', 88], [51, 95], [60, 91.5]];
 export const FALLS = { x: 69.4, z: -46, basin: 3.2, top: 9.6 };
 ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[104, 0], [111, -12], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
 export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Đồng lúa sau núi', x: [108, 180], z: [-74, -6] }];

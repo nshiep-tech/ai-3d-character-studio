@@ -49,3 +49,15 @@ Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dự
 ## Giảng đường (trang thế giới)
 
 `public/the-gioi/campus/*.glb` và `src/world/campus/*.json` lấy từ kho `nshiep-tech/interactive-3d-campus` (commit 5db0bce): giảng đường, ghế, bục, bảng và bản đồ campus 0.2.0. Tự tạo trong dự án đó, giấy phép CC0-1.0.
+
+## Mặt nước (trang thế giới)
+
+`src/world/waterworks.js` có phần phỏng theo CozyWater, giấy phép MIT:
+
+> Copyright (c) 2026 Ohad Barzilay (Civax)
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Mười một bản nhạc trong `src/world/music.js` do dự án tự soạn, tổng hợp bằng Web Audio.

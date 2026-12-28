@@ -66,8 +66,12 @@ export function cloudAtlas(w) {
 
 /** Một khối mây lúc `now` (giây): đời nào thì dáng ấy, chỗ ấy. Tính thẳng từ đồng hồ nên máy nào cũng thấy cùng một bầu trời.
  *  slot 0..7 là mây lớn, trôi chậm; số lớn hơn là mây nhỏ, cao và nhanh hơn. */
-const BIG = 8;
+const BIG = 8, FUJI_AZ = Math.atan2(-120, 770);
 export function cloudAt(slot, now) {
+  if (slot >= 100) { // mây quanh núi Phú Sĩ: lúc có lúc không, vắt ngang sườn hoặc đậu lệch bên vai núi
+    const life = 170 + (slot - 100) * 47, t = now / life + slot * 0.31, n = Math.floor(t), u = t - n, q = rng((n * 7919 + slot * 104729) % 2147483000 + 7); q(); q(); const show = q() < 0.62, e = v => v * v * (3 - 2 * v), c = v => Math.max(0, Math.min(1, v)), dir = q() < 0.5 ? -1 : 1, off = (q() - 0.5) * 0.5;
+    return { shape: [5, 7, 4, 6][Math.floor(q() * 3.99)], az: FUJI_AZ + off + dir * 0.1 * (u - 0.5), el: 0.05 + q() * 0.085 + Math.max(0, 0.05 - Math.abs(off)) * 0.3, size: 0.2 + q() * 0.2, tall: 0.75, flip: dir, a: show ? e(c(u / 0.2)) * e(c((1 - u) / 0.22)) : 0, seed: q() };
+  }
   const big = slot < BIG, life = big ? 420 + slot * 67 : 230 + (slot * 53) % 170, t = now / life + slot * 0.382, n = Math.floor(t), u = t - n, q = rng((n * 7919 + slot * 104729) % 2147483000 + 7); q(); q();
   const pick = q(), shape = big ? Math.floor(pick * 3.99) : 3 + Math.floor(pick * 4.99), S = SHAPES[shape], size = S.w * (big ? 0.62 + q() * 0.5 : 0.5 + q() * 0.45), speed = big ? 0.0007 : 0.0015 + q() * 0.0015;
   const az = (big ? (slot + 0.15 + q() * 0.7) / BIG : (slot * 0.618 + q() * 0.3) % 1) * 6.283 - 3.1416 + speed * (u - 0.5) * life, el = big ? 0.01 + q() * 0.05 : 0.09 + q() ** 1.3 * 0.42, flip = q() < 0.5 ? -1 : 1, ease = v => v * v * (3 - 2 * v), clamp = v => Math.max(0, Math.min(1, v));
@@ -99,5 +103,5 @@ export class Clouds {
         }` })); Object.assign(this.mesh, { frustumCulled: false, renderOrder: -5 });
   }
   /** now: đồng hồ thật, giây. Mây xa trước, gần (nhỏ, cao) sau. */
-  update(now) { const { pose, look } = this.g.attributes; for (let i = 0; i < this.count; i++) { const c = cloudAt(i, now); pose.setXYZW(i, c.az, c.el, c.size, c.tall); look.setXYZW(i, c.shape, c.flip, c.a, c.seed); } pose.needsUpdate = look.needsUpdate = true; }
+  update(now) { const { pose, look } = this.g.attributes; for (let i = 0; i < this.count; i++) { const c = cloudAt(i < this.count - 4 ? i : 100 + this.count - 1 - i, now); pose.setXYZW(i, c.az, c.el, c.size, c.tall); look.setXYZW(i, c.shape, c.flip, c.a, c.seed); } pose.needsUpdate = look.needsUpdate = true; }
 }

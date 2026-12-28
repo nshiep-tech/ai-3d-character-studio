@@ -2,9 +2,9 @@
 // Vật lặp lại dùng InstancedMesh gom theo khu, có bản nhẹ cho khu ở xa; mọi texture và hình đều sinh bằng code.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, WATER, LIGHTHOUSE, HEADLAND, RAIL, LEVEL, shoreline, TRACK, SCHOOL_COURT, PASS, DAISY, LOOKOUT } from './layout.js';
+import { MASTER_WORLD_LAYOUT as W, ROADS, PLAZAS, WATER, LIGHTHOUSE, HEADLAND, RAIL, LEVEL, shoreline, TRACK, SCHOOL_COURT, PASS, DAISY, LOOKOUT, PADDY, TUNNEL, CANAL } from './layout.js';
 import { groundHeight as gh, rawHeight, riverLevel, slope, waterLevel, STEP } from './terrain.js';
-import { TREES, SEASONS, DOOR, STONE_LANTERNS, WALLS, BRIDGES, FOUNTAIN, roadGap, paveLift, FIRE } from './props.js';
+import { TREES, SEASONS, DOOR, STONE_LANTERNS, WALLS, BRIDGES, FOUNTAIN, roadGap, paveLift, FIRE, FARMS, inRect } from './props.js';
 import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, waterMaterial, seaMaterial, softDot, cloudShade } from './anime.js';
 import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
@@ -14,6 +14,11 @@ import { boulder } from './shapes.js';
 import { buildWild } from './scenes.js';
 import { Crowd } from './crowd.js';
 import { grassCard, grassMat, wind } from './grass.js';
+import { moored, mooring, voyage, SHIFT } from './fleet.js';
+import { buildSteps } from './steps.js';
+import { buildCrossings } from './crossings.js';
+import { buildFountain, buildKoi, buildPetals } from './waterworks.js';
+import { Sward, bladeMat, clump, flower, flowerMat, uFoot } from './blades.js';
 import { SMALL, LITE } from './quality.js';
 
 const C = c => new THREE.Color(c);
@@ -42,9 +47,11 @@ export async function buildScenery(scene, { light = false, say }) {
     for (let j = 0; j < spanZ; j++) for (let i = 0; i < spanX; i++) { groundColor(B.x[0] + i + 0.5, B.z[0] + j + 0.5, c).convertLinearToSRGB(); img.data.set([c.r * 255, c.g * 255, c.b * 255, 255], (j * spanX + i) * 4); } q.putImageData(img, 0, 0);
     const soil = paint(SMALL ? 1280 : 2560, SMALL ? 764 : 1528, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, w, h); const k = rng(3); for (const [n, rad, al] of SMALL ? [[900, 15, 0.07], [9000, 2.5, 0.12]] : [[900, 30, 0.07], [9000, 5, 0.12]]) { g.globalAlpha = al; for (let i = 0; i < n; i++) { g.fillStyle = k() > 0.45 ? '#f4ffb0' : '#2f7a4a'; g.beginPath(); g.ellipse(k() * w, k() * h, rad * (0.4 + k()), rad * (0.25 + k() * 0.6), k() * 3, 0, 6.28); g.fill(); } } g.globalAlpha = 1; });
     const detail = paint(256, 256, g => { const k = rng(17); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const v = k() > 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},.13)`; const x = k() * 256, y = k() * 256, a = 3 + k() * 9; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { g.beginPath(); g.ellipse(x + ox, y + oy, a, a * 0.5, k() < 0 ? 0 : 0.4, 0, 6.28); g.fill(); } } }, { repeat: true }); detail.colorSpace = THREE.NoColorSpace;
+    const turf = paint(512, 512, g => { const k = rng(23); g.fillStyle = '#7c7c7c'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 5200; i++) { const v = Math.floor(60 + 180 * k()), x = k() * 512, y = k() * 512, l = 12 + k() * 26, e = (k() - 0.5) * 16, w = 1.2 + k() * 1.6; g.fillStyle = `rgba(${v},${v},${v},.5)`; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { if (x + ox < -40 || x + ox > 552 || y + oy < -40 || y + oy > 552) continue; g.beginPath(); g.moveTo(x + ox - w, y + oy); g.quadraticCurveTo(x + ox + e * 0.3, y + oy - l * 0.6, x + ox + e, y + oy - l); g.quadraticCurveTo(x + ox + e * 0.3 + w, y + oy - l * 0.5, x + ox + w, y + oy); g.fill(); } } }, { repeat: true }); turf.colorSpace = THREE.NoColorSpace;
     const g = new THREE.PlaneGeometry(spanX, spanZ, spanX / STEP, spanZ / STEP).rotateX(-Math.PI / 2).translate((B.x[0] + B.x[1]) / 2, 0, (B.z[0] + B.z[1]) / 2), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, gh(p.getX(i), p.getZ(i))); g.computeVertexNormals();
-    const m = toon('#ffffff', { map: soil }); m.customProgramCacheKey = () => 'world-soil'; m.onBeforeCompile = s => { cloudShade(s); s.uniforms.uDetail = { value: detail }; s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = position.xz;'); s.fragmentShader = 'uniform sampler2D uDetail; varying vec2 vXZ;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= .72 + .56 * mix(texture2D(uDetail, vXZ * .32).r, texture2D(uDetail, vXZ * .07).r, .4);'); };
+    { const o = [...g.index.array], T = TUNNEL, keep = []; for (let i = 0; i < o.length; i += 3) { const t = [o[i], o[i + 1], o[i + 2]], cx = t.reduce((s, v) => s + p.getX(v), 0) / 3, cz = t.reduce((s, v) => s + p.getZ(v), 0) / 3; if (!(Math.abs(cz - T.z) < 4 && (cx > T.x[0] && cx < T.x[0] + 2 || cx > T.x[1] - 2 && cx < T.x[1]))) keep.push(...t); } g.setIndex(keep); } // khoét hai miệng hầm
+    const m = toon('#ffffff', { map: soil }); m.customProgramCacheKey = () => 'world-soil'; m.onBeforeCompile = s => { cloudShade(s); s.uniforms.uDetail = { value: detail }; s.uniforms.uTurf = { value: turf }; s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = position.xz;'); s.fragmentShader = 'uniform sampler2D uDetail, uTurf; varying vec2 vXZ;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= .72 + .56 * mix(texture2D(uDetail, vXZ * .32).r, texture2D(uDetail, vXZ * .07).r, .4);\n{ float gr = smoothstep(1.12, 1.4, diffuseColor.g / max(diffuseColor.r, .01)), a = texture2D(uTurf, vXZ * .55).r, b = texture2D(uTurf, vXZ.yx * .17 + .3).r, w = sin(vXZ.x * .43 + 1.7 * sin(vXZ.y * .31)) * sin(vXZ.y * .37 + sin(vXZ.x * .21)); vec3 lush = diffuseColor.rgb * (.44 + .62 * a + .34 * b) * mix(vec3(.80, .92, .86), vec3(1.10, 1.03, .80), .5 + .5 * w); diffuseColor.rgb = mix(diffuseColor.rgb, lush, gr); }'); };
     mesh(g, m);
   }
 
@@ -94,7 +101,7 @@ export async function buildScenery(scene, { light = false, say }) {
   { const L = LOOKOUT, g = new THREE.CircleGeometry(L.r - 0.15, 48).rotateX(-Math.PI / 2).translate(L.x, L.y + 0.05, L.z), q = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / 2.4, q.getZ(i) / 2.4); mesh(g, toon('#fff4e6', { map: MAPS.stone, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); }
 
   // ---- nước: hồ, sông và đập nhỏ, biển
-  const p = WATER.pond, pond = waterMaterial({ deep: '#2a7f96', shallow: '#6cc6c4', opacity: 0.82 }), stream = waterMaterial({ deep: '#2a7fae', shallow: '#66c3d8', opacity: 0.86 }); waters.push(pond, stream);
+  const p = WATER.pond, pond = waterMaterial({ deep: '#2a7f96', shallow: '#7fd3c4', opacity: 0.92, oval: [p.x, p.z, p.rx * 1.02, p.rz * 1.02] }), stream = waterMaterial({ deep: '#2a7fae', shallow: '#7fd6d8', opacity: 0.92, river: { x: 46, a: 1.5, k: 0.06, half: 5.3 } }); waters.push(pond, stream);
   mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(p.rx * 1.04, 1, p.rz * 1.04).translate(p.x, p.level, p.z), pond, { recv: false });
   { const R = WATER.river, pos = [], idx = [], N = 88; for (let i = 0; i <= N; i++) { const z = -80 + i * 1.75, c = R.center(z); for (const s of [-1, 1]) pos.push(c + s * 6.2, riverLevel(z), z); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); mesh(g, stream, { recv: false });
     const f = [], q = rng(71); for (let i = 0; i < 90; i++) { const z = 34.6 + q() * 7.6, x = R.center(z) + (q() - 0.5) * 7; f.push({ x, z, s: 0.25 + q() * 0.5 }); } inst(new THREE.IcosahedronGeometry(1, 1), toon('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.15 }), f, (o, k) => { o.position.set(k.x, riverLevel(k.z) + 0.03, k.z); o.scale.set(k.s, k.s * 0.22, k.s * 1.3); }); }
@@ -106,6 +113,8 @@ export async function buildScenery(scene, { light = false, say }) {
     const pos = [], idx = []; for (const z of zs) for (const x of xs) pos.push(x, LEVEL.sea, z); for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { const a = j * xs.length + i, b = a + xs.length; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const s = mesh(g, m, { recv: false }); s.renderOrder = 1; return m; })();
 
+  buildSteps(root);
+  const crossings = buildCrossings(root); { const m = waterMaterial({ deep: '#5fb0a8', shallow: '#9fe0cf', opacity: 0.8 }); waters.push(m); for (const [a, b] of CANAL.x) mesh(new THREE.PlaneGeometry(b - a, CANAL.half * 2).rotateX(-Math.PI / 2).translate((a + b) / 2, CANAL.level, CANAL.z), m, { recv: false }); }
   const lake = buildLake(root, inst, { light: LITE, small: SMALL }); waters.push(...lake.waters);
 
   // ---- lửa trại trên bãi biển: chỉ cháy khi trời tối
@@ -169,27 +178,41 @@ export async function buildScenery(scene, { light = false, say }) {
 
   await say('Đang trồng hoa và cỏ');
   // ---- cỏ: chỉ mọc quanh người đi, các ô được dời theo bước chân
-  const GN = 5, GC = 11, GD = LITE ? 90 : light ? 105 : 430, tufts = new THREE.InstancedMesh(grassCard(undefined, undefined, LITE ? 1 : 2), grassMat('lawn'), GN * GN * GD), slots = Array(GN * GN).fill(''); tufts.frustumCulled = false; tufts.receiveShadow = true; const hue = new THREE.Color(), tipHue = C('#fff6c0'); root.add(tufts);
-  const sow = () => {
-    const ci = Math.floor(focus.x / GC), cj = Math.floor(focus.z / GC); let dirty = 0;
-    for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const s = (((i % GN) + GN) % GN) * GN + (((j % GN) + GN) % GN), k = i + ',' + j; if (slots[s] === k || dirty > 3 && slots[s]) continue; slots[s] = k; dirty++;
-      const q = rng(Math.abs(i * 7919 + j * 104729) + 11); q(); for (let n = 0; n < GD; n++) { const x = (i + q()) * GC, z = (j + q()) * GC, h = 0.7 + q() * 0.9, ok = x > -107.5 && x < B.x[1] - 0.5 && z > -73.5 && z < 97 && grassy(x, z, 0.1); dummy.position.set(x, ok ? gh(x, z) : -50, z); dummy.rotation.set(0, x * 11, 0); dummy.scale.setScalar(ok ? h : 0); dummy.updateMatrix(); tufts.setMatrixAt(s * GD + n, dummy.matrix); if (ok) { groundColor(x, z, hue); tufts.setColorAt(s * GD + n, hue.lerp(tipHue, 0.05 + 0.13 * q())); } } }
-    if (dirty) { tufts.instanceMatrix.needsUpdate = true; if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true; }
-  };
+  const hue = new THREE.Color(), tipHue = C('#eaf59a'), P0 = PADDY, D0 = DAISY.field, meadow = (x, z) => x > D0.x[0] && x < D0.x[1] && z > D0.z[0] && z < D0.z[1];
+  /** Cỏ cao thấp theo chỗ: sát lối đi cỏ ngắn, xa lối cỏ dày và cao, từng mảng đậm nhạt khác nhau. */
+  const lawn = (x, z, q, put, big) => { if (x < -107.5 || x > B.x[1] - 0.5 || z < -73.5 || z > 97 || Math.abs(z - CANAL.z) < 0.98 && x > CANAL.x[0][0] - 0.3 && x < CANAL.x[1][1] + 0.3 || !grassy(x, z, 0.06)) return; const w = 0.5 + 0.5 * Math.sin(x * 0.43 + 1.7 * Math.sin(z * 0.31)) * Math.sin(z * 0.37 + Math.sin(x * 0.21)), wild = Math.min(1, roadGap(x, z) / 2.6), y = gh(x, z); if (q() > 0.78 + 0.4 * w) return; groundColor(x, z, hue); hue.lerp(tipHue, 0.06 + 0.16 * q()); put(x, y - 0.012, z, q() * 6.28, big * (0.72 + 0.3 * q()), hue, 0.62 + 0.75 * wild * (0.35 + 0.65 * w) + (meadow(x, z) ? 0.35 : 0)); };
+  const K1 = LITE ? 1.6 : light ? 2.7 : 6, K2 = LITE ? 0.55 : light ? 0.95 : 1.9, scatter = (per, cell, big) => (i, j, q, put) => { for (let n = 0; n < per; n++) lawn((i + q()) * cell, (j + q()) * cell, q, put, big); };
+  const swards = [ // lớp gần: lá mảnh và dày; lớp xa: lá to và thưa, nối tiếp nhau
+    new Sward(root, { geo: clump({ n: LITE ? 11 : 18, h: 0.27, w: 0.024, spread: 0.36, seg: SMALL ? 2 : 3, lean: 0.62 }), mat: bladeMat({ root: 0.55, tipK: 0.5, fade: [8, 12] }), cell: 5, n: 5, per: Math.round(25 * K1), seed: scatter(Math.round(25 * K1), 5, 1) }),
+    new Sward(root, { geo: clump({ n: 13, h: 0.3, w: 0.06, spread: 0.6, seg: 1, lean: 0.6, seed: 3 }), mat: bladeMat({ root: 0.6, tipK: 0.45, fade: [22, 32], from: [7, 11] }), cell: 13, n: 5, per: Math.round(169 * K2), seed: scatter(Math.round(169 * K2), 13, 1.05) }),
+  ];
+  { // lúa: khóm cấy thẳng hàng, lá mảnh rủ ngọn, lác đác bông vàng; phía dưới là mặt nước ruộng và thảm lá
+    const inField = (x, z) => { if (!inRect(x, z, P0)) return false; const u = (x - P0.x[0]) % P0.cell[0], v = (z - P0.z[0]) % P0.cell[1]; return u > 0.75 && v > 0.75 && roadGap(x, z) > 0.6 && !FARMS.some(f => Math.hypot(f[0] - x, f[1] - z) < 6.6); }, tone = [C('#a9d63a'), C('#bfe04a'), C('#95c936')];
+    const plant = (dx, dz, big) => (i, j, q, put, cell) => { const X = i * cell, Z = j * cell; for (let x = Math.ceil(X / dx) * dx; x < X + cell; x += dx) for (let z = Math.ceil(Z / dz) * dz; z < Z + cell; z += dz) { if (!inField(x, z)) continue; const w = 0.5 + 0.5 * Math.sin(x * 0.19 + 2 * Math.sin(z * 0.11)); hue.copy(tone[0]).lerp(tone[1], w).lerp(tone[2], q() * 0.45); put(x + (q() - 0.5) * 0.07, gh(x, z) - 0.02, z + (q() - 0.5) * 0.06, q() * 6.28, big * (0.86 + q() * 0.26), hue); } };
+    const [ax, az, bx, bz] = LITE ? [0.62, 0.42, 1.1, 0.9] : light ? [0.46, 0.33, 0.92, 0.62] : [0.36, 0.24, 0.72, 0.48], near = (x, z) => x > P0.x[0] - 34 && x < P0.x[1] + 34 && z < P0.z[1] + 34, sowRice = (dx, dz, big, cell) => { const f = plant(dx, dz, big); return (i, j, q, put) => f(i, j, q, put, cell); }, fill = (dx, dz, cell) => (Math.ceil(cell / dx) + 1) * (Math.ceil(cell / dz) + 1);
+    swards.push(new Sward(root, { geo: clump({ n: LITE ? 9 : 12, h: 0.66, w: 0.021, spread: 0.13, seg: SMALL ? 2 : 3, lean: 0.42, droop: 0.22, vary: 0.2, seed: 5, ear: 0.16 }), mat: bladeMat({ root: 0.5, tip: '#fbffa0', tipK: 0.42, sway: 0.2, fade: [9, 12.4] }), cell: 5, n: 5, per: fill(ax, az, 5), seed: sowRice(ax, az, 1, 5), active: near }),
+      new Sward(root, { geo: clump({ n: 9, h: 0.64, w: 0.07, spread: 0.3, seg: 1, lean: 0.35, droop: 0.1, vary: 0.16, seed: 9, ear: 0.1 }), mat: bladeMat({ root: 0.52, tip: '#fbffa0', tipK: 0.42, sway: 0.2, fade: [34, 46], from: [8, 11.4] }), cell: 13, n: 7, per: fill(bx, bz, 13), seed: sowRice(bx, bz, 1, 13), active: near }));
+    // thảm lá: mặt gợn theo hàng cấy, để nhìn xa ruộng đặc và mượt
+    const pos = [], col = [], idx = [], c = new THREE.Color(), [cw, cd] = P0.cell; for (let X = P0.x[0]; X < P0.x[1] - 1; X += cw) for (let Z = P0.z[0]; Z < P0.z[1] - 1; Z += cd) { const nx = 16, nz = 14, base = pos.length / 3, x0 = X + 0.85, x1 = Math.min(P0.x[1], X + cw) - 0.12, z0 = Z + 0.85, z1 = Math.min(P0.z[1], Z + cd) - 0.12; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, e = i === 0 || j === 0 || i === nx || j === nz; pos.push(x, gh(x, z) + (e ? 0.02 : 0.42), z); c.copy(tone[2]).lerp(tone[1], 0.5 + 0.5 * Math.sin(x * 0.19 + 2 * Math.sin(z * 0.11))).multiplyScalar(e ? 0.45 : 0.86); col.push(c.r, c.g, c.b); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const mx = x0 + (x1 - x0) * (i + 0.5) / nx, mz = z0 + (z1 - z0) * (j + 0.5) / nz; if (roadGap(mx, mz) < 0.9 || FARMS.some(f => Math.hypot(f[0] - mx, f[1] - mz) < 7.2)) continue; const a = base + j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const up = new Float32Array(pos.length); for (let i = 1; i < up.length; i += 3) up[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+    const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon('#ffffff').gradientMap }); m.customProgramCacheKey = () => 'rice-rug'; m.onBeforeCompile = s => { cloudShade(s); s.vertexShader = 'varying vec3 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; transformed.y -= .2 * (1. - smoothstep(7., 12., distance(position.xz, cameraPosition.xz)));'); s.fragmentShader = 'varying vec3 vR;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float far = distance(vR, cameraPosition), row = .5 + .5 * sin(vR.x * 6.2831 / ${(ax).toFixed(2)}), blur = smoothstep(34., 12., far), n = fract(sin(dot(floor(vR.xz * vec2(9., 5.)), vec2(12.9, 78.2))) * 43758.5); float g = sin(dot(vR.xz, vec2(.21, .13)) - uTime * 1.25); diffuseColor.rgb *= (1. - .34 * (1. - row) * blur) * (.93 + .14 * n * blur) * (1. + .07 * g); }`); }; mesh(g, m); }
+  const sow = camera => { uFoot.value.set(focus.x, gh(focus.x, focus.z), focus.z); for (const s of swards) s.update(focus.x, focus.z, camera); };
 
   // ---- hoa: luống bốn mùa, hoa dại, hoa trên mũi đất
   const bloomTex = paint(64, 64, g => { g.translate(32, 32); g.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { g.rotate(1.2566); g.beginPath(); g.ellipse(0, 15, 10, 14, 0, 0, 6.28); g.fill(); } g.fillStyle = '#ffcc33'; g.beginPath(); g.arc(0, 0, 7, 0, 6.28); g.fill(); });
   const head = (y, s) => new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2 + 0.6).translate(0, y, 0);
   const bloom = merge([head(0.34, 0.25), head(0.26, 0.2).rotateY(2).translate(0.13, 0, 0.09)]), petals = toon('#ffffff', { map: bloomTex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.1 });
+  const real = flower({ petals: 6, heads: 2 }), realMat = flowerMat(), blossoms = (list, far) => { inst(real, realMat, list, plant, { color: k => k.c, to: LITE ? 9 : SMALL ? 13 : 20 }); inst(bloom, petals, list, plant, { color: k => k.c, from: LITE ? 9 : SMALL ? 13 : 20, to: far }); };
   const plant = (o, k) => { o.position.set(k.x, gh(k.x, k.z) + (k.y ?? 0), k.z); o.rotation.y = k.x * 9; o.scale.setScalar(k.s); };
   { const beds = [], base = []; for (const s of SEASONS) for (let z = s.z[0]; z < s.z[1]; z += 0.36) for (let x = s.x[0]; x < s.x[1]; x += 0.34) { const px = x + r() * 0.25, pz = z + r() * 0.25; if (roadGap(px, pz) < 0.35 || Math.hypot(px - FOUNTAIN.x, pz - FOUNTAIN.z) < 6.4) continue; const band = Math.floor((pz * 0.55 + 1.6 * Math.sin(px * 0.5) + 30)) % 3; beds.push({ x: px, z: pz, c: s.colors[r() < 0.9 ? band : (band + 1) % 3], s: 0.95 + r() * 0.7 }); if (r() < 0.12) base.push({ x: px, z: pz, s: 0.34 + r() * 0.12 }); }
     for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 1.45; beds.push({ x: SCHOOL_COURT.x + Math.cos(a) * d, z: SCHOOL_COURT.z + Math.sin(a) * d, y: 0.42, c: d > 1 ? '#ffffff' : d > 0.55 ? '#ffb3cd' : '#ff7fa8', s: 0.9 + r() * 0.5 }); }
     for (const [x, z] of [...Array(130)].map(() => [-88.5 + r() * 25, 11.6 + r() * 19.6])) { const e = Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz); if (e > 1.06 && e < 1.25 && roadGap(x, z) > 0.2) for (let k = 0; k < 5; k++) beds.push({ x: x + r() * 0.5, z: z + r() * 0.5, c: ['#8f7fe8', '#b39df5', '#ffffff'][k % 3], s: 1.1 + r() * 0.8 }); } // diên vĩ quanh hồ
-    inst(bloom, petals, beds, plant, { color: k => k.c, to: LITE ? 62 : 120 }); lush(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12, leaf, base, plant, { color: () => '#5fae55' }); }
+    blossoms(beds, LITE ? 62 : 120); lush(26, 0.6, ball(0, 0.25, 0, 0.9, 0.35), 12, leaf, base, plant, { color: () => '#5fae55' }); }
   { const wild = []; for (let i = 0; i < 520; i++) { const headland = i % 4 === 0, cx = headland ? HEADLAND.x + (r() - 0.5) * 40 : B.x[0] + r() * spanX, cz = headland ? HEADLAND.z + (r() - 0.5) * 40 : B.z[0] + r() * (spanZ - 40), c = headland ? ['#ff9cc6', '#ffd0e2', '#ffe25a'][i % 3] : ['#ffffff', '#ffe25a', '#b9c8ff', '#ffb3cd'][Math.floor(r() * 4)]; for (let k = 0; k < 9; k++) { const x = cx + (r() - 0.5) * 2, z = cz + (r() - 0.5) * 2; if (x > -107 && x < B.x[1] - 1 && grassy(x, z, 0.15) && gh(x, z) > waterLevel(x, z)) wild.push({ x, z, c, s: 0.55 + r() * 0.5 }); } }
     { const D = DAISY.field; for (let i = 0; i < (LITE ? 1800 : 4600); i++) { const x = D.x[0] + r() * (D.x[1] - D.x[0]), z = D.z[0] + r() * (D.z[1] - D.z[0]); if (Math.sin(x * 0.7 + Math.sin(z * 0.5) * 2) + r() * 1.3 > 0.25 && grassy(x, z, 0.1)) wild.push({ x, z, c: i % 9 ? '#ffffff' : ['#ffe25a', '#ffc4dc'][i % 2], s: 0.36 + r() * 0.28 }); } }
     for (const [x0, z0, x1, z1, n] of [[-43.2, 36, -42.9, 48, 60], [-49.1, 34, -48.9, 46, 60], [138.9, -70, 139.4, -20, 170], [142.6, -70, 143.1, -20, 170]]) for (let i = 0; i < n; i++) wild.push({ x: x0 + r() * (x1 - x0), z: z0 + r() * (z1 - z0), c: ['#ffffff', '#ffe25a', '#8fb2ff', '#ffb3cd'][i % 4], s: 0.6 + r() * 0.5 });
-    inst(bloom, petals, wild, plant, { color: k => k.c, to: LITE ? 38 : 80 }); }
+    blossoms(wild, LITE ? 38 : 80); }
 
   // ---- đá: vách mũi đất, bãi đá dưới chân vách, đá ven hồ
   { const rough = seed => boulder(seed, LITE ? 1 : 2);
@@ -243,7 +266,7 @@ export async function buildScenery(scene, { light = false, say }) {
       transformed.y = position.y + mod(seed * 7.3 - uTime * ${additive ? '-.16' : '.32'}, 4.5) + .1; transformed.x += sin(uTime * .7 + seed * 3.) * .7; transformed.z += cos(uTime * .5 + seed * 2.) * .7;`); }; m.customProgramCacheKey = () => 'mote' + additive;
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; root.add(pts); return m;
   };
-  const sakura = TREES.filter(t => t.kind === 'sakura'); motes(Math.max(1, sakura.length * 16), '#ffc4da', 0.1, false, sakura.map(t => [t.x, t.z, 8]));
+  waters.push(...buildFountain(root)); const koi = buildKoi(root), petalFall = buildPetals(root); waters.push(petalFall.material);
   { const f = []; for (let i = 0; i < 900; i++) { const z = -66 + r() * 100, side = r() < 0.5 ? -1 : 1; f.push({ x: WATER.river.center(z) + side * (4.4 - 3.4 * r() * r()), z, s: 0.5 + r() * 0.8 }); } inst(new THREE.CircleGeometry(0.09, 5).rotateX(-Math.PI / 2), toon('#ffd3e2', { emissive: '#ffb3cd', emissiveIntensity: 0.15 }), f, (o, k) => { o.position.set(k.x, riverLevel(k.z) + 0.015, k.z); o.scale.set(k.s, 1, k.s); }, { recv: false }); } // cánh hoa trôi trên sông
   const fireflies = motes(260, '#fff2b0', 0.13, true, [[p.x, p.z, 26], [DOOR.x, DOOR.z, 4], [78, 21, 26], [68, -30, 20], [46, -20, 16], [76, -60, 14]]);
 
@@ -256,13 +279,14 @@ export async function buildScenery(scene, { light = false, say }) {
       for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05; town.storeMaterial.emissiveIntensity = 0.42 + k.glow * 0.45;
       bulb.emissiveIntensity = k.glow; halo.opacity = k.glow * 0.6; pool.opacity = k.night ? 0.55 : k.glow * 0.16; pools.visible = k.glow > 0.3; ray.opacity = k.night ? 0.42 : k.glow > 0.5 ? 0.12 : 0; beam.visible = ray.opacity > 0; fireflies.opacity = k.night ? 1 : 0.15;
       for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.moon ? 0.2 : k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
-      fire.visible = k.glow >= 1; sea.uniforms.uSun.value.set(...k.dir).normalize(); lake.setTime(k); vista.setTime(k);
+      fire.visible = k.glow >= 1; for (const w of [sea, pond, stream]) w.uniforms.uSun.value.set(...k.dir).normalize(); lake.setTime(k); vista.setTime(k); crossings.setTime?.(k);
     },
     update(dt, camera) {
-      uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; sow(); vista.update(dt);
-      crowd.update(focus.x, focus.z, camera);
+      uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; vista.update(dt); koi.update(focus.x, focus.z); petalFall.update(focus.x, focus.z);
+      crowd.update(focus.x, focus.z, camera); sow(camera);
       beam.rotation.y = t * 0.35; if (fire.visible) fire.children.forEach((f, i) => { const u = f.userData; if (u.flame) { f.scale.set(1 + 0.14 * Math.sin(t * 9 + i * 2), 1 + 0.22 * Math.sin(t * 11 + i * 1.7) + 0.08 * Math.sin(t * 23 + i), 1); f.rotation.z = 0.09 * Math.sin(t * 5 + i * 2.3); } else f.material.opacity = u.o * (0.9 + 0.1 * Math.sin(t * 13)); });
-      town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; const u = b.userData; if (u.drift) { const o = Math.sin(t * 0.7 / u.drift + i) * u.drift; b.position.x = u.x + Math.cos(u.a) * o; b.position.z = u.z - Math.sin(u.a) * o; } });
+      { const now = Date.now() / 1000 + (this.boatSkip ?? 0), shift = Math.floor(now / SHIFT); if (this.shift === undefined || shift !== this.shift && Math.hypot(focus.x - 78, focus.z - 80) > 75) { this.shift = shift; moored.length = 0; moored.push(...mooring(shift)); } // chỉ đổi chỗ đậu khi không ai đứng nhìn
+        town.boats.forEach((b, i) => { const p = i < 6 ? moored[i] : voyage(i - 6, now); b.visible = !!p; if (!p) return; b.position.set(p.x, LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09, p.z); b.rotation.set(Math.sin(t * 0.9 + i) * 0.035, p.a, Math.sin(t * 0.7 + i * 3) * 0.02); }); }
       town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });
       // tàu chạy qua khu ven biển rồi nghỉ một lát trong hầm; gác chắn hạ khi tàu tới gần
       const T = 46, u = (Date.now() / 1000 + (this.trainSkip ?? 0)) % (2 * T), dir = u < T ? 1 : -1, x = dir > 0 ? -110 + (u / T) * 260 : 150 - ((u - T) / T) * 260; town.train.forEach((m, i) => { m.position.set(x - (i ? 12.3 : 0), RAIL.y + 0.08, RAIL.z); m.visible = m.position.x > -80 && m.position.x < 114; });

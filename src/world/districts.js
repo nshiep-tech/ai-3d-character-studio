@@ -8,6 +8,7 @@ import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { shop, storeMaterial } from './storefront.js';
 import { house } from './homes.js';
 import { tramCar } from './tram.js';
+import { stoneBridge, archBridge, headlandLight, pierLight } from './crossings.js';
 import { boat, yacht, ferry, lanternBoat, rowboat } from './boats.js';
 import { pagoda, toriiGate, wisteria, carpRope, carBody } from './scenic.js';
 import { groundHeight as gh } from './terrain.js';
@@ -89,7 +90,8 @@ export function buildDistricts(root) {
   }
 
   // ---- công viên: cầu vòng, đình, ghế
-  for (const b of BRIDGES) { const k = kit(b.id === 'park-bridge' ? 'park' : b.id === 'coast-bridge' ? 'seaside' : 'riverside'), len = b.to - b.from, n = b.rise ? 24 : 9, Y = t => b.base + 0.04 + b.rise * Math.sin(Math.PI * t), P = (t, o, y) => (b.axis === 'z' ? [b.at + o, y, b.from + len * t] : [b.from + len * t, y, b.at + o]), wood = !!b.rise;
+  for (const b of BRIDGES) { const k = kit(b.id === 'coast-bridge' ? 'seaside' : 'riverside'); if (b.id === 'river-bridge') stoneBridge(k, b); if (b.id === 'coast-bridge') archBridge(k, b); }
+  for (const b of BRIDGES.filter(q => q.id === 'park-bridge')) { const k = kit(b.id === 'park-bridge' ? 'park' : b.id === 'coast-bridge' ? 'seaside' : 'riverside'), len = b.to - b.from, n = b.rise ? 24 : 9, Y = t => b.base + 0.04 + b.rise * Math.sin(Math.PI * t), P = (t, o, y) => (b.axis === 'z' ? [b.at + o, y, b.from + len * t] : [b.from + len * t, y, b.at + o]), wood = !!b.rise;
     for (let i = 0; i < n; i++) { const a = i / n, c = (i + 1) / n, H = b.half, q = (o0, o1, y0, y1) => k.quad(P(a, o0, Y(a) + y0), P(a, o1, Y(a) + y1), P(c, o1, Y(c) + y1), P(c, o0, Y(c) + y0), wood ? 'plank' : 'plain', wood ? '#e0b48c' : '#9c9eb2'); q(H, -H, 0, 0); q(-H, -H, 0, -0.35); q(H, H, -0.35, 0); q(-H, H, -0.35, -0.35);
       for (const s of [-1, 1]) { const o = s * (H + 0.05); k.beam(P(a, o, Y(a) + 0.95), P(c, o, Y(c) + 0.95), 0.12, wood ? '#e0523f' : '#f4eee6'); k.beam(P(a, o, Y(a) + 0.5), P(c, o, Y(c) + 0.5), 0.07, wood ? '#e0523f' : '#f4eee6'); if (i % (wood ? 2 : 1) === 0) k.beam(P(a, o, Y(a) - 0.3), P(a, o, Y(a) + 1.1), 0.15, wood ? '#c8402f' : '#e6e0e6'); } }
     if (!wood) for (const t of [0.3, 0.7]) { const p = P(t, 0, 0); k.at(p[0], b.base - 4, p[2], 0, q => q.box(1, 3.7, b.half * 1.8, 0, 0, 0, 'block', '#d9d5dd', 2)); } }
@@ -104,7 +106,7 @@ export function buildDistricts(root) {
     k.at(TOWER.x, y, TOWER.z, 0, q => { q.box(3.6, 0.5, 3.6, 0, -0.3, 0, 'block', '#cfcbd6', 2); for (const a of [-1.2, 1.2]) for (const b of [-1.2, 1.2]) q.beam([a * 1.25, 0, b * 1.25], [a, 6.4, b], 0.24, '#f4eee6'); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { q.beam([-1.4, i * 2.1 + 0.2, s * 1.4], [1.3, i * 2.1 + 2.2, s * 1.3], 0.1, '#e6e0ea'); q.beam([s * 1.4, i * 2.1 + 2.2, -1.3], [s * 1.4, i * 2.1 + 0.2, 1.4], 0.1, '#e6e0ea'); } q.box(4, 0.2, 4, 0, 6.4, 0, 'plank'); q.box(3, 2, 3, 0, 6.6, 0, 'window'); for (const s of [-1.95, 1.95]) { q.box(4, 0.08, 0.08, 0, 7.5, s, 'plain', WOOD); q.box(0.08, 0.08, 4, s, 7.5, 0, 'plain', WOOD); } q.hip(3, 3, 8.6, 1.5, 0.7, '#7a5a5c'); q.cyl(0.05, 0.05, 1.6, 0, 10, 0, '#cfd3de', 6); }); }
 
   // ---- vườn hoa: đài phun nước, chòi lục giác
-  { const k = kit('flower'); k.at(FOUNTAIN.x, 0, FOUNTAIN.z, 0, q => { q.cyl(2.1, 2.1, 0.55, 0, 0, 0, '#f2ede8', 20); q.cyl(1.85, 1.85, 0.03, 0, 0.56, 0, '#8fd3ee', 20); q.cyl(0.35, 0.22, 1.3, 0, 0.5, 0, '#f2ede8', 10); q.cyl(0.3, 1.05, 0.3, 0, 1.6, 0, '#f2ede8', 16); q.cyl(0.16, 0.12, 0.8, 0, 1.9, 0, '#f2ede8', 8); q.cyl(0.15, 0.5, 0.18, 0, 2.6, 0, '#f2ede8', 12); });
+  { const k = kit('flower'); 
     k.at(GAZEBO.x, 0, GAZEBO.z, 0, q => { q.cyl(3.3, 3.2, 0.16, 0, 0, 0, '#efe9e4', 12); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, b = a + Math.PI / 3, P = (t, y) => [Math.cos(t) * GAZEBO.r, y, Math.sin(t) * GAZEBO.r]; q.cyl(0.13, 0.11, 2.9, P(a, 0)[0], 0.1, P(a, 0)[2], '#ffffff', 8); q.beam(P(a, 2.9), P(b, 2.9), 0.18, '#ffffff'); if (i !== 4 && i !== 1) { q.beam(P(a, 0.85), P(b, 0.85), 0.09, '#ffffff'); q.beam(P(a, 0.4), P(b, 0.4), 0.07, '#ffffff'); } } q.cyl(3.5, 0.5, 1.5, 0, 2.98, 0, '#8d97b8', 6, 'tile'); q.cyl(0.55, 0.05, 0.7, 0, 4.48, 0, '#6a7598', 6); }); }
 
   // ---- bến cá: kè, cầu tàu, chợ cá, thuyền
@@ -114,9 +116,9 @@ export function buildDistricts(root) {
     for (let i = 0; i < 16; i++) { const x = 60 + r() * 22, z = 63 + r() * 6.5; if (Math.abs(x - 66) < 3) continue; k.box(0.8, 0.45, 0.55, x, Y, z, 'plank', ['#8fc0e8', '#ffffff', '#f5c86a'][i % 3]); if (i % 2) k.box(0.8, 0.45, 0.55, x + 0.1, Y + 0.45, z, 'plank', '#8fc0e8'); }
     for (let i = 0; i < 7; i++) k.cyl(0.18, 0.24, 0.55, 59.5 + i * 7.2, Y, 71.2, '#5a5570', 8);
     // đê chắn sóng và đèn đỏ
-    for (let i = 0; i < 26; i++) { const a = i / 25, x = 106 - a * a * 22, z = 74 + a * 32; k.at(x, 0, z, -34 * a, q => q.box(3.4, 5.4, 2.2, 0, -9.2 + (i % 2) * 0.05, 0, 'rock', '#dcd8e2')); } k.cyl(0.9, 0.6, 4.6, 84, -4, 106, '#e2574c', 10); k.cyl(0.5, 0.5, 0.8, 84, 0.6, 106, '#fff4c4', 8);
+    for (let i = 0; i < 26; i++) { const a = i / 25, x = 106 - a * a * 22, z = 74 + a * 32; k.at(x, 0, z, -34 * a, q => q.box(3.4, 5.4, 2.2, 0, -9.2 + (i % 2) * 0.05, 0, 'rock', '#dcd8e2')); } pierLight(k, 84, -4.8, 106);
     // hải đăng và nhà canh đèn
-    const L = LIGHTHOUSE, by = gh(L.x, L.z); k.at(L.x, by, L.z, 0, q => { q.cyl(2.9, 2.7, 0.7, 0, -0.4, 0, '#d9d5dd', 20); q.cyl(1.95, 1.35, 10.4, 0, 0.2, 0, '#fffdf8', 20); for (const y of [2.4, 5, 7.6]) q.window(0, y, 1.93 - y * 0.055, 0.55, 0.95); q.window(0, 0.3, 1.96, 1, 2, 'door'); q.cyl(1.4, 1.95, 0.6, 0, 10.5, 0, '#4a4560', 20); q.cyl(2.05, 2.05, 0.16, 0, 11.1, 0, '#f2ede8', 20); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; q.box(0.05, 0.9, 0.05, Math.sin(a) * 1.95, 11.2, Math.cos(a) * 1.95, 'plain', DARK); } q.cyl(1.98, 1.98, 0.06, 0, 12.05, 0, '#d8483f', 20); q.cyl(1.05, 1.05, 0.5, 0, 11.2, 0, '#d8483f', 14); q.cyl(1.5, 0.12, 1.25, 0, 13.4, 0, '#d8483f', 14); q.cyl(0.16, 0.16, 0.5, 0, 14.5, 0, '#4a4560', 8); });
+    headlandLight(k);
     k.at(-95.5, gh(-95.5, 73), 73, 0, q => { q.box(5.6, 2.9, 3.8, 0, -0.3, 0, 'plaster', '#fffdf6'); q.window(-1.4, 0.7, 1.9, 1.5, 1.2); q.window(1.2, 0, 1.9, 1.1, 2, 'door'); q.box(5.66, 0.8, 3.86, 0, -0.3, 0, 'siding', '#e8d2c0', 2); for (const a of [90, 180, -90]) q.at(0, 0, 0, a, u => { for (const x of a === 180 ? [-1.4, 1.4] : [0]) u.window(x, 0.85, a === 180 ? 1.9 : 2.8, 1.4, 1.1); }); q.hip(5.6, 3.8, 2.6, 1.4, 0.5, '#e0604e'); });
     // đường tàu, dây điện tàu, đường ngang, cửa hầm
     const RY = RAIL.y; k.box(RAIL.x[1] - RAIL.x[0], 0.12, 2.9, (RAIL.x[0] + RAIL.x[1]) / 2, RY - 0.08, RAIL.z, 'plain', '#b9aeb0'); for (const s of [-0.62, 0.62]) k.box(RAIL.x[1] - RAIL.x[0], 0.11, 0.08, (RAIL.x[0] + RAIL.x[1]) / 2, RY + 0.05, RAIL.z + s, 'plain', '#8a7a80'); for (let x = RAIL.x[0]; x < RAIL.x[1]; x += 1.1) k.box(0.26, 0.05, 2.1, x, RY + 0.03, RAIL.z, 'plain', '#7d6058');

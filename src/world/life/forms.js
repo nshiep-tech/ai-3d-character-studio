@@ -27,15 +27,23 @@ function warp(g, key, rule) {
 /** Lông mày nam dày hơn: nở quanh đường giữa của chính nó. */
 function brows(g) { const P = g.attributes.position, xs = Array.from({ length: P.count }, (_, i) => [P.getX(i), P.getY(i)]); let i = 0; return warp(g, 'man', p => { const x = P.getX(i), near = xs.filter(q => Math.abs(q[0] - x) < .007), m = near.reduce((s, q) => s + q[1], 0) / near.length; i++; p.y = m + (p.y - m) * 1.55 - .004; manFace(p); }); }
 /** Quần dài: lấy phần chân của thân, nới ra thành ống quanh trục đùi, gối, cổ chân. */
-function trousers(g) {
-  const c = cache.get(g) ?? cache.set(g, {}).get(g); if (c.pants) return c.pants; const P = g.attributes.position, N = g.attributes.normal, I = g.index, keep = [], n = new THREE.BufferGeometry(), out = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3);
-  for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(q => I.getX(t + q)); if (k.every(i => P.getY(i) < 1.03 && P.getY(i) > .085 && Math.abs(P.getX(i)) < .26)) keep.push(...k); }
+function trousers(g, short = false) {
+  const id = short ? 'shorts' : 'pants', lo = short ? .6 : .085, c = cache.get(g) ?? cache.set(g, {}).get(g); if (c[id]) return c[id]; const P = g.attributes.position, N = g.attributes.normal, I = g.index, keep = [], n = new THREE.BufferGeometry(), out = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3);
+  for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(q => I.getX(t + q)); if (k.every(i => P.getY(i) < 1.03 && (short || P.getY(i) > lo) && Math.abs(P.getX(i)) < .26) && k.some(i => P.getY(i) > lo)) keep.push(...k); }
   for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), s = Math.sign(x) || 1, hip = ss(.80, .90, y), kn = Math.max(0, Math.min(1, (y - .105) / .425)), th = Math.max(0, Math.min(1, (y - .53) / .365)), cx = s * (y > .53 ? .056 + .021 * th : .045 + .011 * kn), cz = y > .53 ? -.005 + .007 * th : -.027 + .022 * kn;
-    let dx = x - cx, dz = z - cz; const r = Math.hypot(dx, dz) || 1e-4, R = Math.max(r + .011, y > .53 ? .067 + .02 * th : .062 + .005 * kn); dx *= R / r; dz *= R / r; let px = cx + dx, pz = cz + dz; if (px * s < .003) px = s * .003; const e = .017 - .013 * ss(.9, .95, y);
+    const x = P.getX(i), y = short ? Math.max(lo, P.getY(i)) : P.getY(i), z = P.getZ(i), s = Math.sign(x) || 1, hip = ss(.80, .90, y), kn = Math.max(0, Math.min(1, (y - .105) / .425)), th = Math.max(0, Math.min(1, (y - .53) / .365)), cx = s * (y > .53 ? .056 + .021 * th : .045 + .011 * kn), cz = y > .53 ? -.005 + .007 * th : -.027 + .022 * kn;
+    let dx = x - cx, dz = z - cz; const r = Math.hypot(dx, dz) || 1e-4, R = short ? Math.max(r + .012, .092 + .012 * (1 - th)) : Math.max(r + .011, y > .53 ? .067 + .02 * th : .062 + .005 * kn); dx *= R / r; dz *= R / r; let px = cx + dx, pz = cz + dz; if (px * s < .003) px = s * .003; const e = .017 - .013 * ss(.9, .95, y);
     v.set(x + N.getX(i) * e, y + N.getY(i) * e * .4, z + N.getZ(i) * e); px += (v.x - px) * hip; pz += (v.z - pz) * hip; out.set([px, y < .15 ? .15 - (.15 - y) * 1.75 : y, pz], i * 3); nor.set([N.getX(i), N.getY(i) * .4, N.getZ(i)], i * 3);
   }
-  for (const a of ['uv', 'skinIndex', 'skinWeight']) n.setAttribute(a, g.attributes[a]); n.setAttribute('position', new THREE.BufferAttribute(out, 3)); n.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); n.setIndex(keep); n.computeVertexNormals(); return c.pants = n;
+  for (const a of ['uv', 'skinIndex', 'skinWeight']) n.setAttribute(a, g.attributes[a]); n.setAttribute('position', new THREE.BufferAttribute(out, 3)); n.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); n.setIndex(keep); n.computeVertexNormals(); return c[id] = n;
+}
+/** Chân trần đi biển: tô lại phần tất trên ảnh da bằng màu da đùi. */
+let bare = null;
+function barelegs(map, g) {
+  if (bare) return bare; const im = map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const P = g.attributes.position, T = g.attributes.uv, I = g.index, W = c.width, H = c.height, px = i => [T.getX(i) * W, T.getY(i) * H]; let R = 0, G = 0, B = 0, n = 0;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 1 || Math.abs(P.getX(i)) < .32 || Math.abs(P.getX(i)) > .48) continue; const d = x.getImageData(...px(i).map(Math.floor), 1, 1).data; R += d[0]; G += d[1]; B += d[2]; n++; } x.fillStyle = x.strokeStyle = `rgb(${[R, G, B].map(v => Math.round(v / n))})`; x.lineWidth = W / 256; x.lineJoin = 'round';
+  for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(q => I.getX(t + q)); if (!k.some(i => P.getY(i) < .84 && Math.abs(P.getX(i)) < .22)) continue; x.beginPath(); k.forEach((i, j) => (j ? x.lineTo(...px(i)) : x.moveTo(...px(i)))); x.closePath(); x.fill(); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = map.colorSpace; t.name = 'da-chan-tran'; return bare = t;
 }
 // ---- nếp nhăn, râu: vẽ thẳng lên ảnh da mặt, tìm chỗ vẽ theo vị trí trên khuôn mặt
 const faces = {};
@@ -50,10 +58,10 @@ function facePaint(map, g, kind) {
 }
 /** Tham số cho loadAnime: kiểu tóc, cách nắn lưới, ảnh da mặt. */
 export function shaper(f) {
-  const man = f.sex === 'm', grown = man && f.age !== 'child', kind = f.age === 'elder' ? (man ? 'elder-m' : 'elder') : f.age === 'middle' ? (man ? 'middle-m' : 'middle') : null;
-  return { hair: man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man,
+  const beach = !!f.wear.beach, man = f.sex === 'm', grown = man && f.age !== 'child', kind = f.age === 'elder' ? (man ? 'elder-m' : 'elder') : f.age === 'middle' ? (man ? 'middle-m' : 'middle') : null;
+  return { beach, hair: man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man,
     simple: (g, n) => { const s = simple(g, n); if (!man) return s; if (n === 'brow') return brows(s); if (FACE.test(n)) return grown ? warp(s, 'man', manFace) : s; const r = RULES[n === 'hairback' ? '' : n]; if (!grown && n === 'shoes') return s; return !r ? s : !grown && n === 'body' ? warp(s, 'boy', (p, top) => chest(p, top, .074)) : warp(s, 'man', r); },
-    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : map), pants: man ? g => trousers(g) : null };
+    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : n === 'body' && beach ? barelegs(map, g) : map), pants: man || beach ? g => trousers(g, beach) : null };
 }
 /** Tỉ lệ xương: vai, đầu. Hoạt ảnh chỉ xoay xương nên các số này giữ nguyên. */
 export function build(me, f) { const k = frame(f), b = me.bones; b.L_UpperArm.position.x += k.shoulder; b.R_UpperArm.position.x -= k.shoulder; b.Head.scale.setScalar(k.head); if (k.broad) for (const n of ['Spine1']) b[n].scale.set(k.broad, 1, k.broad); me.stoop = k.stoop ?? 0; return k; }

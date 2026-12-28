@@ -1,6 +1,6 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
 import { DETAILS, GIRTH } from './detailplan.js';
-import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, FALLS } from './layout.js';
+import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, FALLS, TUNNEL, CABLE, CANAL, DOCKS } from './layout.js';
 import { groundHeight, waterLevel, slope as slopeAt } from './terrain.js';
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -8,7 +8,7 @@ const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az
 const far = (x, z, b) => Math.hypot(Math.max(b[0] - x, 0, x - b[1]), Math.max(b[2] - z, 0, z - b[3])), HULL = ROADS.map(r => { const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; return [Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]; });
 export const roadGap = (x, z) => { let d = Infinity; for (const [k, r] of ROADS.entries()) if (far(x, z, HULL[k]) < d) for (let i = 1; i < r.points.length; i++) d = Math.min(d, segDist(x, z, r.points[i - 1], r.points[i]) - r.width / 2); return d; };
 /** Mặt đường vẽ cao hơn mặt đất vài phân: nâng nhân vật lên đúng bằng ấy để giày không lún. */
-export const paveLift = (x, z) => { let y = 0; for (const [k, r] of ROADS.entries()) { if (far(x, z, HULL[k]) > 0) continue; const h = r.kind === 'asphalt' ? 0.065 : 0.045; if (h > y) for (let i = 1; i < r.points.length; i++) if (segDist(x, z, r.points[i - 1], r.points[i]) < r.width / 2) { y = h; break; } } if (!y && PLAZAS.some(p => x > p.x[0] && x < p.x[1] && z > p.z[0] && z < p.z[1])) y = 0.025; if (!y && x > -42.8 && x < 34.6 && z > 16 && z < 24) y = 0.035; return y; };
+export const paveLift = (x, z) => { let y = 0; for (const [k, r] of ROADS.entries()) { if (far(x, z, HULL[k]) > 0) continue; const h = r.kind === 'asphalt' ? 0.065 : 0.045; if (h > y) for (let i = 1; i < r.points.length; i++) if (segDist(x, z, r.points[i - 1], r.points[i]) < r.width / 2) { y = h; if (r.kind === 'stone') y += 0.085 * Math.max(0, Math.min(1, (slopeAt(x, z) - 0.12) / 0.14)); break; } } if (!y && PLAZAS.some(p => x > p.x[0] && x < p.x[1] && z > p.z[0] && z < p.z[1])) y = 0.025; if (!y && x > -42.8 && x < 34.6 && z > 16 && z < 24) y = 0.035; return y; };
 export const inRect = (x, z, r, pad = 0) => x > r.x[0] - pad && x < r.x[1] + pad && z > r.z[0] - pad && z < r.z[1] + pad;
 export const moduleRects = MODULES.filter(m => m.footprint).map(m => toWorldRect(m, m.footprint.x, m.footprint.z));
 
@@ -39,7 +39,7 @@ export const WALLS = [
   ...[[-18, -6], [-29.5, -17.5], [-51, -39.5], [-62, -50]].flatMap(([a, b]) => [[-49.2, 1], [-42.8, -1]].flatMap(([x]) => [wall('block', 1.25, x, a + 0.4, x, (a + b) / 2 - 1), wall('block', 1.25, x, (a + b) / 2 + 1, x, b - 0.4)])),
   wall('school', 1.5, -22, -5, 11, -5), wall('school', 1.5, 17, -5, 35.3, -5), wall('school', 1.5, -22, -50, -22, -5), wall('school', 1.5, 35.3, -50, 35.3, -5),
   wall('rail', 1, -60, 61.6, -49, 61.6), wall('rail', 1, -43, 61.6, 11.6, 61.6), wall('rail', 1, 16.4, 61.6, 18.2, 61.6),
-  wall('rail', 1, 39.2, -58, 39.2, -4), wall('rail', 1, 39.2, 4, 39.2, 34), wall('rail', 1, 53, -38, 53, -4), wall('rail', 1, 53, 4, 53, 34),
+  wall('rail', 1, 39.2, -58, 39.2, -15), wall('rail', 1, 39.2, -13, 39.2, -4), wall('rail', 1, 39.2, 4, 39.2, 34), wall('rail', 1, 53, -38, 53, -4), wall('rail', 1, 53, 4, 53, 34),
   wall('wood', 1, -96, 88, -80, 91), wall('wood', 1, -103, 80, -96, 88), wall('wood', 1, -80, 91, -72, 85),
 ];
 
@@ -62,7 +62,7 @@ function bridge(id, axis, from, to, at, half, base, rise) {
   return { id, axis, from, to, at, half, base, rise, slabs, rails };
 }
 export const BRIDGES = [
-  bridge('park-bridge', 'z', 13, 30, -72, 1.1, 0, 1.1), bridge('river-bridge', 'x', 37, 55, 0, 3.4, 0, 0), bridge('coast-bridge', 'x', 37, 55, 53.5, 2.9, LEVEL.terrace, 0),
+  bridge('park-bridge', 'z', 13, 30, -72, 1.1, 0, 1.1), bridge('river-bridge', 'x', 37, 55, 0, 3.4, 0, 0.9), bridge('coast-bridge', 'x', 37, 55, 53.5, 2.9, LEVEL.terrace, 0),
 ];
 /** Cầu tàu của bến cá, sàn -3,1 m. */
 export const PIERS = [62, 76, 90].map(x => ({ x: [x, x + 2.6], z: [71, 90], y: LEVEL.terrace - 0.1 }));
@@ -104,7 +104,9 @@ function trees() {
   }
   return l.filter(t => !open(t.x, t.z)).concat([['wild', 'broad', 112.6, -20.5, 1.5], ['sky', 'broad', 123.4, 36.6, 1.45], ['wild', 'broad', 146.5, -72.4, 1.4], ['wild', 'maple', 113.4, -33, 1.1], ['sky', 'sakura', 121.6, 26, 1.15]].map(([zone, kind, x, z, s]) => ({ zone, kind, x, z, s }))).filter(t => roadGap(t.x, t.z) > 0.55 && !moduleRects.some(q => inRect(t.x, t.z, q, 0.5)) && !HOUSES.some(h => inRect(t.x, t.z, houseRect(h), 0.5)));
 }
-export const TREES = trees();
+export const TREES = trees().filter(t => !(Math.abs(t.z - TUNNEL.z) < 5 && (t.x > 53 && t.x < 61 || t.x > 104 && t.x < 116)) && !(t.x > 161 && t.z > 14 && t.z < 28) && !(t.x > 168 && t.z > -48 && t.z < 0) && !(Math.abs(t.z - CANAL.z) < 1.5 && t.x > 122));
+// lối mới (hầm, ga cáp treo) thêm sau khi trồng cây để cây khu cũ giữ nguyên chỗ
+for (const r of [{ id: 'tunnel-west', width: 2.4, kind: 'trail', points: [[54.5, -32], [58, -32]] }, { id: 'tunnel-east', width: 2, kind: 'trail', points: [[108, -32], [112.5, -33], [114.6, -38], [116, -46]] }, { id: 'cable-path', width: 1.8, kind: 'trail', points: [[166, -46], [173.5, -45.6], [178, -45.9]] }]) { ROADS.push(r); const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; HULL.push([Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]); }
 /** Khối tán cây, để camera không chui vào lá. */
 export const CROWNS = TREES.map(t => ({ x: t.x, z: t.z, y: groundHeight(t.x, t.z) + 3.5 * t.s, r: 1.9 * t.s }));
 
@@ -135,7 +137,7 @@ export const SEA_RAILS = [[[-37.3, -25.2], [75.4, 75.4]], [[-25.2, -25.2], [71.6
 
 /** Ghế dài ngồi được: [khu, x, z, hướng nhìn (độ), tự có hình riêng, cao độ sàn]. */
 export const BENCHES = [
-  ...[[-80, 8.4, 0], [-86, 8.4, 0], [-66, 34.8, 180], [-82, 34.8, 180]].map(b => ['park', ...b]), ...[-52, -36, -18, -8, 8].map(x => ['seaside', x, 62.3, 0]), ...[-31, -10, 0, 9.6, 18.4, 27].map(x => ['shopping', x, 34.4, 0]), ...[-46, -26, -14, 12, 28].map(z => ['riverside', 36, z, 90]),
+  ...[[-80, 8.4, 0], [-86, 8.4, 0], [-63.2, 34.8, 180], [-82, 34.8, 180]].map(b => ['park', ...b]), ...[-52, -36, -18, -8, 8].map(x => ['seaside', x, 62.3, 0]), ...[-31, -10, 0, 9.6, 18.4, 27].map(x => ['shopping', x, 34.4, 0]), ...[-46, -26, -14, 12, 28].map(z => ['riverside', 36, z, 90]),
   ...[-14, -20.5, -28.5, -36].map(z => ['school', 7.9, z, -90, true]), ['seaside', -35.2, 73.75, 0, true, SEA_HOUSE.floor], ...[23.8, 29.2].map(x => ['seaside', x, 61.6, 180, true, STATION.y]), ...[[153.6, 34.1, 0], [157, 34.9, 0], [160.6, 34, 0]].map(b => ['sky', ...b]),
 ];
 
@@ -172,6 +174,9 @@ export function outdoorColliders() {
   for (const s of STALLS) boxes.push({ x: [s.x - 0.85, s.x + 0.85], z: [s.z - 0.28, s.z + 0.28], y: [-1, 1] }); post(NET.x, NET.z[0], 0.05, 2.2); post(NET.x, NET.z[1], 0.05, 2.2); post(ICECREAM[0], ICECREAM[1], 0.45, 1.2); post(EASEL[0], EASEL[1], 0.15, 1.5); for (const x of [87.2, 92.8]) boxes.push({ x: [x - 0.9, x + 0.9], z: [68, 68.6], y: [-4, -2] });
   for (const b of BRIDGES) boxes.push(...b.rails);
   for (const [a, b] of [[57, 62], [64.6, 76], [78.6, 90], [92.6, 104]]) boxes.push({ x: [a, b], z: [72, 72.3], y: [-9, -2.4] }); // gờ mép bến, hở ở lối ra cầu tàu
-  return { boxes, slabs: [...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
+  { const T = TUNNEL, [a, b] = T.x, h = T.half; for (const s of [-1, 1]) { const z = v => (s > 0 ? [T.z + h, T.z + v] : [T.z - v, T.z - h]); boxes.push({ x: [a + 1.6, b - 1.6], z: z(h + 0.5), y: [-2, T.high + 0.1] }, { x: [a - 0.6, a + 2], z: z(4.4), y: [-2, T.lid + 1.5] }, { x: [b - 2, b + 0.6], z: z(4.4), y: [-2, T.lid + 1.5] }); } boxes.push({ x: [a + 1.8, b - 1.8], z: [T.z - h, T.z + h], y: [T.high - 0.05, T.high + 0.2] }); for (const x of [a + 1.95, b - 1.95]) boxes.push({ x: [x - 0.12, x + 0.12], z: [T.z - 4.2, T.z + 4.2], y: [T.high, T.lid + 1.5] }); } // hầm: tường, vòm, lan can trên miệng
+  { const C = CABLE; for (const x of C.foot.x) boxes.push({ x: [x - 0.08, x + 0.08], z: [C.foot.z[0] + 0.1, C.foot.z[1]], y: [0, 1.2] }); post(C.mast[0], C.mast[2], 1.9, 12); boxes.push({ x: [170.3, 170.5], z: C.deck.z, y: [C.deck.y - 0.5, C.deck.y + 1.1] }); }
+  for (const x of CANAL.x) boxes.push({ x: [x[0] - 0.1, x[1] + 0.1], z: [CANAL.z - 0.9, CANAL.z + 0.9], y: [-1, 0.42] });
+  return { boxes, slabs: [{ ...CABLE.foot }, { ...CABLE.deck }, ...DOCKS.flatMap(d => [d.jetty, d.slab].filter(Boolean)), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
 }
 export { shoreline, HEADLAND };

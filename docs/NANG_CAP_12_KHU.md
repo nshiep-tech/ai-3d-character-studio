@@ -65,8 +65,15 @@ Giữ nhẹ: cây, bụi, đá ngoài tầm mắt hoặc nhỏ hơn vài điểm
 
 Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản nhẹ 116 MB (mục tiêu 140 MB). Ảnh cùng góc máy trước và sau: `docs/screenshots/12-khu/giai-doan-2-*.jpg` (trái là trước, phải là sau).
 
+## Giai đoạn 3 và đợt sửa đi kèm
+- Chiều sâu (`depth.js`): làm tối chỗ khuất ở góc tường, gầm mái, gốc cây; chỉ chạy trên máy tính, tắt bằng `?sau=0`. Bóng nhân vật mềm hơn, có vệt tiếp xúc dưới giày.
+- Cỏ, lúa, hoa vẽ lại (`blades.js`); đài phun, thác, cá koi (`waterworks.js`); hai cầu, hầm xuyên đồi, cáp treo, kênh, ba bến thuyền (`crossings.js`); bậc đá và bậc gỗ trên lối dốc (`steps.js`, địa hình vẫn dốc như cũ).
+- Thuyền ngẫu nhiên (`fleet.js`), máy bay đỏ kéo khói (`plane.js`), mây quanh núi Phú Sĩ, rèm và cờ lay theo gió.
+- Mười một bản nhạc theo khu (`music.js`), lời thoại theo tuổi, quan hệ, nơi, giờ và chuyện riêng từng người (`life/words.js`).
+- Cư dân qua cửa đúng lối, đi mép đường; người ra biển mặc áo và quần bơi ngắn, chân trần.
+
+Đo sau khi làm (không tính cư dân, 15 góc máy, SwiftShader): điện thoại nặng nhất là phố 483.000 tam giác, 219 lần vẽ. Máy tính nặng nhất là phố 692.000 tam giác, 275 lần vẽ, vượt mức 600.000 và 220; khi có cư dân lên 795.000 và 303. Bộ nhớ đồ họa sau một vòng: bản đủ 140,4 MB, bản nhẹ 127,8 MB. Ảnh: `docs/screenshots/12-khu/giai-doan-3-truoc-sau.jpg`.
+
 ## Còn thiếu
-- Chưa thử trên iPhone thật. Máy thật có vẽ bóng đổ nên nặng hơn bảng trên.
-- Giữa phố, khi có cư dân đứng sát người chơi, số lượt vẽ có lúc lên 226, quá mức 220 một chút.
-- Các bậc đá và lối xuống biển cũ còn dốc tới 49 %, lối rừng và lối hải đăng 55 đến 58 %.
-- Giai đoạn 3: chất liệu, ánh sáng từng thời điểm, chuyển động.
+- Chưa thử trên iPhone thật và chưa đo số hình mỗi giây trên card đồ họa thật.
+- Phố trên máy tính vượt mức đã đặt như số liệu ở trên.

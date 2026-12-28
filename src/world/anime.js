@@ -101,29 +101,35 @@ export const ball = (cx, cy, cz, rx, ry = rx) => r => {
   return [[cx + Math.cos(a) * s * rx * d, cy + u * ry * d, cz + Math.sin(a) * s * rx * d], [cx, cy, cz]];
 };
 
-/** Nước kiểu vẽ: màu trời phản chiếu, gợn sóng ngang và đốm nắng. */
-export function waterMaterial({ deep, shallow, opacity = 0.92 }) {
+/** Nước sông, hồ: nhìn thẳng xuống thì trong, thấy đáy và cá; nhìn xiên thì soi trời. Mặt gợn là tổng nhiều sóng nhỏ, sóng nào mảnh hơn điểm ảnh thì tự tắt nên không rối hình ở xa.
+ *  river: hai bờ cong theo tâm sông, có dòng chảy; oval [x, z, rx, rz]: hồ bầu dục. */
+export function waterMaterial({ deep, shallow, opacity = 0.92, river = null, oval = null }) {
+  const bank = river ? `abs(vW.x - (${river.x.toFixed(2)} + ${river.a.toFixed(2)} * sin(vW.z * ${river.k.toFixed(3)}))) / ${river.half.toFixed(2)}` : oval ? `length((vW.xz - vec2(${oval[0].toFixed(2)}, ${oval[1].toFixed(2)})) / vec2(${oval[2].toFixed(2)}, ${oval[3].toFixed(2)}))` : '.4';
   return new THREE.ShaderMaterial({
-    transparent: opacity < 1, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uDeep: { value: C(deep) }, uShallow: { value: C(shallow) }, uSky: { value: C('#d9f0ff') }, uSunCol: { value: C('#fff3dd') }, uDim: { value: 1 }, uOpacity: { value: opacity }, uT: { value: 0 } }]),
+    transparent: true, fog: true, depthWrite: false,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uDeep: { value: C(deep) }, uShallow: { value: C(shallow) }, uSky: { value: C('#d9f0ff') }, uSunCol: { value: C('#fff3dd') }, uSun: { value: new THREE.Vector3(0.5, 0.62, 0.42).normalize() }, uDim: { value: 1 }, uOpacity: { value: opacity }, uT: { value: 0 } }]),
     vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform vec3 uDeep, uShallow, uSky, uSunCol; uniform float uOpacity, uT, uDim; varying vec3 vW;
+    fragmentShader: `uniform vec3 uDeep, uShallow, uSky, uSunCol, uSun; uniform float uOpacity, uT, uDim; varying vec3 vW;
       #include <fog_pars_fragment>
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
       void main() {
-        vec3 v = normalize(cameraPosition - vW); float fres = pow(1. - clamp(v.y, 0., 1.), 2.5);
-        float a = n(vW.xz * vec2(.6, 2.2) + vec2(uT * .35, uT * .12)), b = n(vW.xz * vec2(1.4, 4.6) - vec2(uT * .25, -uT * .3));
-        vec3 c = mix(uDeep, uShallow, a * .6 + b * .2) * uDim; c = mix(c, uSky, fres * .85);
-        c += smoothstep(.72, .8, a * .55 + b * .45) * uSky * .35;
-        float far = length(cameraPosition.xz - vW.xz);
-        vec2 g = vW.xz * mix(4.5, 1.6, smoothstep(6., 60., far)), id = floor(g), o = fract(g) - .5; float tw = h(id), s = smoothstep(.36, .05, abs(o.x) + abs(o.y) * 2.8) * step(.86, h(id + 17.)) * smoothstep(.7, 1., sin(uT * (1. + tw * 2.) + tw * 40.));
-        c += s * uSunCol * .8;
-        gl_FragColor = vec4(c, uOpacity);
+        vec2 q = vW.xz; q.y -= uT * ${river ? '.34' : '0.'}; vec3 E = cameraPosition - vW; float far = length(E), px = far * .0016; vec3 v = E / far; vec2 warp = vec2(n(q * .7 + uT * .08), n(q * .7 + 9. - uT * .07)) - .5;
+        vec2 sl = vec2(0.); float A = .055, k = 1.9; for (int i = 0; i < 7; i++) { float a = float(i) * 2.4 + .6; vec2 d = vec2(cos(a), sin(a)); sl += d * A * k * cos(dot(d, q + warp * 1.6) * k + uT * sqrt(k) * 1.5 + a * 5.) * (1. - smoothstep(.12, .5, px * k)); A *= .62; k *= 1.55; }
+        vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float fres = .03 + .97 * pow(1. - clamp(dot(v, N), 0., 1.), 4.2);
+        float e = clamp(${bank}, 0., 1.05), deepK = 1. - smoothstep(.45, 1., e);
+        vec3 c = mix(uShallow, uDeep, deepK * .75 + .2 * (n(q * .35) - .3));
+        float w1 = n(q * 1.6 + sl * 2. + uT * .18), w2 = n(q * 2.7 - sl * 2. - uT * .22), web = (1. - abs(w1 * 2. - 1.)) * (1. - abs(w2 * 2. - 1.)); c += vec3(.55, .62, .42) * smoothstep(.62, .95, web) * .42 * (1. - smoothstep(8., 34., far)) * uDim; // lưới nắng dưới đáy
+        vec3 R = reflect(-v, N); vec3 sky = mix(uSky * 1.02, uSky * vec3(.42, .62, .92), smoothstep(.05, .75, R.y)); // trời soi: chân trời sáng, đỉnh đầu xanh thẫm
+        sky = mix(sky, sky * vec3(.55, .68, .55), smoothstep(.42, .0, R.y) * smoothstep(.45, .95, e) * .6); // bóng cây hai bờ
+        c = mix(c * uDim, sky * mix(.5, 1., uDim), fres); float s = max(dot(R, normalize(uSun)), 0.); c += uSunCol * (smoothstep(.985, .996, s) * .9 + pow(s, 60.) * .22) * uDim;
+        float ed = smoothstep(.93, 1., e + (n(q * 3.) - .5) * .07) * step(.41, e); c = mix(c, vec3(.95, 1., 1.) * mix(.4, 1., uDim), ed * .35 * step(.45, n(q * 5. + uT * .4)));
+        ${river ? 'float st = n(vec2(q.x * 3.2, q.y * .5)) * .6 + n(vec2(q.x * 8., q.y * 1.1)) * .4; c = mix(c, vec3(.95, 1., 1.) * mix(.4, 1., uDim), smoothstep(.80, .9, st) * .22);' : ''}
+        gl_FragColor = vec4(c, clamp(mix(.2 + .24 * deepK, 1., fres * 1.25 + smoothstep(10., 60., far) * .62), 0., uOpacity + .08));
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,

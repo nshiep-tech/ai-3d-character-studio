@@ -5,6 +5,7 @@ import { uTime, rng, toon, seaMaterial, paint, softDot } from './anime.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { toriiGate, pagoda } from './scenic.js';
 import { rowboat } from './boats.js';
+import { flowMaterial, ribbon } from './waterworks.js';
 import { boulder } from './shapes.js';
 import { rawHeight } from './terrain.js';
 import { roadGap } from './props.js';
@@ -34,13 +35,8 @@ export function buildLake(root, inst, { light, small }) {
   for (let i = 0; i < 14; i++) stones.push({ x: F.x + (r() - 0.5) * F.w * 1.5, z: F.z - 6 - r() * 2, y: L + i / 13 * (F.h - 2), s: 4.6, wide: 1.2 });
   for (let i = 0; i < 12; i++) stones.push({ x: F.x + (r() - 0.5) * 22, z: F.z + 3 + r() * 5, y: L - 0.4, s: 0.9 + r() * 1.5 });
   inst(boulder(21, light || small ? 1 : 2), rockM, stones, put, { color: (q, i) => ['#d3dcd2', '#bccabf', '#e2e6da'][i % 3], recv: false });
-  const flow = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime, uDim: { value: 1 }, uSky: { value: new THREE.Color('#d9f0ff') }, uSunCol: { value: new THREE.Color() }, uT: { value: 0 } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float uTime, uDim; uniform vec3 uSky; varying vec2 vU; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-      void main() { float a = n(vec2(vU.x * 14., vU.y * 5. + uTime * 1.1)), b = n(vec2(vU.x * 34., vU.y * 9. + uTime * 1.7)), k = a * .6 + b * .4; vec3 c = mix(vec3(.55, .82, .94), vec3(1.), smoothstep(.3, .62, k)); float e = smoothstep(0., .14, vU.x + (b - .5) * .16) * smoothstep(1., .86, vU.x + (a - .5) * .16);
-        gl_FragColor = vec4(mix(c, c * uSky, .25) * mix(.3, 1., uDim), e * .96);
-        #include <colorspace_fragment>
-      }` });
-  const sheet = new THREE.PlaneGeometry(F.w, F.h, 1, 10), p = sheet.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) / F.h + 0.5; p.setXYZ(i, F.x + p.getX(i) * (1.12 - 0.3 * v), L + v * F.h, F.z + 0.8 - 3.2 * v ** 3); } const fall = new THREE.Mesh(sheet, flow); fall.renderOrder = 2; root.add(fall);
+  const flow = flowMaterial({ speed: 3.2, white: 0.7, grain: 0.42 }), FG = [ribbon([[F.x, L + F.h + 0.4, F.z - 9, F.w * 0.8], [F.x, L + F.h, F.z - 3.4, F.w * 0.82], [F.x, L + F.h - 2.4, F.z - 2.1, F.w * 0.84], [F.x + 0.3, L + F.h * 0.56, F.z - 1.2, F.w * 0.92], [F.x + 0.3, L + F.h * 0.52, F.z - 0.5, F.w * 0.98], [F.x, L + F.h * 0.44, F.z + 0.1, F.w], [F.x, L, F.z + 0.9, F.w * 1.12]], { across: 14, bulge: 0.03, rag: 0.5, seed: 3, n: 40 }), ...[[-7.4, 0.8, 1.4], [6.6, 0.9, 1.9], [8.8, 0.62, 1.1]].map(([dx, k, w], i) => ribbon([[F.x + dx * 0.8, L + F.h * k, F.z - 5, w], [F.x + dx * 0.9, L + F.h * k - 0.5, F.z - 1.4, w], [F.x + dx, L + F.h * k * 0.5, F.z + 0.4, w], [F.x + dx * 1.05, L, F.z + 1.2, w * 1.3]], { across: 4, bulge: 0.06, rag: 0.2, seed: i + 5, n: 18 }))]; flow.fog = false;
+  const fall = new THREE.Mesh(mergeGeometries(FG), flow); fall.renderOrder = 2; root.add(fall);
   const mist = new THREE.SpriteMaterial({ map: softDot(), color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, fog: false }); for (const [x, y, s] of [[-3, 1.5, 11], [3, 1.2, 12], [0, 3.4, 9]]) { const o = new THREE.Sprite(mist); o.position.set(F.x + x, L + y, F.z + 3); o.scale.set(s, s * 0.6, 1); o.renderOrder = 3; root.add(o); }
 
   // ---- lau sậy và súng ven bờ, đá cuội mép nước

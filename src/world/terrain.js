@@ -1,5 +1,5 @@
 // Cao độ địa hình. Lưới 2 m: hình vẽ, mặt đường và va chạm cùng đọc một mặt nên không lệch nhau.
-import { LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
+import { ROUTE, TUNNEL, LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
 
 export const STEP = 2;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -32,6 +32,23 @@ function lake(x, z, h) {
   y = mix(y, 5 + 4 * Math.sin(a * 17), smooth(shore, shore + 34, r)); return mix(h, y, smooth(0.6, 5, e + w * 0.4) * (1 - smooth(20, 34, z)));
 }
 
+/** Luồng thuyền: nạo đáy hồ dọc tuyến từ bến ruộng và bến hồ tới cửa sông cho thuyền khỏi mắc cạn. */
+const LANE = [...ROUTE.slice(0, 6), [40, -81], [16, -82], [-10, -79], [-17.6, -77]]; LANE.unshift([184.8, -46]);
+function lane(x, z, h) {
+  if (x < 180 && z > -74 || x > 200 || x < -28 || z < -100 || z > -34) return h; let d = 1e9; for (let i = 1; i < LANE.length; i++) { const [ax, az] = LANE[i - 1], [bx, bz] = LANE[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); }
+  return mix(h, Math.min(h, LAKE.level - 1.7), 1 - smooth(2.4, x > 170 && z > -76 ? 4.7 : 8, d));
+}
+
+/** Hầm xuyên đồi: khoét lối vào hai đầu, đắp thêm đất trên nóc cho đủ dày. Mặt đất vẫn là mặt đồi; lòng hầm do nav xử lí riêng. */
+export const tunnelFloor = x => mix(TUNNEL.floor[0], TUNNEL.floor[1], Math.min(1, Math.max(0, (x - TUNNEL.x[0]) / (TUNNEL.x[1] - TUNNEL.x[0]))));
+function tunnel(x, z, h) {
+  const T = TUNNEL, d = Math.abs(z - T.z), [a, b] = T.x; if (d > 9 || x < a - 5 || x > b + 7) return h;
+  if (x > a + 1 && x < b - 1) return Math.max(h, T.lid * (1 - smooth(4.4, 8.5, d)) * smooth(a - 1, a + 2, x) * (1 - smooth(b - 2, b + 1, x)));
+  const y = x <= a + 1 ? mix(0, T.floor[0], smooth(a - 4, a, x)) : T.floor[1]; return mix(h, y, 1 - smooth(2.6, 4.6, d));
+}
+/** Sàn hầm tại (x, z), hoặc null nếu không nằm trong lòng hầm. */
+export const underHill = (x, z) => (x > TUNNEL.x[0] - 0.05 && x < TUNNEL.x[1] + 0.05 && Math.abs(z - TUNNEL.z) < TUNNEL.half + 0.6 ? tunnelFloor(x) : null);
+
 /** Hàm cao độ liên tục, dùng được cả ngoài ranh giới. */
 export function rawHeight(x, z) {
   let h = LEVEL.terrace * smooth(34, 43, z); // phố -> thềm ven biển
@@ -47,12 +64,12 @@ export function rawHeight(x, z) {
     h = mix(h, HEADLAND.height + 0.5 * Math.sin(x * 0.3) * Math.sin(z * 0.27), 1 - smooth(mix(0.76, 0.1, facing * facing), 1.04, e));
   }
   h += HILL.height * (1 - smooth(HILL.top, HILL.r, Math.hypot(x - HILL.x, z - HILL.z)));
-  { const F = FALLS, k = (1 - smooth(2.4, 5.5, Math.abs(z - F.z))) * smooth(62.5, 66, x) * (1 - smooth(67, 71, x)); if (k > 0) h = mix(h, Math.min(h, F.basin), k); } // vách thác
+  { const F = FALLS, k = (1 - smooth(4.4, 7, Math.abs(z - F.z))) * smooth(62.5, 66, x) * (1 - smooth(70.2, 73.5, x)); if (k > 0) h = mix(h, Math.min(h, F.basin), k); } // vách thác
   h += smooth(x > 0 ? 176 : 116, x > 0 ? 240 : 190, Math.abs(x)) * (1 - smooth(20, 90, z)) * (7 + 5 * Math.sin(x * 0.03) * Math.cos(z * 0.035)) + smooth(82, 130, -z) * (8 + 5 * Math.sin(x * 0.04)); // đất ngoài ranh giới nhô dần
-  h = lake(x, z, h);
+  h = lane(x, z, lake(x, z, h));
   const p = WATER.pond; h -= p.depth * (1 - smooth(0.7, 1.05, Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz)));
   const R = WATER.river; if (z > -130 && z < 100) { const k = 1 - smooth(3, R.half, Math.abs(x - R.center(z))); if (k > 0) h = mix(h, Math.min(h, mix(R.bed, LEVEL.sea - 1.6, smooth(35, 42, z))), k); }
-  return meadow(x, z, pass(x, z, h));
+  return tunnel(x, z, meadow(x, z, pass(x, z, h)));
 }
 
 const B = MASTER_WORLD_LAYOUT.bounds, NX = (B.x[1] - B.x[0]) / STEP + 1, NZ = (B.z[1] - B.z[0]) / STEP + 1, grid = new Float32Array(NX * NZ);
@@ -79,4 +96,4 @@ export function waterLevel(x, z) {
 export const MAX_SLOPE = 1.25;
 export const slope = (x, z) => Math.hypot(groundHeight(x + 0.6, z) - groundHeight(x - 0.6, z), groundHeight(x, z + 0.6) - groundHeight(x, z - 0.6)) / 1.2;
 /** Dùng cho WorldNav: vách đá coi như nước cao vô hạn. */
-export const barrier = (x, z) => ((z > 44 && x < -60 || x > 107) && slope(x, z) > MAX_SLOPE ? Infinity : waterLevel(x, z));
+export const barrier = (x, z) => (underHill(x, z) === null && (z > 44 && x < -60 || x > 107) && slope(x, z) > MAX_SLOPE ? Infinity : waterLevel(x, z));

@@ -6,7 +6,7 @@ import { wind } from './grass.js';
 import { FALLS, PADDY, DAISY, WATER } from './layout.js';
 import { FARMS, CROSSING, CAFE, ROSES, roadGap } from './props.js';
 import { groundHeight as gh, riverLevel } from './terrain.js';
-import { LITE } from './quality.js';
+import { buildFalls } from './waterworks.js';
 
 const DARK = '#4a4560';
 
@@ -59,31 +59,7 @@ export function buildScenes(kit, vines) {
     for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = 31.2 + i * 1.75, x = X.x + s * 3.25; if (roadGap(x, z) < 0.05 && Math.abs(z - 32.8) < 2) continue; const y = gh(X.x, z); k.box(0.34, 0.62, 1.76, x, y - 0.1, z, 'block', i % 2 ? '#dcd8d2' : '#d2cec9', 1.2); k.box(0.44, 0.1, 1.76, x, y + 0.5, z, 'plain', '#efebe4'); } }
 }
 
-/** Phần có chất liệu riêng: nước đổ, bụi nước, lúa. Trả về các chất liệu nước để đổi màu theo giờ. */
+/** Phần có chất liệu riêng: thác và vũng nước. Trả về các chất liệu nước để đổi màu theo giờ. */
 export function buildWild(root, inst, stone, boulder) {
-  const r = rng(907), F = FALLS, mesh = (g, m) => { const o = new THREE.Mesh(g, m); root.add(o); return o; };
-  const flow = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime, uDim: { value: 1 }, uSky: { value: new THREE.Color('#d9f0ff') }, uSunCol: { value: new THREE.Color() }, uT: { value: 0 } },
-    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float uTime, uDim; uniform vec3 uSky; varying vec2 vU; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-      void main() { float a = n(vec2(vU.x * 9., vU.y * 1.1 - uTime * 1.5)), b = n(vec2(vU.x * 22., vU.y * 2.2 - uTime * 2.4)), k = a * .6 + b * .4; vec3 c = mix(vec3(.38, .72, .88), vec3(.80, .94, .98), smoothstep(.3, .5, k)); c = mix(c, vec3(1.), smoothstep(.52, .6, k));
-        float e = smoothstep(0., .16, vU.x + (b - .5) * .14) * smoothstep(1., .84, vU.x + (a - .5) * .14); gl_FragColor = vec4(mix(c, c * uSky, .3) * mix(.3, 1., uDim), e * .93);
-        #include <colorspace_fragment>
-      }` });
-  const sheet = (pts, w) => { const p = [], uv = [], ix = []; let l = 0; pts.forEach(([x, y, z, k = 1], i) => { if (i) l += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1], z - pts[i - 1][2]); const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / L, nz = (b[0] - a[0]) / L; for (const s of [-1, 1]) { p.push(x + nx * s * w * k / 2, y, z + nz * s * w * k / 2); uv.push(s / 2 + 0.5, l); } if (i) { const q = i * 2; ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; };
-  // suối trên đỉnh, màn nước đổ hai tầng, rồi khe nước xuống sông
-  const brook = Array.from({ length: 8 }, (_, i) => { const x = 62.6 - i * 1.75, z = F.z + 0.5 * Math.sin(i * 0.9); return [x, Math.max(gh(x, z) + 0.05, riverLevel(z) + 0.02), z, 0.75 + 0.12 * Math.sin(i * 2)]; });
-  mesh(mergeGeometries([sheet([[74.5, gh(74.5, F.z) + 0.12, F.z], [72, gh(72, F.z) + 0.14, F.z], [70.6, F.top + 0.1, F.z], [69.5, F.top - 0.3, F.z], [69, F.top - 1.4, F.z], [68.7, 7, F.z], [68.4, 6.75, F.z, 1.15], [67.9, 6.4, F.z, 1.25], [67.6, 5.2, F.z, 1.3], [67.4, F.basin + 0.05, F.z, 1.4]], 2.1), sheet(brook, 1.9)]), flow).renderOrder = 2;
-  mesh(new THREE.CircleGeometry(2.9, 26).rotateX(-Math.PI / 2).scale(1, 1, 0.92), toon('#4fb3c4', { transparent: true, opacity: 0.86 })).position.set(65.6, F.basin + 0.1, F.z);
-  { const foam = []; for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 0.3 + r() * 1.1; foam.push({ x: 67.1 + Math.cos(a) * d * 0.6, z: F.z + Math.sin(a) * d, s: 0.16 + r() * 0.24 }); } inst(new THREE.IcosahedronGeometry(1, 1), toon('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.12 }), foam, (o, k) => { o.position.set(k.x, F.basin + 0.12, k.z); o.scale.set(k.s, k.s * 0.45, k.s); }); }
-  const rocks = []; for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) rocks.push({ x: 71.2 - i * 0.55 + r() * 0.4, z: F.z + s * (1.75 + r() * 1.2 + i * 0.12), y: F.top - i * 0.85 - r() * 0.5, s: 0.95 + r() * 0.75 }); for (let i = 0; i < 9; i++) { const x = 66.6 - i * 1.5, z = F.z + s * (i < 3 ? 2.9 - i * 0.25 : 1.25 + r() * 0.35); if (roadGap(x, z) > 0.25) rocks.push({ x, z, y: gh(x, z), s: 0.35 + r() * 0.4 }); } }
-  for (const [x, y, s] of [[70, 5.2, 1.7], [69.6, 7.6, 1.2], [68.5, 4.4, 1.2]]) rocks.push({ x: x + 0.5, y, z: F.z + 0.1, s });
-  inst(boulder(9, LITE ? 1 : 2), stone, rocks, (o, k) => { o.position.set(k.x, k.y - k.s * 0.2, k.z); o.rotation.set(Math.sin(k.x * 7) * 0.25, k.z * 3, 0); o.scale.set(k.s, k.s * 1.05, k.s * 1.1); }, { color: (k, i) => ['#e4ece0', '#cfdad0', '#f2f4ea'][i % 3], cast: true });
-
-  // ---- lúa: khóm thẳng hàng, gió lướt; bờ thửa cỏ thấp
-  { const B = PADDY, rice = []; for (let x = B.x[0] + 0.5; x < B.x[1]; x += LITE ? 1.05 : 0.8) for (let z = B.z[0] + 0.4; z < B.z[1]; z += LITE ? 0.85 : 0.62) { const u = (x - B.x[0]) % B.cell[0], v = (z - B.z[0]) % B.cell[1]; if (u < 0.9 || v < 0.9 || roadGap(x, z) < 0.7 || FARMS.some(f => Math.hypot(f[0] - x, f[1] - z) < 6.6)) continue; rice.push({ x: x + (r() - 0.5) * 0.16, z: z + (r() - 0.5) * 0.14, s: 0.85 + r() * 0.35 }); }
-    const map = paint(128, 128, (g, w, h) => { const q = rng(61); for (let i = 0; i < 46; i++) { const x = 12 + q() * 104, l = 60 + q() * 62, e = (x - 64) * 0.35 + (q() - 0.5) * 26, v = 200 + Math.floor(q() * 55), d = g.createLinearGradient(0, h, 0, h - l); d.addColorStop(0, `rgb(${v - 34},${v - 16},${v - 80})`); d.addColorStop(1, `rgb(${v},${v},${v - 20})`); g.fillStyle = d; g.beginPath(); g.moveTo(64 + (x - 64) * 0.55 - 2.6, h); g.quadraticCurveTo(x - 2, h - l * 0.6, x + e, h - l); g.quadraticCurveTo(x + 3, h - l * 0.5, 64 + (x - 64) * 0.55 + 2.6, h); g.fill(); } });
-    const card = mergeGeometries([0, 1.4].map(a => { const g = new THREE.PlaneGeometry(1.02, 0.72).translate(0, 0.34, 0), n = g.attributes.normal; for (let i = 0; i < 4; i++) n.setXYZ(i, 0, 1, 0); return g.rotateY(a + 0.6); })), mat = wind(toon('#ffffff', { map, alphaTest: 0.4, side: THREE.DoubleSide, emissive: '#5a6a10', emissiveIntensity: 0.35 }), 'position.y * position.y * .5', 'rice');
-    // chia mảng để mảng khuất tầm nhìn khỏi vẽ
-    for (const w of [-1, 1]) inst(card, mat, rice.filter(k => (k.x - B.lane) * w > 0), (o, k) => { o.position.set(k.x, gh(k.x, k.z), k.z); o.rotation.y = Math.sin(k.x * 9 + k.z * 7) * 0.7; o.scale.setScalar(k.s); }, { color: (k, i) => ['#d2f260', '#c2ea52', '#e2f676'][i % 3], to: LITE ? 26 : 46 }); }
-  return [flow];
+  return buildFalls(root, inst, boulder);
 }
