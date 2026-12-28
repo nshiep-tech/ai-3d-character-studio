@@ -115,7 +115,7 @@ export async function buildScenery(scene, { light = false, say }) {
 
   // ---- công trình
   await say('Đang dựng nhà cửa');
-  const town = buildDistricts(root);
+  const town = buildDistricts(root); root.traverse(o => o.geometry?.userData.thin && crowd.trim(o, SMALL ? 14 : 32));
 
   await say('Đang trồng cây');
   // ---- cây: tán nhiều tấm lá, nhuộm màu theo loài

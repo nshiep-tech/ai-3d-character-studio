@@ -1,4 +1,5 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
+import { DETAILS, GIRTH } from './detailplan.js';
 import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, FALLS } from './layout.js';
 import { groundHeight, waterLevel, slope as slopeAt } from './terrain.js';
 
@@ -153,6 +154,7 @@ export function outdoorColliders() {
   for (const w of WALLS) { const n = Math.max(1, Math.ceil(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / 1.5)), diag = w.a[0] !== w.b[0] && w.a[1] !== w.b[1]; for (let i = 0; i < (diag ? n : 1); i++) { const f = t => [w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1] + (w.b[1] - w.a[1]) * t], p = f(diag ? i / n : 0), q = f(diag ? (i + 1) / n : 1), y = groundHeight((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); boxes.push({ x: [Math.min(p[0], q[0]) - 0.1, Math.max(p[0], q[0]) + 0.1], z: [Math.min(p[1], q[1]) - 0.1, Math.max(p[1], q[1]) + 0.1], y: [y - 1, y + w.h] }); } }
   for (const t of TREES) post(t.x, t.z, 0.22 * t.s);
   for (const l of [...LAMPS, ...POLE_LINES.flat()]) post(l.x, l.z, 0.12);
+  for (const [k, x, z] of Object.values(DETAILS).flat()) if (GIRTH[k]) { if (k === 'shed') boxes.push({ x: [x - 4.1, x + 4.1], z: [z - 0.95, z + 0.95], y: [-1, 2.4] }); else post(x, z, GIRTH[k], 1.6); }
   for (const p of PAVILIONS) for (const sx of [-2.4, 2.4]) for (const sz of [-2.4, 2.4]) post(p.x + sx, p.z + sz, 0.16);
   for (const t of TORII) for (const s of [-2, 2]) post(t.x + s / 2 * t.half * Math.cos(t.yaw), t.z - s / 2 * t.half * Math.sin(t.yaw), 0.17);
   post(PAGODA.x, PAGODA.z, PAGODA.half, PAGODA.h); post(ROWBOAT[0], ROWBOAT[1], 1, 1); { const P = PERGOLA, n = Math.round((P.x[1] - P.x[0]) / 2.6); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) post(P.x[0] + (P.x[1] - P.x[0]) * i / n, P.z + s * P.half, 0.1); } for (const z of CARPS) for (const s of [-1, 1]) post(WATER.river.center(z) + s * 8.4, z, 0.12);

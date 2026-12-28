@@ -93,7 +93,8 @@ export class Clouds {
           vec3 L = normalize(vec3(-dot(sun, e), max(dot(sun, u), 0.) * .7 + .5, .3)); float z = sqrt(max(0., 1. - dot(n, n))), s = max(dot(d, sun), 0.), lit = dot(vec3(n, z * .7), L) * .62 + t.b * .66 - .16;
           vec3 col = mix(uShade, uTone, smoothstep(.28, .46, lit)); col = mix(col, uCloud, smoothstep(.48, .64, lit)); col = mix(col, mix(uLow, uTone, .35), smoothstep(.16, .0, d.y) * .7 + .12 * smoothstep(.2, .0, vQ.y)); 
           col += uSunCol * pow(s, 6.) * mix(.2, .07, uMoon) + uCloud * pow(s, 24.) * (1. - t.a) * .5 * (1. - uMoon); // viền sáng khi mây che mặt trời
-          float melt = smoothstep(1. - vA, 1.35 - vA, .35 * n2(vQ * vec2(14., 7.) + vS * 9.) + .65 * t.a + .35 * vA); gl_FragColor = vec4(min(col, 1.), t.a * melt * smoothstep(0., .12, vQ.y + .02));
+          float th = 1.05 * (1. - vA) - .08, melt = smoothstep(th, th + .07, .42 * (1. - vQ.y) + .3 * (1. - abs(vQ.x * 2. - 1.)) + .16 * n2(vQ * vec2(26., 13.) + vS * 9.) + .07 * n2(vQ * vec2(70., 35.))) * smoothstep(0., .1, vA); // bồi dần từ chân mây lên, tan dần từ đỉnh và hai vai
+          gl_FragColor = vec4(min(col, 1.), t.a * melt * smoothstep(0., .12, vQ.y + .02));
           #include <colorspace_fragment>
         }` })); Object.assign(this.mesh, { frustumCulled: false, renderOrder: -5 });
   }

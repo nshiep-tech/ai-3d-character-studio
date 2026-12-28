@@ -1,5 +1,6 @@
 // Cư dân trong thế giới: hình ảnh và đi lại của cộng đồng do bộ não chung điều khiển.
 // Bộ não chỉ quyết định "tới chỗ nào, làm gì" mỗi 12 giây. Đi đường, tránh va, ngồi xuống, diễn động tác là phần tất định ở đây.
+import { far } from './far.js';
 import * as THREE from 'three';
 import { Avatar } from '../avatar.js';
 import { HOLD, SEAT } from '../moves.js';
@@ -53,7 +54,7 @@ export class People {
   get story() { return this.on && this.town?.block >= 0 ? this.town.story ?? null : null; }
   /** Nơi đang đứng của một cư dân, kể cả người ở xa. */
   where(id) { const b = this.bodies.find(q => q.id === id && q.f), f = this.town?.folk.find(q => q.id === id); return b ? [b.x, b.z] : f ? [f.x, f.z] : null; }
-  _drop(b) { this.bodies.splice(this.bodies.indexOf(b), 1); b.me.root.removeFromParent(); b.dog?.drop(); b.ring?.removeFromParent(); b.me.root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (o.isSkinnedMesh) m.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
+  _drop(b) { this.bodies.splice(this.bodies.indexOf(b), 1); b.me.root.removeFromParent(); b.dog?.drop(); b.farm?.drop(); b.ring?.removeFromParent(); b.me.root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (o.isSkinnedMesh) m.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
   /** Dựng hình những người ở gần người chơi, từng người một; ai ở xa thì chỉ sống trong mô phỏng, không tốn bộ nhớ đồ họa. */
   async _make() {
     for (;;) {
@@ -199,13 +200,16 @@ class Body {
   }
   /** Tiếng chân người đi ngang gần mình, đúng theo mặt nền. */
   steps(dt) { if (this.d > 8 || !this.me.root.visible || !((this.v ?? 0) > .45) || !this.w.under) return; if ((this.foot = (this.foot ?? 0) - dt * (this.v > 2 ? 2.8 : 1.8)) > 0) return; this.foot = 1; this.w.sfx?.('step', this.x, this.z, this.v > 2 ? .5 : .32, this.w.under(this.x, this.z, this.gy)); }
+  /** Xa thì vẽ bản gộp, gần hoặc đang ngồi thì vẽ đủ từng món. */
+  swap(on) { if (on && !this.farm && !this.noFar) { this.farm = far(this.me); this.noFar = !this.farm; if (this.farm) this.farm.mesh.visible = false; } this.farm?.show(on); }
   hide() { if (this.dog) this.dog.update(0, false); this.me.root.visible = false; if (this.ring) this.ring.visible = false; }
   draw(dt, show, camera, k) {
     const { me } = this; if (!show) { if (me.root.visible) this.hide(); this.acc += dt; if (this.acc > .5) { me.anim.update(this.acc); this.deep = this.wet && groundHeight(this.x, this.z) < LEVEL.sea - 1.13 * this.form.size; if (me.act) me.place(0, this.x, this.gy, this.z, this.h, this.v ?? 0, null); this.acc = 0; } return; }
     this.acc += dt; const every = this.d < 14 ? 1 : this.d < 28 ? 2 : 3; if (me.root.visible && k % every) { me.root.position.x = this.x + (this.ox ?? 0); me.root.position.z = this.z + (this.oz ?? 0); return; }
     const d = Math.min(.12, this.acc), near = this.d < (this.w.phone ? 7 : 13); this.acc = 0; me.root.visible = true; this.sink(); me.asset.phys.rest = this.d > (this.w.phone ? 5 : 10);
     me.place(d, this.x + (this.ox ?? 0), this.wet ? this.gy : this.w.stand(this.x, this.z, this.gy), this.z + (this.oz ?? 0), this.h, this.deep ? 0 : this.v ?? 0, near ? camera : null); me.root.scale.setScalar(this.form.size);
-    if (near !== this.nearNow) { this.nearNow = near; for (const l of Object.values(me.asset.sets)) for (const o of l) if (o.userData.line) o.visible = near && l[0].visible; else if (/^(eyehi|mouth)$/.test(o.material.name)) o.visible = near; }
+    const wide = this.d > (this.w.phone ? 8 : 15) + (this.farm?.mesh.visible ? 0 : .6) && !me.seated && !/Sit/.test(me.anim.name); if (!wide) this.swap(false); if (near !== this.nearNow) { this.nearNow = near; for (const l of Object.values(me.asset.sets)) for (const o of l) if (o.userData.line) o.visible = near && l[0].visible; else if (/^(eyehi|mouth)$/.test(o.material.name)) o.visible = near; }
+    if (wide) this.swap(true);
     if (this.bag) this.bag.visible = !(me.seated && this.here); // ngồi xuống thì bỏ cặp ra
     const c = me.anim.name, s = SPOTS[this.f.cur], want = HOLD[c] ? c : c === 'SitChair' && this.here && !s.chair && (s.act === 'read' || s.act === 'study') ? 'lap' : null; if (want !== this.now) { if (this.now) this.held[this.now].visible = false; this.now = want; if (want) { let g = this.held[want]; if (!g) { g = this.held[want] = want === 'lap' ? lapBook() : HAND[want](); if (want === 'lap') me.root.add(g); else { const o = new THREE.Group(); o.matrixAutoUpdate = false; o.matrix.copy(HOLD[want].m); o.add(g); me.bones[HOLD[want].bone].add(o); g = this.held[want] = o; } } g.visible = true; } }
   }

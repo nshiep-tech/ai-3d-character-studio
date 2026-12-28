@@ -32,7 +32,7 @@ export class Music {
   _bus(k) {
     if (this.g[k]) return this.g[k]; const a = this.sound.ac, gain = a.createGain(), g = this.g[k] = { gain, bar: 0, at: 0, pass: 0 }; gain.gain.value = 0; gain.connect(this.sound.tap);
     if (this.own[k]) { const el = g.el = new Audio(g.src = URL.createObjectURL(this.own[k])); el.loop = true; el.setAttribute('playsinline', ''); a.createMediaElementSource(el).connect(gain); return g; }
-    const wet = a.createGain(); wet.gain.value = .42; if (!this.room) { const n = Math.floor(a.sampleRate * 2.6), b = a.createBuffer(2, n, a.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l * (1 - i / n) ** 2.6; } } this.room = b; } const v = a.createConvolver(); v.buffer = this.room; v.connect(wet).connect(gain); g.dry = a.createGain(); g.dry.connect(gain); g.dry.connect(v); return g;
+    const wet = a.createGain(); wet.gain.value = .42; if (!this.room) { const n = Math.floor(a.sampleRate * 2.6), b = a.createBuffer(2, n, a.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l * (1 - i / n) ** 2.6; } } this.room = b; } const v = a.createConvolver(); v.buffer = this.room; v.connect(wet).connect(gain); g.dry = a.createGain(); g.dry.gain.value = k === 'deo' ? 2.3 : 1.6; g.dry.connect(gain); g.dry.connect(v); return g;
   }
   /** Một nốt có nhiều bội âm. parts: [bội số, độ to, độ dài]. */
   _tone(g, m, t, len, vol, { parts, attack = .006, type = 'sine', vib = 0, cut = 0 }) {
