@@ -18,6 +18,7 @@ export const saveWear = w => { try { localStorage.setItem('a3cs-wear-anime', JSO
 /** Quầng tối mềm dưới chân: chỗ bàn chân chạm đất, mờ dần ra ngoài; nhấc người lên khỏi đất thì nhạt đi. */
 const PATCH = new THREE.CircleGeometry(0.46, 24).rotateX(-Math.PI / 2); PATCH.userData.shared = true; let patchM = null;
 const patchMat = () => (patchM ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: 'varying vec2 vP; void main() { vP = position.xz / .46; vec4 p = modelMatrix * vec4(position, 1.); p.y += .012; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec2 vP; void main() { float d = length(vP * vec2(1., 1.15)); gl_FragColor = vec4(.10, .10, .24, .36 * pow(max(0., 1. - d), 1.5)); }' }));
+const QS = new THREE.Quaternion(); // độ còng lưng, ngồi xuống thì bớt
 export class Avatar {
   static async make(url) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}), url); }
   /** Cư dân: cùng nhân vật nhưng lưới nhẹ, chỉ giữ một kiểu tóc. */
@@ -69,7 +70,7 @@ export class Avatar {
   _pose(dt, x, y, z, heading, look) {
     const p = this.root.position, dy = y - this.y, far = Math.hypot(x - p.x, z - p.z) > 0.6; this.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.h = (this.h ?? 0) + (this.lift - (this.h ?? 0)) * (1 - Math.exp(-dt * 8)); this.heading = heading;
     p.set(x, this.y + this.h, z); this.root.rotation.y = heading; const own = this.ward.now.who !== 'linh'; this.root.scale.setScalar(own && this.costume ? this.costume.size : 1);
-    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(r); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
+    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(QS.identity().slerp(r, 1 - 0.8 * this.sitW)); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
   }
   /** Tóc và váy lò xo; ngồi thì váy phủ lên đùi. */
   _cloth(dt, far) {

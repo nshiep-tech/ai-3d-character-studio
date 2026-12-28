@@ -77,3 +77,8 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 ## Còn thiếu
 - Chưa thử trên iPhone thật và chưa đo số hình mỗi giây trên card đồ họa thật.
 - Phố trên máy tính vượt mức đã đặt như số liệu ở trên.
+
+## Dáng người theo tuổi
+- `life/grown.js`: nét mặt nắn theo tuổi (mắt hẹp, cằm dài, má xệ, mày xuôi), mười kiểu tóc người lớn dựng bằng mã, áo dài tay, váy dài gập theo gối khi ngồi. Không tải thêm mô hình hay ảnh nào.
+- Từ 19 tuổi: không còn mái học sinh, kẹp tóc, nơ, váy kẻ ngắn. Đầu nhỏ hơn, người cao hơn; cụ già lưng còng, bớt còng khi ngồi.
+- Mỗi người lớn đứng gần khoảng 21.000 đến 25.000 tam giác, đứng xa 8.000 đến 10.600.

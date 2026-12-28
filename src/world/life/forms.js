@@ -1,10 +1,11 @@
 // Dáng người theo giới tính và tuổi, nắn từ cùng một lưới CC0 của studio nên mọi động tác, tủ đồ vẫn dùng được. Lưới nắn một lần rồi dùng chung.
 import * as THREE from 'three';
 import { simple } from './light.js';
+import { LOOK, DOS, faceRule, lidScale, hairGeo, sleeves, slimArm, noArm, noThigh, lapSkirt } from './grown.js';
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (c, w, x) => Math.max(0, 1 - ((x - c) / w) ** 2) ** 2, FACE = /^(face|eyewhite|mouth|iris|eyehi|eyeline|lash|brow)$/;
 /** Tỉ lệ cả người, đầu, vai (m thêm mỗi bên), độ còng, tốc độ đi. */
-export const AGES = { child: { size: .7, head: 1.24, pace: 1 }, teen: { size: .96, head: 1.03, pace: 1.05 }, adult: { size: 1, head: 1, pace: 1 }, middle: { size: .995, head: 1, pace: .92, broad: 1.05 }, elder: { size: .95, head: 1.02, pace: .7, stoop: .2, broad: 1.03 } };
-export const frame = f => { const a = AGES[f.age], man = f.sex === 'm'; return { ...a, size: a.size * (man && f.age !== 'child' ? 1.065 : 1) * (f.size ?? 1), shoulder: man ? (f.age === 'child' ? .004 : f.age === 'teen' ? .014 : .024) : 0 }; };
+export const AGES = { child: { size: .7, head: 1.24, pace: 1 }, teen: { size: .96, head: 1.03, pace: 1.05 }, adult: { size: 1.05, head: .9, pace: 1 }, middle: { size: 1.035, head: .92, pace: .92, broad: 1.07 }, elder: { size: .985, head: .945, pace: .7, stoop: .3, broad: 1.06 } };
+export const frame = f => { const a = AGES[f.age], man = f.sex === 'm'; return { ...a, size: a.size * (man && f.age !== 'child' ? 1.065 : 1) * (f.size ?? 1), shoulder: man ? (f.age === 'child' ? .004 : f.age === 'teen' ? .014 : .026) : /teen|child/.test(f.age) ? 0 : .007 }; };
 
 /** Cả nét mặt dùng chung một phép nắn để mắt, mi, mí luôn khớp nhau. */
 function manFace(p) {
@@ -25,7 +26,8 @@ function warp(g, key, rule) {
   const top = front(g), out = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); rule(v, top); v.toArray(out, i * 3); } n.setAttribute('position', new THREE.BufferAttribute(out, 3)); return c[key] = n;
 }
 /** Lông mày nam dày hơn: nở quanh đường giữa của chính nó. */
-function brows(g) { const P = g.attributes.position, xs = Array.from({ length: P.count }, (_, i) => [P.getX(i), P.getY(i)]); let i = 0; return warp(g, 'man', p => { const x = P.getX(i), near = xs.filter(q => Math.abs(q[0] - x) < .007), m = near.reduce((s, q) => s + q[1], 0) / near.length; i++; p.y = m + (p.y - m) * 1.55 - .004; manFace(p); }); }
+function brows(g, face = manFace, id = 'man') { const P = g.attributes.position, xs = Array.from({ length: P.count }, (_, i) => [P.getX(i), P.getY(i)]); let i = 0; return warp(g, id, p => { const x = P.getX(i), near = xs.filter(q => Math.abs(q[0] - x) < .007), m = near.reduce((s, q) => s + q[1], 0) / near.length; i++; p.y = m + (p.y - m) * 1.55 - .004; face(p); }); }
+const thick = g => brows(g, () => {}, 'thick');
 /** Quần dài: lấy phần chân của thân, nới ra thành ống quanh trục đùi, gối, cổ chân. */
 function trousers(g, short = false) {
   const id = short ? 'shorts' : 'pants', lo = short ? .6 : .085, c = cache.get(g) ?? cache.set(g, {}).get(g); if (c[id]) return c[id]; const P = g.attributes.position, N = g.attributes.normal, I = g.index, keep = [], n = new THREE.BufferGeometry(), out = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3);
@@ -38,12 +40,12 @@ function trousers(g, short = false) {
   for (const a of ['uv', 'skinIndex', 'skinWeight']) n.setAttribute(a, g.attributes[a]); n.setAttribute('position', new THREE.BufferAttribute(out, 3)); n.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); n.setIndex(keep); n.computeVertexNormals(); return c[id] = n;
 }
 /** Chân trần đi biển: tô lại phần tất trên ảnh da bằng màu da đùi. */
-let bare = null;
-function barelegs(map, g) {
-  if (bare) return bare; const im = map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const P = g.attributes.position, T = g.attributes.uv, I = g.index, W = c.width, H = c.height, px = i => [T.getX(i) * W, T.getY(i) * H]; let R = 0, G = 0, B = 0, n = 0;
-  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 1 || Math.abs(P.getX(i)) < .32 || Math.abs(P.getX(i)) > .48) continue; const d = x.getImageData(...px(i).map(Math.floor), 1, 1).data; R += d[0]; G += d[1]; B += d[2]; n++; } x.fillStyle = x.strokeStyle = `rgb(${[R, G, B].map(v => Math.round(v / n))})`; x.lineWidth = W / 256; x.lineJoin = 'round';
+const bare = {};
+function barelegs(map, g, tone) {
+  const id = tone ?? 'da'; if (bare[id]) return bare[id]; const im = map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const P = g.attributes.position, T = g.attributes.uv, I = g.index, W = c.width, H = c.height, px = i => [T.getX(i) * W, T.getY(i) * H]; let R = 0, G = 0, B = 0, n = 0;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 1 || Math.abs(P.getX(i)) < .32 || Math.abs(P.getX(i)) > .48) continue; const d = x.getImageData(...px(i).map(Math.floor), 1, 1).data; R += d[0]; G += d[1]; B += d[2]; n++; } x.fillStyle = x.strokeStyle = tone ?? `rgb(${[R, G, B].map(v => Math.round(v / n))})`; x.lineWidth = W / 256; x.lineJoin = 'round';
   for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(q => I.getX(t + q)); if (!k.some(i => P.getY(i) < .84 && Math.abs(P.getX(i)) < .22)) continue; x.beginPath(); k.forEach((i, j) => (j ? x.lineTo(...px(i)) : x.moveTo(...px(i)))); x.closePath(); x.fill(); x.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = map.colorSpace; t.name = 'da-chan-tran'; return bare = t;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = map.colorSpace; t.name = 'chan-' + id; return bare[id] = t;
 }
 // ---- nếp nhăn, râu: vẽ thẳng lên ảnh da mặt, tìm chỗ vẽ theo vị trí trên khuôn mặt
 const faces = {};
@@ -56,12 +58,25 @@ function facePaint(map, g, kind) {
   if (kind === 'elder-m') { for (let i = 0; i < 5; i++) line([[.001, 1.4335 - i * .0009], [.01, 1.4325 - i * .0012], [.02, 1.427 - i * .0014], [.0245, 1.421]], 7, 'rgba(236,236,240,.8)'); } if (kind === 'middle-m') { for (let i = 0; i < 3; i++) line([[.001, 1.4335 - i * .001], [.01, 1.4325 - i * .001], [.018, 1.429 - i * .001]], 5, 'rgba(60,46,46,.4)'); fold(.42, 3.2); }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = map.colorSpace; t.name = 'face-' + kind; return faces[kind] = t;
 }
+/** Kiểu tóc người lớn: chọn riêng cho từng người, còn lại theo mã tên. */
+const STYLE = { ngan: 'wave', hoa: 'shortf', cuc: 'bun', van: 'bun', lanh: 'perm', tu: 'perm', phuong: 'perm', sen: 'knot', thuy: 'shortf', hong: 'low', dao: 'wave', nga: 'wave', chau: 'wave', thanh: 'low', yen: 'low', han: 'low', truc: 'shortf', kim: 'knot', binh: 'part', tam: 'bald', tuan: 'swept', tho: 'bald', bay: 'crop', sau: 'swept', nam5: 'crop', long: 'part', quan: 'swept', lam: 'part', bach: 'swept' };
+const PICK = { f: { adult: ['wave', 'low', 'shortf', 'knot'], middle: ['shortf', 'perm', 'knot'], elder: ['bun', 'perm', 'knot'] }, m: { adult: ['part', 'crop', 'swept'], middle: ['part', 'swept', 'crop'], elder: ['bald', 'swept', 'crop'] } };
+export const styleOf = f => (/teen|child/.test(f.age) ? null : STYLE[f.id] ?? (l => l[[...f.id].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, 7) % l.length])(PICK[f.sex][f.age]));
+/** Lưới mặt theo tuổi, kèm độ dời nhắm mắt đã co theo. */
+function aged(g, n, key) { const L = LOOK[key], had = cache.get(g)?.[key], o = warp(g, key, faceRule(L, n)); if (!had && g.morphAttributes.position) { const P = g.attributes.position, k = lidScale(L, n); o.morphAttributes = { ...g.morphAttributes, position: g.morphAttributes.position.map(m => { const a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const q = k(P.getX(i), P.getY(i)); a[i * 3] = m.getX(i); a[i * 3 + 1] = m.getY(i) * q; a[i * 3 + 2] = m.getZ(i); } return new THREE.BufferAttribute(a, 3); }) }; } return o; }
+/** Thân áo nữ: eo, bụng đầy dần theo tuổi, ngực thấp và phẳng hơn. */
+const matron = (k, skin) => (p, top) => { if (skin && p.y < 1.27 && p.y > .95 && Math.abs(p.x) < .17) { p.x *= .93; p.z *= .86; } const w = bell(1.06, .13, p.y) * (1 - ss(.16, .2, Math.abs(p.x))); p.x *= 1 + .12 * k * w; p.z *= 1 + (p.z > 0 ? .22 : .06) * k * w; const c = bell(1.21, .1, p.y) * ss(0, .05, p.z) * (1 - ss(.12, .17, Math.abs(p.x))); p.z -= Math.max(0, top(p.x, p.y) - .1) * .5 * k * c; };
+/** Đùi thu nhỏ dưới váy dài để ngồi xuống không chọc qua vải. */
+const thigh = p => { const k = (.14 + .1 * ss(.46, .56, p.y)) * ss(.24, .36, p.y) * ss(.88, .78, p.y); if (!k || Math.abs(p.x) > .2) return; const c = Math.sign(p.x) * (p.y > .53 ? .066 : .054); p.x = c + (p.x - c) * (1 - k); p.z *= 1 - k; };
 /** Tham số cho loadAnime: kiểu tóc, cách nắn lưới, ảnh da mặt. */
 export function shaper(f) {
-  const beach = !!f.wear.beach, man = f.sex === 'm', grown = man && f.age !== 'child', kind = f.age === 'elder' ? (man ? 'elder-m' : 'elder') : f.age === 'middle' ? (man ? 'middle-m' : 'middle') : null;
-  return { beach, hair: man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man,
-    simple: (g, n) => { const s = simple(g, n); if (!man) return s; if (n === 'brow') return brows(s); if (FACE.test(n)) return grown ? warp(s, 'man', manFace) : s; const r = RULES[n === 'hairback' ? '' : n]; if (!grown && n === 'shoes') return s; return !r ? s : !grown && n === 'body' ? warp(s, 'boy', (p, top) => chest(p, top, .074)) : warp(s, 'man', r); },
-    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : n === 'body' && beach ? barelegs(map, g) : map), pants: man || beach ? g => trousers(g, beach) : null };
+  const beach = !!f.wear.beach, man = f.sex === 'm', old = !/teen|child/.test(f.age), grown = man && f.age !== 'child', kind = f.age === 'elder' ? (man ? 'elder-m' : 'elder') : f.age === 'middle' ? (man ? 'middle-m' : 'middle') : null, slacks = f.wear.legs === 'pants', look = `${f.age}-${f.sex}`, plump = { middle: .6, elder: 1 }[f.age], style = styleOf(f);
+  const arm = r => (old && !beach ? (p, top) => { r?.(p, top); slimArm(p); } : r);
+  const bare0 = g => (old && !beach ? noArm(g) : g), maxi = !man && old && !beach && !slacks && f.wear.bottom === 'longskirt';
+  return { beach, brow: old, hair: old ? 'none' : man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man, plainSkirt: old, drop: !old ? null : man ? /^clip$/ : slacks ? /^(clip|skirt|bow)$/ : f.age === 'adult' ? /^(clip|bow)$/ : /^(clip|bow|lash)$/,
+    extra: old ? [{ name: 'locks', color: true, hair: true, make: (_, b) => hairGeo(style, b, f.gear?.some(q => /cap|straw|beret|band/.test(q))) }, ...(beach ? [] : [{ name: 'sleeve', make: sleeves }])] : [],
+    simple: (g, n) => { const s = simple(g, n); if (old && FACE.test(n)) return aged(man && n === 'brow' ? thick(s) : s, n, look); if (!man && n === 'skirt' && maxi) return lapSkirt(s, 0, 1); if (!man) return n === 'tops' && old ? bare0(warp(s, look + beach, arm(matron(plump ?? .15)))) : old && !beach && n === 'body' ? (g => (maxi ? noThigh(g) : g))(warp(s, look + maxi, (p, top) => { if (plump) matron(plump, true)(p, top); if (maxi) thigh(p); })) : s; if (n === 'brow') return brows(s); if (FACE.test(n)) return grown ? warp(s, 'man', manFace) : s; const r = RULES[n === 'hairback' ? '' : n]; if (!grown && n === 'shoes') return s; return !r ? s : !grown && n === 'body' ? warp(s, 'boy', (p, top) => chest(p, top, .074)) : n === 'tops' ? bare0(warp(s, 'man' + (old && !beach), arm(r))) : warp(s, 'man', r); },
+    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : n === 'body' && beach ? barelegs(map, g) : n === 'body' && old && !man ? barelegs(map, g, '#5a4a4c') : map), pants: man || beach || slacks ? g => trousers(g, beach) : null };
 }
 /** Tỉ lệ xương: vai, đầu. Hoạt ảnh chỉ xoay xương nên các số này giữ nguyên. */
 export function build(me, f) { const k = frame(f), b = me.bones; b.L_UpperArm.position.x += k.shoulder; b.R_UpperArm.position.x -= k.shoulder; b.Head.scale.setScalar(k.head); if (k.broad) for (const n of ['Spine1']) b[n].scale.set(k.broad, 1, k.broad); me.stoop = k.stoop ?? 0; return k; }

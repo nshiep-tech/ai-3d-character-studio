@@ -58,6 +58,7 @@ export const CREW = [
   ['lam', 'Lâm', 35, 'm', 'nhân viên văn phòng', 'seaside', [20, 58], [-.3, -.1, .1, .9, .4], uni('bob', '#2a2530', { topC: '#3a4152', skirt: '#2b2f3a', bow: 'off' }), ['bag'], 'read'],
 ].map(([id, name, years, sex, role, zone, home, pers, wear, gear, habit]) => ({ id, name, years, sex, age: ageOf(years), role, zone, home, pers, wear, gear, habit, dog: DOGS[id] }));
 export const NAMED = [...FOLK, ...CREW];
+for (const f of NAMED) if (f.sex === 'f' && f.years >= 20 && !f.wear.beach && !f.wear.legs) { if (/chạy bộ/.test(f.role)) f.wear.legs = 'pants'; else f.wear.bottom = 'longskirt'; } // người lớn không mặc váy ngắn kiểu học sinh
 
 /** Nhóm bạn, người nhà của dân mới: thân sẵn khi làng bắt đầu. */
 export const PALS = [['hong', 'na'], ['vu', 'chau'], ['dat', 'kha'], ['han', 'truc'], ['kien', 'khai'], ['mai', 'vy'], ['ti', 'soc'], ['ti', 'bin'], ['bong', 'mit'], ['van', 'lanh'], ['tho', 'tuan'], ['bay', 'tam'], ['khoa', 'yen'], ['my', 'tram'], ['phuc', 'binh'], ['lam', 'long'], ['ngoc', 'thu'], ['vy', 'ngoc'], ['kien', 'dung'], ['tai', 'loc'], ['nga', 'thuy']];

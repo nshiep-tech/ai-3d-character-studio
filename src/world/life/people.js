@@ -103,13 +103,13 @@ export class People {
 export function pick(n) { const zones = [...new Set(FOLK.map(f => f.zone))], out = [], names = new Set(NAMED.map(f => f.name)); for (let i = 0; out.length < Math.min(n, FOLK.length); i++) for (const z of zones) { const f = FOLK.filter(q => q.zone === z)[i]; if (f && out.length < n) out.push(f); } for (const f of CREW) if (out.length < n) out.push(f); for (let k = 0; out.length < n; k++) { const f = born(k); if (names.has(f.name)) f.name += ' ' + 'ABCDEGHKLM'[k % 10]; out.push(f); } return out; }
 
 /** Màu tóc, áo ngoài bảng màu của tủ đồ. */
-function dye(me, w) { const t = me.asset.tint; t.hair.value.set(w.hairC); t.hairShade?.value.set(w.hairC).multiplyScalar(0.55); if (w.topC) t.top.value.set(w.topC); if (t.pants) { t.pants.value.set(w.skirt); t.pantsShade.value.set(w.skirt).multiplyScalar(0.6); } }
+export function dye(me, w) { const t = me.asset.tint; t.hair.value.set(w.hairC); t.hairShade?.value.set(w.hairC).multiplyScalar(0.55); if (w.topC) t.top.value.set(w.topC); t.sleeve?.value.set(w.shirt ?? '#fafaff').multiply(new THREE.Color('#a7abc6')); t.brow?.value.set(w.hairC).multiplyScalar(0.5); if (t.pants) { t.pants.value.set(w.skirt); t.pantsShade.value.set(w.skirt).multiplyScalar(0.6); } }
 
 class Body {
   constructor(world, f, me) {
     Object.assign(this, { w: world, f, id: f.id, me, walk: null, pace: 0, h: 0, here: false, at: -1, d: 0, wait: 0, acc: 0, side: (f.i % 2 ? 1 : -1) * .28 }); const k = this.form = build(me, f); me.root.scale.setScalar(k.size); this.seat = SEAT.reach * k.size; world.group.add(me.root); me.root.visible = false; this.held = {};
     for (const id of f.gear ?? []) { const [bone, make, [x, y, z], tilt] = GEAR[id], b = me.bones[bone], g = make(); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); // gắn theo tư thế đứng: bù góc quay của xương
-      me.root.updateMatrixWorld(true); const r = me.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(b.getWorldQuaternion(new THREE.Quaternion())).invert(); g.quaternion.copy(r).multiply(new THREE.Quaternion().setFromAxisAngle(v.set(1, 0, 0), tilt)); g.position.set(x, y, z).applyQuaternion(r); b.add(g); if (id === 'bag') this.bag = g; }
+      me.root.updateMatrixWorld(true); const r = me.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(b.getWorldQuaternion(new THREE.Quaternion())).invert(); g.quaternion.copy(r).multiply(new THREE.Quaternion().setFromAxisAngle(v.set(1, 0, 0), tilt)); g.position.set(x, y, z).applyQuaternion(r); b.add(g); if (id === 'bag') this.bag = g; if (id === 'apron') this.bib = g; }
     this.settle(true); if (f.dog) this.dog = new Dog(world, f.dog, this);
   }
   get y() { return this.gy ?? 0; }
@@ -218,6 +218,7 @@ class Body {
     me.place(d, this.x + (this.ox ?? 0), this.wet ? this.gy : this.w.stand(this.x, this.z, this.gy), this.z + (this.oz ?? 0), this.h, this.deep ? 0 : this.v ?? 0, near ? camera : null); me.root.scale.setScalar(this.form.size);
     const wide = (this.d > (this.w.phone ? 5.5 : 15) + (this.farm?.mesh.visible ? 0 : .6) || this.w.phone && this.rank > 0 && this.d > 2.2) && !me.seated && !/Sit/.test(me.anim.name); if (!wide) this.swap(false); if (near !== this.nearNow) { this.nearNow = near; for (const l of Object.values(me.asset.sets)) for (const o of l) if (o.userData.line) o.visible = near && l[0].visible; else if (/^(eyehi|mouth)$/.test(o.material.name)) o.visible = near; }
     if (wide) this.swap(true);
+    if (this.bib) this.bib.visible = !me.seated;
     if (this.bag) this.bag.visible = !(me.seated && this.here); // ngồi xuống thì bỏ cặp ra
     const c = me.anim.name, s = SPOTS[this.f.cur], want = HOLD[c] ? c : c === 'SitChair' && this.here && !s.chair && (s.act === 'read' || s.act === 'study') ? 'lap' : null; if (want !== this.now) { if (this.now) this.held[this.now].visible = false; this.now = want; if (want) { let g = this.held[want]; if (!g) { g = this.held[want] = want === 'lap' ? lapBook() : HAND[want](); if (want === 'lap') me.root.add(g); else { const o = new THREE.Group(); o.matrixAutoUpdate = false; o.matrix.copy(HOLD[want].m); o.add(g); me.bones[HOLD[want].bone].add(o); g = this.held[want] = o; } } g.visible = true; } }
   }

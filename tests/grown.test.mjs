@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DOS, LOOK, hairGeo, faceRule } from '../src/world/life/grown.js';
+import { shaper, styleOf, frame } from '../src/world/life/forms.js';
+import { NAMED } from '../src/world/life/roles.js';
+import { born, custom } from '../src/world/life/cast.js';
+const all = [...NAMED, ...Array.from({ length: 60 }, (_, k) => born(k))];
+test('mọi người lớn có kiểu tóc riêng của người lớn, học sinh và trẻ em giữ tóc cũ', () => { for (const f of all) { const s = shaper(f), old = f.years >= 19; assert.equal(s.hair === 'none', old, f.name); if (old) { assert.ok(DOS[styleOf(f)], f.name); assert.ok(LOOK[`${f.age}-${f.sex}`]); assert.ok(s.drop.test('clip')); } else assert.equal(s.extra.length, 0); } });
+test('phụ nữ trưởng thành không mặc váy ngắn kẻ kiểu học sinh', () => { for (const f of all.filter(f => f.sex === 'f' && f.years >= 20 && !f.wear.beach)) assert.ok(f.wear.legs === 'pants' || f.wear.bottom === 'longskirt', f.name); assert.equal(custom({ id: 'x', years: 30, sex: 'f' }).wear.bottom, 'longskirt'); });
+test('lưới tóc hợp lệ, gắn trọn vào xương đầu, đủ nhẹ', () => { for (const n in DOS) for (const hat of [false, true]) { const g = hairGeo(n, 5, hat), p = g.attributes.position; assert.ok(p.array.every(Number.isFinite), n); assert.ok(g.index.count / 3 < 6500, `${n} ${g.index.count / 3}`); for (let i = 0; i < p.count; i++) { assert.equal(g.attributes.skinIndex.getX(i), 5); assert.equal(g.attributes.skinWeight.getX(i), 1); } } });
+test('càng lớn tuổi mắt càng hẹp, đầu nhỏ hơn học sinh, lưng cụ còng', () => { for (const s of ['f', 'm']) assert.ok(LOOK['adult-' + s].ey < LOOK['middle-' + s].ey && LOOK['middle-' + s].ey < LOOK['elder-' + s].ey); const eye = { x: .042, y: 1.5, z: .08 }; faceRule(LOOK['elder-f'], 'eyeline')(eye); assert.ok(eye.y < 1.492); assert.ok(frame({ age: 'adult', sex: 'f' }).head < frame({ age: 'teen', sex: 'f' }).head); assert.ok(frame({ age: 'elder', sex: 'f' }).stoop > .2); });
