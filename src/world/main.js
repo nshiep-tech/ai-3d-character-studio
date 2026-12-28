@@ -128,7 +128,7 @@ export async function start() {
       if (o.wear) { if (!(await me.wear(o.wear))) return 'Chưa tải được nhân vật này, bạn thử lại nhé.'; saveWear(me.packed); panel.wearing(me.packed); }
       keys.clear(); const wrong = await net.enter(o, wait); if (!wrong) { me.stop(); panel.press('go', PLACES.findIndex(p => p[0] === 'Điểm hẹn')); } return wrong;
     } });
-  const micro = on => { $('mic').setAttribute('aria-pressed', on); $('mic').setAttribute('aria-label', on ? 'Tắt mic' : 'Bật mic'); };
+  const micro = on => { $('miclive').hidden = !on; $('mic').setAttribute('aria-pressed', on); $('mic').setAttribute('aria-label', on ? 'Tắt mic' : 'Bật mic'); };
   $('mic').onclick = async () => { if (!net?.active) return; sound.mic = !net.talking; sound.session(sound.mic); const r = await net.mic(!net.talking); micro(r === 'on'); if (r === 'denied') together.notice('Trình duyệt chưa cho dùng micro. Bạn bật quyền micro cho trang này nhé.'); if (r === 'no-device') together.notice('Không tìm thấy micro trên máy này.'); };
   $('chat').onsubmit = async e => { e.preventDefault(); const t = $('cmdin').value.trim(); if (!t || !net?.active) return canvas.focus(); $('cmdin').value = ''; const r = await net.chat(t), m = moodOf(t); if (r.ok && m && !me.act && !keys.size) perform(m); if (!r.ok) together.notice(r.code === 'RATE_LIMIT' ? 'Bạn nhắn hơi nhanh, chờ vài giây nhé.' : 'Chưa gửi được tin nhắn.'); if (!TOUCH) canvas.focus(); };
 

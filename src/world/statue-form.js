@@ -1,54 +1,102 @@
-// Tượng đá trắng hai bên trục vào trường, theo tinh thần điêu khắc phục hưng: thế đứng dồn trọng tâm một chân, áo choàng nhiều nếp, tóc xoăn. Dáng tự thiết kế.
-// Mỗi pho là một mặt liền dựng từ trường khoảng cách; nếp áo, hốc mắt, lọn tóc khắc bằng cách bào vào mặt đó.
-import { skin } from './skin.js';
+// Tượng đá trắng hai bên trục vào trường, theo tinh thần điêu khắc cổ điển: đứng dồn trọng tâm một chân, áo dài nhiều rãnh nếp, áo choàng vắt chéo vai. Dáng tự thiết kế.
+// Dựng theo lớp bằng các mặt tham số nên nếp sắc, mặt nhẵn. Không cần thư viện nào nên chạy được ở luồng riêng.
+const { sin, cos, abs, hypot, max, min, exp, sqrt, round, PI } = Math, TAU = 2 * PI;
+const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, bell = (v, w) => exp(-((v / w) ** 2)), wrap = a => Math.atan2(sin(a), cos(a));
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** Đường cong mượt qua các mốc [khoá, ...giá trị]. */
+const curve = K => t => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[max(0, i - 1)], b = K[i], c = K[i + 1], d = K[min(K.length - 1, i + 2)], u = clamp((t - b[0]) / (c[0] - b[0])); return b.slice(1).map((v, j) => { const w = c[j + 1], m = (w - a[j + 1]) / 2, n = (d[j + 1] - v) / 2; return v * (2 * u ** 3 - 3 * u * u + 1) + m * (u ** 3 - 2 * u * u + u) + w * (-2 * u ** 3 + 3 * u * u) + n * (u ** 3 - u * u); }); };
 
-const { sin, cos, abs, hypot, max, min, atan2, exp, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-const ell = (c, r) => p => { const x = (p.x - c[0]) / r[0], y = (p.y - c[1]) / r[1], z = (p.z - c[2]) / r[2], k = hypot(x, y, z), q = hypot(x / r[0], y / r[1], z / r[2]); return q < 1e-6 ? -min(...r) : k * (k - 1) / q; };
-const cap = (a, b, ra, rb = ra) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return p => { const x = p.x - a[0], y = p.y - a[1], z = p.z - a[2], t = clamp((x * d[0] + y * d[1] + z * d[2]) / l); return hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) - ra - (rb - ra) * t; }; };
-const brick = (c, r, yaw = 0, pitch = 0, round = 0.008) => { const [s, k, sp, kp] = [sin(yaw), cos(yaw), sin(pitch), cos(pitch)]; return p => { const x = p.x - c[0], y = p.y - c[1], z = p.z - c[2], X = x * k - z * s, Z0 = x * s + z * k, Y = y * kp - Z0 * sp, Z = y * sp + Z0 * kp, a = abs(X) - r[0] + round, b = abs(Y) - r[1] + round, d = abs(Z) - r[2] + round; return hypot(max(a, 0), max(b, 0), max(d, 0)) + min(max(a, b, d), 0) - round; }; };
-/** Áo choàng từ eo xuống gấu: tiết diện bầu dục nở dần, nếp dọc sâu dần về phía gấu, một gối hơi đẩy ra trước. */
-const robe = (side, top = 1.2) => p => {
-  const t = clamp((top - p.y) / top), cx = side * 0.035 * sin(t * PI), rx = mix(0.165, 0.27, t ** 1.2) + 0.03 * exp(-(((p.y - 1.0) / 0.13) ** 2)), rz = mix(0.13, 0.235, t ** 1.1), x = (p.x - cx) / rx, z = p.z / rz, a = atan2(x, z), r = hypot(x, z);
-  const f = abs(sin(a * 5.5 + 2.2 * t * side + 0.9 * sin(a * 2 + 1))), g = abs(sin(a * 9 - 1.6 * t + side)), deep = smooth(0.06, 0.5, t), knee = 0.13 * exp(-(((a - side * 0.42) / 0.36) ** 2) - ((p.y - 0.62) / 0.24) ** 2), R = 1 + knee + deep * (0.13 * (f ** 0.6 - 0.62) + 0.045 * (g ** 0.7 - 0.6)) + 0.09 * smooth(0.93, 1, t);
-  return max((r / R - 1) * min(rx, rz) * 0.8, p.y - top, 0.015 - p.y);
-};
-const HS = 1.17, HY = 1.757; // cỡ đầu và cao độ tâm đầu trên thân
-/** Bốn pho: hai cánh tay [vai, khuỷu, cổ tay], đầu nghiêng, đồ cầm. s: 1 dồn chân phải, -1 dồn chân trái. */
-const FIGURES = {
-  tri_thuc: { s: 1, turn: -0.12, hair: 'bun', L: [[0.195, 1.5, 0], [0.265, 1.24, 0.05], [0.13, 1.22, 0.27]], R: [[-0.195, 1.5, 0], [-0.27, 1.25, 0.03], [-0.07, 1.3, 0.26]], prop: f => { f(brick([0.075, 1.285, 0.335], [0.105, 0.014, 0.085], 0.24, 0.62, 0.006), 0.006); f(brick([-0.085, 1.285, 0.345], [0.1, 0.014, 0.085], -0.22, 0.62, 0.006), 0.006); f(cap([-0.005, 1.215, 0.29], [-0.005, 1.355, 0.385], 0.014), 0.01); } },
-  kham_pha: { s: -1, turn: 0.35, hair: 'curl', man: 1, L: [[0.215, 1.5, 0], [0.31, 1.27, 0.09], [0.3, 1.42, 0.27]], R: [[-0.215, 1.5, 0], [-0.3, 1.23, -0.02], [-0.215, 1.05, 0.14]], prop: f => { f(ell([0.3, 1.6, 0.29], [0.135, 0.135, 0.135]), 0.012); for (const q of [0, 1.05, 2.1]) f(p => { const x = p.x - 0.3, y = p.y - 1.6, z = p.z - 0.29, n = x * cos(q) + z * sin(q), r = hypot(x, y, z); return hypot(r - 0.137, n) - 0.007; }, 0.004); f(p => { const y = p.y - 1.6, r = hypot(p.x - 0.3, y, p.z - 0.29); return hypot(r - 0.138, y) - 0.01; }, 0.004); f(cap([-0.2, 0.97, 0.18], [-0.17, 1.17, 0.19], 0.03), 0.01); } },
-  nghe_thuat: { s: 1, turn: 0.22, hair: 'long', L: [[0.195, 1.5, 0], [0.29, 1.28, 0.06], [0.2, 1.33, 0.27]], R: [[-0.195, 1.5, 0], [-0.27, 1.25, 0.06], [-0.03, 1.36, 0.25]], prop: f => { f(brick([0.09, 1.19, 0.26], [0.095, 0.05, 0.03], 0.2), 0.02); for (const s of [-1, 1]) { f(cap([0.09 + s * 0.085, 1.22, 0.26], [0.09 + s * 0.135, 1.4, 0.25], 0.02, 0.016), 0.01); f(cap([0.09 + s * 0.135, 1.4, 0.25], [0.09 + s * 0.09, 1.6, 0.25], 0.016, 0.013), 0.01); f(cap([0.09 + s * 0.09, 1.6, 0.25], [0.09 + s * 0.13, 1.66, 0.25], 0.014, 0.018), 0.01); } f(cap([-0.03, 1.57, 0.25], [0.21, 1.57, 0.25], 0.012), 0.006); for (let i = -2; i <= 2; i++) f(cap([0.09 + i * 0.022, 1.22, 0.275], [0.09 + i * 0.026, 1.57, 0.255], 0.0062), 0.002); } },
-  anh_sang: { s: -1, turn: -0.3, hair: 'curl', L: [[0.2, 1.5, 0], [0.285, 1.24, 0.02], [0.19, 1.13, 0.2]], R: [[-0.2, 1.52, 0], [-0.36, 1.66, 0.04], [-0.33, 1.92, 0.12]], prop: f => { f(cap([-0.33, 1.84, 0.13], [-0.33, 2.12, 0.13], 0.018, 0.034), 0.008); f(cap([-0.33, 2.12, 0.13], [-0.33, 2.14, 0.13], 0.062, 0.05), 0.008); for (const [x, z, h, r] of [[0, 0, 0.17, 0.045], [0.035, 0.01, 0.1, 0.034], [-0.03, 0.02, 0.12, 0.034], [0, -0.035, 0.09, 0.034]]) f(cap([-0.33 + x, 2.16, 0.13 + z], [-0.33 + x * 0.4 + 0.02, 2.16 + h, 0.13 + z * 0.4], r, 0.006), 0.03); f(cap([0.06, 1.12, 0.24], [0.3, 1.16, 0.22], 0.036), 0.01); for (const s of [0.055, 0.305]) f(ell([s, 1.12 + (s - 0.06) * 0.17, 0.24 - (s - 0.06) * 0.08], [0.016, 0.046, 0.046]), 0.006); } },
-};
-function carve(name) {
-  const F = FIGURES[name], { s, man } = F, L = [], f = (g, k = 0.02) => L.push([g, 0, k]), w = man ? 1.12 : 1;
-  f(robe(s)); for (const q of [-1, 1]) f(cap([q * 0.085 + s * 0.01, 0.045, 0.2], [q * 0.105 + s * 0.01, 0.035, 0.31 + (q === s ? 0.03 : 0)], 0.042, 0.03), 0.02); // mũi chân thò khỏi gấu áo
-  f(ell([s * 0.03, 1.03, 0], [0.185, 0.15, 0.14]), 0.05); f(ell([0, 1.22, 0], [0.142 * w, 0.17, 0.112]), 0.06); f(ell([0, 1.4, 0.004], [0.172 * w, 0.135, 0.118]), 0.05); if (!man) for (const q of [-1, 1]) f(ell([q * 0.07, 1.375, 0.085], [0.066, 0.064, 0.05]), 0.05);
-  f(cap([-0.16 * w, 1.5, -0.005], [0.16 * w, 1.5, -0.005], 0.062 * w), 0.05); f(cap([0, 1.5, 0], [0, 1.66, 0.015], 0.066 * w, 0.06 * w), 0.055);
-  for (const A of [F.L, F.R]) { const [a, b, c] = A, d = [c[0] - b[0], c[1] - b[1], c[2] - b[2]], l = hypot(...d), h = d.map((v, i) => c[i] + v / l * 0.075); f(cap(a, b, 0.056 * w, 0.045 * w), 0.03); f(cap(b, c, 0.045 * w, 0.03 * w), 0.02); f(cap(c, h, 0.034, 0.027), 0.015); // tay áo rộng rủ từ bắp tay
-    f(cap([a[0] * 0.96, a[1] - 0.01, a[2]], [mix(a[0], b[0], 0.72), mix(a[1], b[1], 0.72), mix(a[2], b[2], 0.72)], 0.075 * w, 0.082), 0.02); }
-  { // dải khăn choàng chéo vai xuống hông rồi rủ một bên
-    const P = [[s * 0.15, 1.56, -0.05], [s * 0.13, 1.5, 0.1], [0.0, 1.3, 0.165], [-s * 0.13, 1.12, 0.15], [-s * 0.21, 1.03, 0.0]], Q = [[s * 0.15, 1.56, -0.05], [s * 0.1, 1.42, -0.13], [-s * 0.08, 1.18, -0.15], [-s * 0.21, 1.03, 0]]; for (const l of [P, Q]) for (let i = 1; i < l.length; i++) f(cap(l[i - 1], l[i], 0.05, 0.052), 0.025);
-    for (let i = 0; i < 5; i++) { const u = i / 4, x = -s * (0.205 + 0.045 * sin(u * PI)), z = 0.1 - u * 0.2; f(cap([-s * 0.205, 1.05, 0.05 - u * 0.09], [x * 1.16, 0.62 - u * 0.24, z], 0.024, 0.036), 0.012); } for (let i = 0; i < 6; i++) { const u = i / 5; f(cap([s * (0.17 - u * 0.2), 1.53 - u * 0.08, -0.085], [s * (0.23 - u * 0.4), 0.42 + 0.05 * sin(i * 2), -0.2], 0.03, 0.045), 0.02); } }
-  F.prop((g, k) => f(g, k));
-  // đầu: quay riêng quanh cổ
-  const ct = cos(F.turn), st = sin(F.turn), hy = 1.785, H = g => p => { const x = (p.x * ct - (p.z - 0.02) * st) / HS, z = (p.x * st + (p.z - 0.02) * ct) / HS; return g({ x, y: hy + (p.y - HY) / HS, z }) * HS; }, h = (g, k) => f(H(g), k);
-  h(ell([0, hy + 0.025, -0.005], [0.088, 0.105, 0.102]), 0.02); h(ell([0, hy - 0.045, 0.028], [0.066, 0.077, 0.074]), 0.03); h(cap([0, hy + 0.028, 0.098], [0, hy - 0.022, 0.118], 0.0105, 0.0165), 0.012); h(ell([0, hy - 0.103, 0.074], [0.026, 0.02, 0.023]), 0.018); h(ell([0, hy - 0.056, 0.099], [0.024, 0.0085, 0.013]), 0.007); h(ell([0, hy - 0.071, 0.095], [0.02, 0.0085, 0.013]), 0.007); for (const q of [-1, 1]) { h(cap([q * 0.012, hy + 0.036, 0.097], [q * 0.055, hy + 0.032, 0.08], 0.0095, 0.007), 0.012); h(ell([q * 0.034, hy + 0.009, 0.0855], [0.0175, 0.0115, 0.0125]), 0.004); h(ell([q * 0.089, hy - 0.004, -0.004], [0.012, 0.028, 0.018]), 0.008); }
-  if (F.hair === 'bun') { h(ell([0, hy + 0.055, -0.028], [0.103, 0.093, 0.107]), 0.012); h(ell([0, hy + 0.045, -0.145], [0.052, 0.05, 0.048]), 0.02); h(cap([-0.1, hy + 0.07, -0.01], [0, hy + 0.128, 0.052], 0.017), 0.01); h(cap([0.1, hy + 0.07, -0.01], [0, hy + 0.128, 0.052], 0.017), 0.01); }
-  else if (F.hair === 'long') { h(ell([0, hy + 0.05, -0.03], [0.107, 0.1, 0.11]), 0.015); for (const q of [-1, 1]) { h(cap([q * 0.092, hy + 0.03, -0.01], [q * 0.115, hy - 0.16, -0.005], 0.031, 0.036), 0.02); h(cap([q * 0.115, hy - 0.16, -0.005], [q * 0.1, hy - 0.3, 0.075], 0.034, 0.018), 0.02); } h(cap([0, hy, -0.09], [0, hy - 0.3, -0.115], 0.08, 0.065), 0.03); }
-  else { h(ell([0, hy + 0.05, -0.022], [0.104, 0.093, 0.108]), 0.015); for (let i = 0; i < 26; i++) { const u = (i + 0.5) / 26, a = i * 2.4, y = 1 - u * 1.25, r = Math.sqrt(1 - min(0.999, y * y)), x = cos(a) * r, z = sin(a) * r; if (z > 0.35 && y < 0.52) continue; h(ell([x * 0.102, hy + 0.045 + y * 0.09, -0.02 + z * 0.104], [0.026, 0.024, 0.026]), 0.008); } }
-  if (man) for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.5; h(ell([sin(a) * 0.062, hy - 0.098 - 0.026 * cos(a), 0.022 + cos(a) * 0.06], [0.023, 0.034, 0.022]), 0.012); }
-  const bump = p => { let d = 0; if (p.y > 1.6) { const x = (p.x * ct - (p.z - 0.02) * st) / HS, z = (p.x * st + (p.z - 0.02) * ct) / HS, a = abs(x), y = hy + (p.y - HY) / HS; if (z > 0.04 && y < hy + 0.075) { d += 0.0085 * exp(-(((a - 0.034) / 0.017) ** 2) - ((y - hy - 0.017) / 0.009) ** 2) + 0.006 * exp(-(((a - 0.018) / 0.009) ** 2) - ((y - hy - 0.006) / 0.012) ** 2) + 0.005 * exp(-((x / 0.024) ** 2) - ((y - hy + 0.0635) / 0.003) ** 2) + 0.0032 * exp(-(((y - hy + 0.0005) / 0.0028) ** 2) - ((a - 0.034) / 0.017) ** 2); } else if (F.hair !== 'curl') d += 0.0042 * sin(atan2(x, z + 0.02) * 22 + y * 26) * smooth(hy - 0.3, hy - 0.1, y); else d += 0.004 * sin(x * 150 + sin(y * 130)) * sin(z * 140); }
-    else if (p.y > 1.02) { const y = p.y; d += 0.0065 * smooth(0.02, 0.09, abs(p.x) + abs(p.z)) * sin((p.x * s * 0.72 + y * 0.7) * 92 + 2.2 * sin(p.x * 9 + p.z * 5)) * (hypot(p.x, p.z) < 0.24 ? 1 : 0) * smooth(1.56, 1.46, y); } // nếp xếp ly trên thân áo, chạy chéo theo khăn
-    return d; };
-  return { L, bump, box: [[-0.47, -0.03, -0.34], [0.5, name === 'anh_sang' ? 2.4 : 1.98, 0.5]] };
+class Stone {
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  /** Lưới nu x nv; f(u, v) trả [x, y, z, độ sáng]. closed: khép vòng theo u. */
+  sheet(nu, nv, f, closed = false) {
+    const W = closed ? nu : nu + 1, H = nv + 1, P = [], S = [], N = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = f(i / nu, j / nv); P.push([q[0], q[1], q[2]]); S.push(q[3] ?? 1); N.push([0, 0, 0]); }
+    const F = []; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = j * W + (i + 1) % W, c = b + W, d = a + W; F.push([a, b, c], [a, c, d]); }
+    for (const [a, b, c] of F) { const m = cross(sub(P[b], P[a]), sub(P[c], P[a])); for (const k of [a, b, c]) N[k] = add(N[k], m); }
+    const o = this.p.length / 3; P.forEach((q, k) => { const m = norm(N[k]), s = S[k]; this.p.push(...q); this.n.push(...m); this.c.push(s * 0.87 - 0.01, s * 0.86 - 0.012, s * 0.835 + 0.012); });
+    for (const [a, b, c] of F) this.i.push(o + a, o + b, o + c);
+  }
+  /** Ống dọc theo các điểm, bán kính đổi dần; hai đầu bo kín. */
+  tube(pts, radii, ns = 10, nl = 8, shade = 1) {
+    const K = pts.map((p, i) => [i, ...p, radii[i] ?? radii.at(-1)]), C = curve(K), last = pts.length - 1;
+    this.sheet(ns, nl, (u, v) => { const t = v * last, [x, y, z, r] = C(t), a = C(max(0, t - 0.05)), b = C(min(last, t + 0.05)), d = norm(sub(b.slice(0, 3), a.slice(0, 3))), e = norm(cross(abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), g = cross(d, e), k = r * min(1, 0.35 + sqrt(v * (1 - v)) * 4), s = u * TAU; return [x + (e[0] * cos(s) + g[0] * sin(s)) * k, y + (e[1] * cos(s) + g[1] * sin(s)) * k, z + (e[2] * cos(s) + g[2] * sin(s)) * k, shade]; }, true);
+  }
+  ball(c, r, ns = 12, nl = 8, f) { this.sheet(ns, nl, (u, v) => { const a = u * TAU, b = (v - 0.5) * PI, d = [cos(b) * sin(a), sin(b), cos(b) * cos(a)], m = f ? f(d) : [1, 1]; return [c[0] + d[0] * r[0] * m[0], c[1] + d[1] * r[1] * m[0], c[2] + d[2] * r[2] * m[0], m[1]]; }, true); }
 }
-/** Đầu cần nét hơn thân áo nên dựng bằng ô lưới nhỏ hơn, chồng lên thân ở cổ. */
-export function mesh(name, body, face) {
-  const { L, bump, box } = carve(name), S = skin(L, box, body, bump), T = skin(L, [[-0.19, 1.655, -0.21], [0.19, 1.98, 0.21]], face, bump), n = S.pos.length / 3, up = i => S.pos[i * 3 + 1] > 1.68 && abs(S.pos[i * 3]) < 0.185 && abs(S.pos[i * 3 + 2]) < 0.205, ids = []; for (let i = 0; i < S.idx.length; i += 3) if (![0, 1, 2].every(k => up(S.idx[i + k]))) ids.push(S.idx[i], S.idx[i + 1], S.idx[i + 2]); for (const i of T.idx) ids.push(i + n); S.idx = ids; for (const i of T.pos) S.pos.push(i); for (const i of T.nor) S.nor.push(i);
-  const col = [], q = { x: 0, y: 0, z: 0 };
-  for (let i = 0; i < S.pos.length; i += 3) { // hõm khuất thì sẫm lam, gờ hứng nắng thì trắng ấm
-    let o = 0; for (const d of [0.03, 0.075]) { q.x = S.pos[i] + S.nor[i] * d; q.y = S.pos[i + 1] + S.nor[i + 1] * d; q.z = S.pos[i + 2] + S.nor[i + 2] * d; o += clamp(1 - S.D(q) / d) * 0.5; } const k = 1 - 0.62 * smooth(0.12, 0.85, o), rain = 1 - 0.07 * smooth(0.2, 0.9, 0.5 + 0.5 * sin(S.pos[i] * 23 + S.pos[i + 2] * 31)) * smooth(1.2, 0.2, S.pos[i + 1]); col.push((0.52 + 0.45 * k) * rain, (0.54 + 0.42 * k) * rain, (0.64 + 0.3 * k) * rain); }
-  const ix = S.idx, P = S.pos, N = S.nor; let sign = 0; for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; sign += (uy * vz - uz * vy) * N[a] + (uz * vx - ux * vz) * N[a + 1] + (ux * vy - uy * vx) * N[a + 2]; } if (sign < 0) for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; // cả mặt cùng một chiều
-  return { position: new Float32Array(P), normal: new Float32Array(N), color: new Float32Array(col), index: new Uint32Array(ix) };
+
+/** Thân áo: [cao, nửa rộng ngang, nửa dày, tâm x, tâm z]. */
+const BODY = [[0.012, 0.245, 0.215, 0, 0.005], [0.12, 0.215, 0.185, 0, 0], [0.45, 0.185, 0.15, 0, 0], [0.82, 0.178, 0.132, 0, 0], [1.02, 0.176, 0.128, 0, 0], [1.17, 0.128, 0.098, 0, 0], [1.27, 0.122, 0.096, 0, 0.004], [1.37, 0.158, 0.118, 0, 0.012], [1.46, 0.182, 0.102, 0, 0], [1.52, 0.182, 0.082, 0, -0.004], [1.565, 0.11, 0.064, 0, 0], [1.6, 0.05, 0.048, 0, 0.004]];
+const profile = curve(BODY);
+/** Rãnh nếp: v trong (0,1), đáy rãnh hẹp và sâu, lưng nếp tròn. */
+const groove = q => abs(sin(q)) ** 0.45 - 0.72;
+function bodyAt(F, a, y) { // điểm trên mặt áo theo góc a (0 là phía trước) và cao độ y
+  let [rx, rz, cx, cz] = profile(y); const s = F.s, w = F.man ? 1 : 0;
+  rx *= 1 + w * 0.13 * smooth(1.3, 1.45, y) - w * 0.05 * bell(y - 1.02, 0.14); cx += s * 0.028 * bell(y - 0.98, 0.3); // hông đẩy sang bên chân trụ
+  const low = 1 - smooth(1.06, 1.2, y), hem = 1 - smooth(0.1, 1.05, y), free = -s;
+  const leg = 0.2 * bell(wrap(a - free * 0.42), 0.34) * bell(y - 0.6, 0.27) + 0.1 * bell(wrap(a - free * 0.45), 0.3) * bell(y - 0.3, 0.25); // gối chân thả lỏng đẩy áo ra
+  const wob = a * 8.5 + 1.1 * sin(a * 2.3 + 0.7) + 0.5 * sin(y * 3.1 + a), g = groove(wob) + 0.45 * groove(a * 15 - y * 2 * s);
+  const amp = low * (0.05 + 0.11 * hem) * (1 - 0.8 * bell(wrap(a - free * 0.42), 0.26) * bell(y - 0.6, 0.3)), fine = (1 - low) * 0.028 * smooth(1.55, 1.4, y);
+  const top = groove(a * 13 + (y - 1.3) * 9 * s * sin(a)), R = 1 + leg + amp * g + fine * top;
+  const shade = 1 - low * (0.3 + 0.1 * hem) * max(0, -g) / 0.9 - fine * 3 * max(0, -top) - 0.14 * bell(y - 1.19, 0.035) - 0.12 * (1 - smooth(0.012, 0.2, y));
+  return [cx + sin(a) * rx * R, y, cz + cos(a) * rz * R, shade];
+}
+/** Áo choàng: dải vải ôm quanh thân, mép trên và mép dưới theo góc, xếp ly dọc theo dải. */
+function mantle(S, F, k) {
+  const s = F.s, top = curve([[-PI, 1.47], [-PI / 2, 1.5], [-0.75, 1.535], [0, 1.37], [0.9, 1.12], [PI / 2, 1.09], [2.4, 1.3], [PI, 1.47]]), bot = curve([[-PI, 1.2], [-PI / 2, 1.34], [-0.75, 1.38], [0, 1.08], [0.9, 0.82], [PI / 2, 0.76], [2.4, 0.98], [PI, 1.2]]);
+  S.sheet(round(46 * k), round(14 * k), (u, v) => { const a = (u * 2 - 1) * PI, b = a * s, y = mix(bot(b)[0], top(b)[0], v), q = bodyAt(F, a, y), [, , cx, cz] = profile(y), pleat = groove(v * PI * 5 + 1.6 * sin(a * 1.5)), out = 1.06 + 0.1 * sin(v * PI) * (1 + 0.55 * pleat) + 0.015 * pleat;
+    return [(q[0] - cx) * out + cx, y, (q[2] - cz) * out + cz, 0.93 - 0.3 * max(0, -pleat) / 0.7 - 0.14 * (1 - smooth(0, 0.14, v)) - 0.08 * smooth(0.88, 1, v)]; }, true);
+  // đuôi áo rủ sau lưng
+  S.sheet(round(20 * k), round(20 * k), (u, v) => { const t = u * 2 - 1, y = mix(1.5, 0.42 + 0.14 * t * s + 0.05 * sin(t * 7), v), a = PI + t * (0.95 + 0.25 * v), q = bodyAt(F, a, y), [, , cx, cz] = profile(y), g = groove(t * 11 + 1.5 * v), out = 1.09 + v * 0.24 + 0.11 * g * (0.3 + v);
+    return [(q[0] - cx) * out + cx, y, (q[2] - cz) * out + cz, 1 - 0.26 * max(0, -g) / 0.7]; });
+}
+function head(S, F, k) {
+  const C = [0, 1.765, 0.012], R = [0.083, 0.112, 0.095], ct = cos(F.turn), st = sin(F.turn), at = S.p.length;
+  S.ball(C, R, round(56 * k), round(46 * k), d => { let [x, y, z] = d; const front = smooth(0.25, 0.75, z), ax = abs(x); let m = 1 - 0.2 * smooth(0.1, 1, -y) * (ax ** 1.3) - 0.04 * front, c = 1;
+    const eye = bell(ax - 0.37, 0.17) * bell(y - 0.02, 0.1), lid = bell(ax - 0.37, 0.13) * bell(y + 0.005, 0.055), brow = bell(ax - 0.34, 0.24) * bell(y - 0.19 - 0.04 * (1 - ax), 0.06), nose = bell(x, 0.085 + 0.05 * smooth(-0.1, -0.32, y)) * smooth(0.16, -0.04, y) * smooth(-0.37, -0.27, y), tip = bell(x, 0.11) * bell(y + 0.28, 0.06), lip = bell(x, 0.2) * (bell(y + 0.475, 0.035) + 0.85 * bell(y + 0.575, 0.04)), seam = bell(x, 0.22) * bell(y + 0.525, 0.018), chin = bell(x, 0.24) * bell(y + 0.8, 0.12);
+    m += front * (-0.12 * eye + 0.07 * lid + 0.07 * brow + nose * (0.08 + 0.13 * smooth(0.1, -0.28, y)) + 0.07 * tip + 0.055 * lip - 0.035 * seam + 0.06 * chin);
+    c -= front * (0.3 * eye * (1 - lid) + 0.48 * bell(ax - 0.37, 0.14) * bell(y + 0.035, 0.018) + 0.3 * brow * bell(y - 0.17, 0.03) + 0.45 * seam + 0.14 * lip + 0.18 * bell(x, 0.13) * bell(y + 0.37, 0.03)); return [m, 1 - (1 - c) * 1.5]; });
+  // tóc: vỏ quanh đầu chừa mặt, lượn sóng theo sợi
+  const curly = F.hair === 'curl';
+  S.sheet(round(48 * k), round(22 * k), (u, v) => { const a = (u * 2 - 1) * PI, face = bell(a, 0.95), low = mix(-0.62, 0.56 - 0.14 * bell(abs(a) - 0.55, 0.25), face), e = mix(PI / 2, Math.asin(low), v), d = [cos(e) * sin(a), sin(e), cos(e) * cos(a)];
+    const g = curly ? (abs(sin(a * 9 + sin(e * 11)) * sin(e * 12 + 2 * sin(a * 5))) - 0.4) : groove(a * 13 + 3.2 * sin(e * 2.5) * (a > 0 ? 1 : -1)), m = 1.075 + (curly ? 0.16 : 0.055) * g + 0.05 * smooth(0.2, 1, d[1]) - 0.06 * smooth(0.9, 1, v);
+    return [C[0] + d[0] * R[0] * m, C[1] + d[1] * R[1] * m, C[2] + d[2] * R[2] * m - 0.004, 0.93 - 0.26 * max(0, -g)]; }, true);
+  if (F.hair === 'bun') { S.ball([0, 1.775, -0.108], [0.052, 0.048, 0.045], round(20 * k), round(14 * k), d => [1 + 0.07 * groove(Math.atan2(d[0], d[1]) * 6), 0.9]); for (const q of [-1, 1]) S.tube([[q * 0.082, 1.82, 0.02], [q * 0.04, 1.868, 0.06], [0, 1.882, 0.066]], [0.012, 0.013, 0.008], 8, 10); }
+  if (F.hair === 'long') for (const q of [-1, 0, 1]) S.tube([[q * 0.075, 1.77, -0.055], [q * 0.092, 1.64, -0.075], [q * 0.085, 1.5, -0.105], [q * 0.055, 1.37, -0.145]], [0.036, 0.042, 0.036, 0.008], 10, 14, 0.9);
+  if (F.man) S.sheet(round(30 * k), round(10 * k), (u, v) => { const a = (u * 2 - 1) * 1.45, y = mix(-0.55 - 0.18 * (abs(a) / 1.45), -1.22 + 0.3 * (abs(a) / 1.45) ** 2, v), e = Math.asin(max(-0.98, y)), g = abs(sin(a * 8 + sin(v * 7)) * sin(v * 9 + a * 3)) - 0.4, m = 1.05 + 0.18 * g + 0.2 * sin(v * PI) - 0.3 * smooth(0.7, 1, v), r = max(0.45, cos(e));
+    return [C[0] + r * sin(a) * R[0] * m, C[1] + y * R[1] * (1 + 0.1 * v), C[2] + r * cos(a) * R[2] * m, 0.93 - 0.22 * max(0, -g)]; });
+  for (let i = at; i < S.p.length; i += 3) for (const A of [S.p, S.n]) { const x = A[i], z = A[i + 2] - (A === S.p ? C[2] : 0); A[i] = x * ct + z * st; A[i + 2] = -x * st + z * ct + (A === S.p ? C[2] : 0); } // cả đầu quay quanh cổ
+}
+/** Cánh tay, tay áo rủ và bàn tay có ngón. */
+function arm(S, F, [a, b, c], side, k) {
+  const ns = max(6, round(12 * k)), nl = max(6, round(14 * k)), m = F.man ? 1.12 : 1, f = norm(sub(c, b));
+  S.tube([[a[0] * 0.72, a[1] + 0.005, a[2]], a, b, c], [0.05 * m, 0.052 * m, 0.04 * m, 0.024 * m], ns, nl);
+  S.sheet(round(22 * k), round(10 * k), (u, v) => { const t = 0.06 + v * 0.9, p = add(a, sub(b, a), t), d = norm(sub(b, a)), e = norm(cross([0, 0, 1], d)), g = cross(d, e), s = u * TAU, fold = groove(s * 4 + v * 3), r = (0.041 + 0.03 * v + 0.008 * sin(v * PI)) * m * (1 + 0.2 * fold * (0.4 + v)), q = [p[0] + (e[0] * cos(s) + g[0] * sin(s)) * r, p[1] + (e[1] * cos(s) + g[1] * sin(s)) * r, p[2] + (e[2] * cos(s) + g[2] * sin(s)) * r];
+    q[1] -= 0.085 * v * v * v * smooth(0.02, -0.05, q[1] - p[1]); return [...q, 0.99 - 0.24 * max(0, -fold) / 0.7 - 0.2 * smooth(0.85, 1, v)]; }, true);
+  const h = add(c, f, 0.045), thumb = norm(cross(f, [side, 0, 0])), flat = norm(cross(thumb, f));
+  S.ball(h, [0.026, 0.026, 0.026], ns, 8, d => [1 + 0.5 * abs(d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) - 0.35 * abs(d[0] * flat[0] + d[1] * flat[1] + d[2] * flat[2]), 1]);
+  for (let i = 0; i < 4; i++) { const o = add(add(h, f, 0.025), thumb, (i - 1.5) * 0.0125); S.tube([o, add(o, f, 0.03), add(add(o, f, 0.052), flat, -0.014 * side)], [0.0075, 0.0068, 0.0045], 6, 5); }
+  S.tube([add(h, thumb, 0.022), add(add(h, f, 0.022), thumb, 0.042), add(add(h, f, 0.046), thumb, 0.038)], [0.01, 0.0085, 0.005], 6, 5);
+}
+/** Bốn pho: hai cánh tay [vai, khuỷu, cổ tay], đầu quay, đồ cầm. s: 1 dồn chân phải, -1 dồn chân trái. */
+const FIGURES = {
+  tri_thuc: { s: 1, turn: -0.14, hair: 'bun', L: [[0.19, 1.49, 0], [0.245, 1.24, 0.03], [0.14, 1.24, 0.23]], R: [[-0.19, 1.49, 0], [-0.25, 1.25, 0.02], [-0.12, 1.27, 0.24]],
+    prop: S => { for (const q of [-1, 1]) S.sheet(10, 10, (u, v) => [q * (0.006 + u * 0.135), 1.285 + v * 0.115 + 0.018 * sin(u * PI) * (1 - u * 0.3), 0.305 + v * 0.09 + u * 0.012, 1 - 0.14 * (u < 0.06) - 0.08 * (abs(sin(v * 26)) < 0.35) * (u > 0.15 && u < 0.86)]); S.tube([[-0.14, 1.27, 0.3], [0, 1.262, 0.292], [0.14, 1.27, 0.3]], [0.012], 8, 8, 0.85); } },
+  kham_pha: { s: -1, turn: 0.34, hair: 'curl', man: 1, L: [[0.215, 1.49, 0], [0.305, 1.28, 0.07], [0.29, 1.4, 0.26]], R: [[-0.215, 1.49, 0], [-0.29, 1.23, -0.02], [-0.25, 1.02, 0.12]],
+    prop: S => { const c = [0.29, 1.585, 0.3]; S.ball(c, [0.115, 0.115, 0.115], 28, 20, d => [1, 1 - 0.14 * smooth(0.1, 0.5, sin(d[0] * 5) * sin(d[1] * 6) + sin(d[2] * 4 + d[0] * 3))]); for (const [e, g] of [[[1, 0, 0], [0, 0, 1]], [[1, 0, 0], [0, 1, 0]], [[0.4, 0.92, 0], [0, 0, 1]]]) S.tube(Array.from({ length: 25 }, (_, i) => add(add(c, e, 0.127 * cos(i / 24 * TAU)), g, 0.127 * sin(i / 24 * TAU))), [0.006], 6, 48, 0.86); S.tube([[0.29, 1.43, 0.3], [0.29, 1.47, 0.3]], [0.018], 8, 4); S.tube([[-0.245, 0.99, 0.14], [-0.262, 0.93, 0.18], [-0.27, 0.8, 0.24]], [0.028], 10, 8); } },
+  nghe_thuat: { s: 1, turn: 0.2, hair: 'long', L: [[0.19, 1.49, 0], [0.27, 1.27, 0.04], [0.2, 1.3, 0.22]], R: [[-0.19, 1.49, 0], [-0.245, 1.25, 0.06], [-0.04, 1.33, 0.25]],
+    prop: S => { const x = 0.11, z = 0.235; S.tube([[x - 0.075, 1.2, z], [x, 1.17, z], [x + 0.075, 1.2, z]], [0.036, 0.045, 0.036], 10, 8); for (const q of [-1, 1]) S.tube([[x + q * 0.07, 1.2, z], [x + q * 0.135, 1.34, z], [x + q * 0.085, 1.5, z], [x + q * 0.1, 1.6, z], [x + q * 0.14, 1.62, z]], [0.024, 0.02, 0.014, 0.012, 0.016], 8, 20); S.tube([[x - 0.115, 1.545, z], [x + 0.115, 1.545, z]], [0.011], 8, 6); for (let i = -2; i <= 2; i++) S.tube([[x + i * 0.022, 1.545, z], [x + i * 0.012, 1.215, z + 0.03]], [0.0036], 4, 2, 0.8); } },
+  anh_sang: { s: -1, turn: -0.3, hair: 'curl', L: [[0.19, 1.49, 0], [0.26, 1.25, 0.02], [0.17, 1.16, 0.18]], R: [[-0.19, 1.5, 0], [-0.335, 1.64, 0.04], [-0.3, 1.88, 0.11]],
+    prop: S => { const x = -0.295, z = 0.13; S.tube([[x, 1.78, z], [x, 1.98, z], [x, 2.09, z]], [0.012, 0.022, 0.03], 10, 8); S.ball([x, 2.11, z], [0.064, 0.034, 0.064], 20, 8, d => [1 + 0.07 * groove(Math.atan2(d[0], d[2]) * 6), 0.95]); for (const [dx, dz, h, r, t] of [[0, 0, 0.21, 0.044, 0.02], [0.03, 0.012, 0.13, 0.03, 0.02], [-0.028, 0.012, 0.15, 0.03, -0.028], [0, -0.03, 0.11, 0.03, -0.006]]) S.tube([[x + dx, 2.12, z + dz], [x + dx + r * 0.5 * (t > 0 ? 1 : -1), 2.12 + h * 0.45, z + dz], [x + dx + t, 2.12 + h, z + dz]], [r * 0.7, r * 0.6, 0.004], 10, 10); S.tube([[0.04, 1.14, 0.22], [0.2, 1.17, 0.21], [0.3, 1.2, 0.2]], [0.024], 10, 8); } },
+};
+/** k: độ mịn (1 là đứng sát). */
+export function mesh(name, k = 1) {
+  const F = FIGURES[name], S = new Stone(), s = F.s;
+  S.sheet(round(128 * k), round(70 * k), (u, v) => bodyAt(F, (u * 2 - 1) * PI, curve(BODY.map((r, i) => [i / (BODY.length - 1), r[0]]))(v)[0]), true);
+  S.sheet(round(40 * k), 2, (u, v) => { const a = u * TAU, q = bodyAt(F, a, 0.012); return [q[0] * (1 - v), 0.012, q[2] * (1 - v), 0.8]; }, true);
+  { const belt = []; for (let i = 0; i <= 24; i++) { const q = bodyAt(F, i / 24 * TAU, 1.19 + 0.012 * sin(i / 24 * TAU)); belt.push([q[0] * 1.035, q[1], q[2] * 1.035]); } S.tube(belt, [0.011], 6, round(48 * k), 0.9); }
+  for (const q of [-1, 1]) S.tube([[q * 0.09, 0.035, 0.16], [q * 0.105, 0.032, 0.235 + (q === -s ? 0.045 : 0)], [q * 0.11, 0.024, 0.285 + (q === -s ? 0.045 : 0)]], [0.038, 0.036, 0.016], 10, 8, 0.94);
+  S.tube([[0, 1.55, 0], [0, 1.62, 0.006], [0, 1.7, 0.012]], [F.man ? 0.062 : 0.05, F.man ? 0.052 : 0.041, 0.043], round(20 * k), 8);
+  mantle(S, F, k); head(S, F, k); arm(S, F, F.L, 1, k); arm(S, F, F.R, -1, k); F.prop(S);
+  return { position: new Float32Array(S.p), normal: new Float32Array(S.n), color: new Float32Array(S.c), index: new Uint32Array(S.i) };
 }

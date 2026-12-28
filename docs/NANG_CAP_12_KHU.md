@@ -107,3 +107,9 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Giao diện: `the-gioi.html`, `style.css`, `panel.js`. Có thêm bản đồ nhỏ theo người chơi, chụp ảnh, biểu cảm, ẩn nút.
 
 Đo ở bản đóng gói, không tính cư dân (SwiftShader): điện thoại 310.000 đến 492.000 tam giác, 82 đến 222 lần vẽ ở năm góc. Máy tính đa số góc 453.000 đến 607.000; góc nhìn dọc dãy nhà biển nặng nhất, khoảng 738.000 tam giác và 271 lần vẽ (bản trước 721.000 và 258), vượt mức 600.000 và 220. Bộ nhớ đồ họa 107,6 MB. Chưa thử trên iPhone thật.
+
+## Gom nút vào Cài đặt, sửa ga cáp treo, dựng lại tượng
+
+- Màn hình chỉ còn bản đồ, nút Cài đặt cạnh bản đồ, cần di chuyển, Chạy, Nhảy và nút hành động theo ngữ cảnh. Mọi chức năng khác và thông tin tác giả nằm trong bảng Cài đặt. Đang bật mic thì có thêm nút đỏ cạnh bản đồ.
+- Ga cáp treo trên: luật vách dốc từng áp cả lên sàn ga nên gần hết sàn không đi được. `barrier` trong `terrain.js` nay bỏ qua sàn ga. Mở lan can phía đài ngắm, lát ván nối sang, thêm khung biển. Bài kiểm `world.test.mjs` có thêm đích ở hai ga.
+- Tượng dựng lại bằng mặt tham số (`statue-form.js`): nếp áo thành rãnh, áo choàng xếp ly, mặt, tóc, bàn tay, đồ cầm. Nặn một pho dưới 0,1 giây, khoảng 33.000 tam giác khi đứng sát, 6.000 đến 8.000 ở xa.

@@ -1,5 +1,5 @@
 // Cao độ địa hình. Lưới 2 m: hình vẽ, mặt đường và va chạm cùng đọc một mặt nên không lệch nhau.
-import { KNOLLS, ROUTE, TUNNEL, LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
+import { CABLE, KNOLLS, ROUTE, TUNNEL, LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
 
 export const STEP = 2;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -97,4 +97,6 @@ export function waterLevel(x, z) {
 export const MAX_SLOPE = 1.25;
 export const slope = (x, z) => Math.hypot(groundHeight(x + 0.6, z) - groundHeight(x - 0.6, z), groundHeight(x, z + 0.6) - groundHeight(x, z - 0.6)) / 1.2;
 /** Dùng cho WorldNav: vách đá coi như nước cao vô hạn. */
-export const barrier = (x, z) => (underHill(x, z) === null && (z > 44 && x < -60 || x > 107) && slope(x, z) > MAX_SLOPE ? Infinity : waterLevel(x, z));
+/** Trên sàn ga cáp treo thì không xét độ dốc của sườn núi nằm dưới sàn; bước ra ngoài mép vẫn bị chặn vì rơi quá cao. */
+const onDeck = (x, z) => x > CABLE.deck.x[0] && x < CABLE.deck.x[1] && z > CABLE.deck.z[0] && z < CABLE.deck.z[1];
+export const barrier = (x, z) => (!onDeck(x, z) && underHill(x, z) === null && (z > 44 && x < -60 || x > 107) && slope(x, z) > MAX_SLOPE ? Infinity : waterLevel(x, z));
