@@ -1,6 +1,6 @@
 // Loại bề mặt và màu đất tại một điểm. Mặt đất vẽ tay, cỏ, hoa dại và địa hình xa cùng hỏi một chỗ này.
 import * as THREE from 'three';
-import { ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
+import { ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
 import { rawHeight, slope } from './terrain.js';
 import { inRect, roadGap, moduleRects, HOUSES, houseRect, BUILDINGS, SEASONS } from './props.js';
 
@@ -9,8 +9,9 @@ const PAVED = [{ x: [-43.4, 34.4], z: [15.8, 24.2] }, { x: [57, 104], z: [56, 72
 /** Trong đường chạy hình bầu dục, nới thêm pad mét. */
 export const onTrack = (x, z, pad = 0) => Math.hypot(x - TRACK.x, Math.max(0, Math.abs(z - TRACK.z) - (TRACK.rz - TRACK.rx))) < TRACK.rx + pad;
 export function surface(x, z) {
-  const inside = Math.abs(x) < 108 && z > -74 && z < 98, steep = inside && z > 44 && x < -58 ? slope(x, z) : 0;
+  const inside = x > -108 && x < MW.bounds.x[1] && z > -74 && z < 98, steep = inside && (z > 44 && x < -58 || x > 107) ? slope(x, z) : 0;
   if (steep > 0.95) return 'rock';
+  if (x > 107 && x < 214 && z > -30) { const h = rawHeight(x, z); if (Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < LOOKOUT.r) return 'pave'; return h < LEVEL.sea + 1.6 && z > 60 ? 'sand' : steep > 0.62 ? 'forest' : 'grass'; }
   const head = Math.hypot(x - HEADLAND.x, z - HEADLAND.z) < HEADLAND.r * 1.02, h = rawHeight(x, z);
   if (Math.abs(z - RAIL.z) < 1.9 && x > RAIL.x[0] && x < 108) return 'gravel';
   if (PAVED.some(q => inRect(x, z, q))) return 'pave';

@@ -7,7 +7,7 @@ import { groundHeight } from '../src/world/terrain.js';
 import { isPose } from '../src/online/shared/protocol.ts';
 
 const glb = readFileSync(new URL('../public/models/anime.glb', import.meta.url)), have = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).animations.map(a => a.name);
-const BUILT = ['Jump', 'Leap', 'HopJoy', 'Spin', 'Dance', 'SitGround', 'SitChair', 'StandG', 'WalkG', 'RunG', 'Squat', 'Curl', 'RaiseArms', 'JumpSquat'];
+const BUILT = ['Jump', 'Leap', 'HopJoy', 'Spin', 'Dance', 'SitGround', 'SitChair', 'StandG', 'WalkG', 'RunG', 'Squat', 'Curl', 'RaiseArms', 'JumpSquat', 'SitLie', 'Kick', 'TaiChi', 'Pray'];
 test('động tác: clip nào cũng có thật và gửi được qua phòng chung', () => {
   const all = [...MOVES.map(m => m[0]), ...IDLES, 'Jump', 'Leap', 'SitChair']; assert.equal(new Set(MOVES.map(m => m[0])).size, MOVES.length); assert.ok(MOVES.length >= 9);
   for (const c of all) { assert.ok(have.includes(c) || BUILT.includes(c), c); assert.ok(isPose({ x: 0, z: 0, yaw: 0, slide: 2, clip: c, seq: 1, once: true, speed: 20, mood: 'joy' }), c); }

@@ -4,6 +4,7 @@ import { tiles } from '../src/world/crowd.js';
 import { readFileSync } from 'node:fs';
 import test from 'node:test'; import { mixAt } from '../src/world/ambience.js'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
+import { PASS, LOOKOUT } from '../src/world/layout.js';
 import { groundHeight, waterLevel, barrier, rawHeight } from '../src/world/terrain.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
 import { HOUSES, houseRect, BUILDINGS, BRIDGES, PIERS, TREES, roadGap, outdoorColliders } from '../src/world/props.js';
@@ -89,9 +90,9 @@ test('đi bộ được từ phòng ngủ tới mọi khu; không xuống đư�
   const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, moduleById('bedroom').position[1]]];
   while (q.length) { const [i, j, x, z, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (seen.has(k)) continue; const nx = sx + (i + a) * S, nz = sz + (j + b) * S, [px, pz, py] = nav.move(x, z, y, nx - x, nz - z); if (Math.hypot(px - nx, pz - nz) < 0.02 && nav.isFree(nx, nz, py)) { seen.set(k, [nx, nz]); q.push([i + a, j + b, nx, nz, py]); } } }
   const pts = [...seen.values()], reach = ([x, z]) => pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6);
-  const goals = { nha: [-81, -8], hienBien: [-30, 74.4], catTruocNha: [-20.5, 72], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69] };
+  const goals = { nha: [-81, -8], hienBien: [-30, 74.4], catTruocNha: [-20.5, 72], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69], chanDeo: [111, 52.4], luaDeo: [149, 69.6], daiNgam: [157, 31], sauNui: [130, -40] };
   assert.deepEqual(Object.keys(goals).filter(k => !reach(goals[k])), []);
-  const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57] };
+  const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57], chanVach: [150, 84] };
   assert.deepEqual(Object.keys(wet).filter(k => reach(wet[k])), []);
 });
 
@@ -107,6 +108,12 @@ test('âm thanh đổi theo khu và ngày đêm', () => {
   const beach = mixAt(-13, 74), hill = mixAt(84, -33), street = mixAt(-10, 20), night = mixAt(84, -33, true);
   assert.ok(beach.sea > 0.7 && hill.sea < 0.05 && beach.gulls > 0.7); assert.ok(hill.birds > 0.9 && hill.wind > beach.wind && hill.temple > 0.5); assert.ok(street.town > 0.9 && street.music > 0.9 && hill.town < 0.1);
   assert.ok(night.birds === 0 && night.crickets > 0.9 && hill.crickets === 0); for (const m of [beach, hill, street, night]) for (const v of Object.values(m)) assert.ok(v >= 0 && v <= 1);
+});
+test('sóng biển tắt khi rời bãi, đài ngắm cảnh nghe gió nhiều hơn sóng', () => {
+  let last = 2; for (let z = 76; z >= 10; z -= 6) { const v = mixAt(-13, z).sea; assert.ok(v <= last + 1e-9); last = v; } assert.ok(mixAt(-13, 48).sea < 0.2 && mixAt(-13, 20).sea < 0.01, 'đứng ở phố không còn tiếng sóng'); const top = mixAt(156, 31, false, 23), foot = mixAt(80, 74); assert.ok(top.wind > 0.7 && top.sea < 0.5); assert.ok(foot.harbor > 0.9 && mixAt(-10, 20).harbor < 0.1);
+});
+test('đường đèo: liền mạch, dốc vừa sức xe đạp, đài ngắm cao hơn biển hơn 25 m', () => {
+  let len = 0, rise = 0; for (let i = 1; i < PASS.length; i++) { const [x, z] = PASS[i], [a, b] = PASS[i - 1], d = Math.hypot(x - a, z - b), y = groundHeight(x, z), g = Math.abs(y - groundHeight(a, b)) / d; len += d; rise = Math.max(rise, g); assert.ok(d < 4); } assert.ok(len > 120 && rise < 0.3, `${len} ${rise}`); assert.ok(groundHeight(LOOKOUT.x, LOOKOUT.z) - W.water.sea.level > 25);
 });
 test('cây không mọc trên đường', () => { for (const t of TREES) assert.ok(roadGap(t.x, t.z) > 0.5); });
 

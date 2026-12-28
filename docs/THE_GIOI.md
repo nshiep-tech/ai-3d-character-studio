@@ -53,7 +53,10 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 
 ## Âm thanh theo khu
 
-- `ambience.js` tổng hợp mọi tiếng bằng Web Audio, không có tệp âm thanh. `mixAt(x, z, night)` cho độ to từng lớp: sóng, gió, nước, chim, ve, dế, hải âu, chuông gió, đàn, chuông trường, chuông chùa. Tàu và chắn tàu lấy từ `scenery.near`.
+- `ambience.js` tổng hợp mọi tiếng bằng Web Audio, không có tệp âm thanh. `mixAt(x, z, night, y)` cho độ to từng lớp nền. Nền gió và lá giữ đều, không lên xuống sâu, vì tiếng ồn lên xuống chậm nghe y như sóng.
+- Sóng tắt nhanh theo khoảng cách tới mép nước (gần như hết ở phố). Từng con sóng vỡ là một tiếng riêng.
+- `sfx(tên, x, z, độ to, người)`: tiếng của việc xảy ra tại một chỗ (đá bóng, cãi nhau, bước chân, nước bắn, chuông xe), nhỏ dần theo khoảng cách và lệch tai theo hướng nhìn. Giọng nói chỉ là tiếng lầm rầm, không thành lời.
+- Bị ngắt tiếng (có cuộc gọi, khóa máy) thì tự nối lại.
 - Trình duyệt chỉ cho phát sau lần chạm hoặc bấm phím đầu tiên. Chỉnh ở Cài đặt, lưu trong máy.
 
 ## Cảnh Nhật Bản
@@ -77,8 +80,25 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 
 ## Xe đạp, thuyền, cốt truyện
 
-- `src/world/ride.js`: 6 xe đạp và 2 thuyền máy tự dựng. Xe dùng va chạm của người đi bộ; thuyền chỉ đi ở chỗ đủ sâu, tránh bến, thuyền neo, chân cổng đỏ, đê và người đang tắm. Lên bờ được khi cách chỗ đứng được dưới 4 m. Chỉ dùng khi đi một mình vì máy bạn bè chưa thấy xe.
+- `src/world/ride.js`: xe đạp (hình ở `bike.js`) và 2 thuyền máy tự dựng. Xe dùng va chạm của người đi bộ; thuyền chỉ đi ở chỗ đủ sâu, tránh bến, thuyền neo, chân cổng đỏ, đê và người đang tắm. Lên bờ được khi cách chỗ đứng được dưới 4 m. Chỉ dùng khi đi một mình vì máy bạn bè chưa thấy xe.
 - `src/world/life/tale.js`: cốt truyện gốc "Đêm đèn sáng", 5 chương, 10 bước, lời viết sẵn. Tiến độ lưu cùng chuyện làng. Ẩn, tiếp tục hoặc kể lại trong mục Cư dân.
 - `src/world/glow.js`: cột sáng ở chỗ cần tới và đêm thả đèn.
+
+## Vai, trò chơi, xô xát
+
+- `life/roles.js`: 55 người có tên và `STAGE`, danh sách chỗ làm việc theo giờ (bán hàng, lên lớp, câu cá, tắm nắng, bóng chuyền, dưỡng sinh, lửa trại). Trong giờ có vai thì theo lịch viết sẵn; ngoài giờ bộ não mới tự chọn.
+- `life/deeds.js` 21 động tác nghề và xô xát, `life/games.js` bóng chuyền, bóng đá, đuổi bắt, `life/quarrel.js` cãi nhau, đẩy nhau, người can. Đứng gần thì có nút "Can hai người ra".
+- `life/physics.js`: bóng, cọc tiêu, xô, thùng lăn và đổ; người không đi xuyên nhau, bị húc thì lảo đảo hoặc ngã.
+- Bóng, trò chơi và vụ cãi nhau tính riêng trên từng máy: chơi chung thì hai máy có thể thấy khác nhau.
+
+## Đường đèo biển
+
+- `PASS` và `LOOKOUT` trong `layout.js`: đường từ sau bến cá leo lên đài ngắm cảnh cao hơn mặt biển hơn 25 m, dốc dưới 30%, đi bộ hay đạp xe đều được. Lan can, gương cầu, nhà trà, ống nhòm ở `extras.js`.
+
+## Giữ bộ nhớ
+
+- Mũ, túi, cần câu của cư dân từng không được trả lại khi người đó đi khuất; nay hủy cùng nhân vật (`life/people.js`), khuôn dùng chung giữ một bản (`once` ở `life/light.js`).
+- `src/core/Mips.js` bỏ bản ảnh trong RAM sau khi đã lên card đồ họa; `main.js` bỏ mảng lưới tĩnh cũng vậy.
+- Card đồ họa bị thu lại thì `quality.js` tự mở bản nhẹ ở đúng chỗ đang đứng, tối đa ba lần trong năm phút.
 
 Bộ não đang dùng đã đạt đủ tiêu chuẩn đặt trước, xem [báo cáo](BAO_CAO_BO_NAO.md).

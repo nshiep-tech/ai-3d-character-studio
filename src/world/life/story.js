@@ -1,6 +1,7 @@
 // Chuyện đời của cộng đồng: gia đình, trí nhớ lâu dài, giận và làm lành, rủ nhau đi chơi, việc cư dân nhờ người chơi.
 // Bộ não chung vẫn chọn việc; phần này là luật xã hội đặt lên trên và lưu lại qua các lần mở trang. Không đụng tới hình ảnh.
 import { ACTS, ACT, TICK, TICKS } from './minds.js';
+import { PALS } from './roles.js';
 const KEY = 'the-gioi:chuyen-lang', KEEP = 24, pair = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 /** Gia đình của 20 người đầu: [người này, người kia, người kia là gì của người này, và ngược lại]. */
 export const KIN = [
@@ -23,7 +24,7 @@ export class Story {
   attach(town) {
     this.town = town; const F = town.folk, S = this.s; this.by = new Map(F.map(f => [f.id, f])); this.kin = F.map(() => new Map()); this.plan = new Map(); town.n = S.n;
     for (const [a, b, ab, ba] of KIN) { const f = this.by.get(a), g = this.by.get(b); if (f && g) { this.kin[f.i].set(g.i, ab); this.kin[g.i].set(f.i, ba); } }
-    for (const f of F) { if (S.need[f.id]) f.need = S.need[f.id].slice(); for (let j = 0; j < f.i; j++) { const r = S.rel[pair(f.id, F[j].id)], base = r ?? (S.n ? 0 : town.rel[f.i][j]); this._rel(f.i, j, r === undefined && this.kin[f.i].has(j) ? .6 : base); } }
+    for (const f of F) { if (S.need[f.id]) f.need = S.need[f.id].slice(); for (let j = 0; j < f.i; j++) { const r = S.rel[pair(f.id, F[j].id)], pal = PALS.some(([a, b]) => a === f.id && b === F[j].id || b === f.id && a === F[j].id), base = r ?? (pal ? .5 : S.n ? 0 : town.rel[f.i][j]); this._rel(f.i, j, r === undefined && this.kin[f.i].has(j) ? .6 : base); } }
     this.friends = new Set(); for (const f of F) for (let j = 0; j < f.i; j++) if (town.rel[f.i][j] > .3) this.friends.add(pair(f.id, F[j].id));
   }
   _rel(i, j, v) { this.town.rel[i][j] = this.town.rel[j][i] = Math.max(0, Math.min(1, v)); }
@@ -52,6 +53,11 @@ export class Story {
     for (const [k, t] of Object.entries(S.grudge)) if (t <= T.n) this._peace(k);
     for (const f of F) for (let j = 0; j < f.i; j++) { const g = F[j], k = pair(f.id, g.id), r = T.rel[f.i][j]; if (this.kin[f.i].has(j)) { if (r < .45 && !this.mad(f.i, j)) this._rel(f.i, j, .45); continue; } if (r > .3 && !this.friends.has(k)) { this.friends.add(k); if (!this.mad(f.i, j)) { this.remember(f, 'friend', g.id); this.remember(g, 'friend', f.id); this.news(`${f.name} và ${g.name} thành bạn thân.`); } } else if (r < .22) this.friends.delete(k); }
     if (T.n % 10 === 0) this.save();
+  }
+  /** Kết quả một lần cãi nhau thấy tận mắt. by: 'you' là người chơi can, hoặc hồ sơ người hòa giải. */
+  quarrel(f, g, peace, by) {
+    const k = pair(f.id, g.id), S = this.s; if (peace) { if (!S.grudge[k]) S.grudge[k] = this.town.n + 1; this._peace(k, by === 'you'); if (by === 'you') { S.coins += 10; S.helped++; for (const q of [f, g]) { this.you(q).love++; this.remember(q, 'you'); } } }
+    else { S.grudge[k] = this.town.n + 50 + Math.floor(this.rand() * 60); this._rel(f.i, g.i, this.town.rel[f.i][g.i] * .7); this.remember(f, 'fight', g.id); this.remember(g, 'fight', f.id); this.news(`${f.name} và ${g.name} giận nhau.`); } this.save();
   }
   _peace(k, helped) { delete this.s.grudge[k]; const [f, g] = k.split('|').map(q => this.by.get(q)); if (!f || !g) return; this._rel(f.i, g.i, this.town.rel[f.i][g.i] + (helped ? .25 : .08)); this.remember(f, 'peace', g.id); this.remember(g, 'peace', f.id); this.news(`${f.name} và ${g.name} đã làm lành${helped ? ' nhờ bạn' : ''}.`); }
   save() { const T = this.town, S = this.s; if (!T) return; for (const f of T.folk) { S.need[f.id] = f.need.map(v => +v.toFixed(2)); for (let j = 0; j < f.i; j++) { const k = pair(f.id, T.folk[j].id), r = +T.rel[f.i][j].toFixed(2); if (r > .02) S.rel[k] = r; else delete S.rel[k]; } } try { this.store.set(JSON.stringify(S)); } catch { /* hết chỗ hoặc chế độ riêng tư */ } }

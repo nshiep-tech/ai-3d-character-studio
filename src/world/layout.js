@@ -49,6 +49,13 @@ export const ROADS = [
   road('promenade', 'board', 3, [[-60, 63.5], [35, 63.5]]), road('harbor-road', 'asphalt', 4, [[66, 53.5], [66, 64]]),
   road('lighthouse-path', 'trail', 1.8, [[-66, 53.5], [-75, 50.5], [-84, 53], [-91, 61], [-88, 70]]),
 ];
+/** Đường đèo biển: từ cuối phố biển men vách đá, hai khúc cua gấp, lên đài ngắm cảnh. Mốc [x, z, cao độ], nối cong mềm rồi chia đoạn 2 m. */
+const PASS_MARKS = [[104, 53.5, -3], [111, 52.4, -2.1], [119, 53, 0], [126, 57, 2], [131, 63.5, 3.6], [139, 68.6, 5], [149, 69.6, 6.7], [158, 66, 8.6], [163, 58, 10.4], [161, 49.4, 12.2], [153, 44.4, 14], [143, 43, 15.8], [134.4, 39, 17.6], [131.4, 31, 19.3], [136, 24, 21], [145, 21.6, 22.4], [153, 25, 23]];
+export const PASS = PASS_MARKS.slice(1).flatMap((b, i) => { const p = k => PASS_MARKS[Math.max(0, Math.min(PASS_MARKS.length - 1, k))], [o, a, c] = [p(i - 1), p(i), p(i + 2)], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2); return Array.from({ length: n }, (_, k) => { const t = k / n; return a.map((v, j) => 0.5 * (2 * v + (b[j] - o[j]) * t + (2 * o[j] - 5 * v + 4 * b[j] - c[j]) * t * t + (3 * v - o[j] - 3 * b[j] + c[j]) * t ** 3)); }); }).concat([PASS_MARKS.at(-1)]);
+export const LOOKOUT = { x: 157, z: 29, r: 7, y: 23 };
+export const PEAK = { x: 146, z: 29, rx: 38, rz: 40, height: 25 };
+ROADS.push(road('sky-road', 'asphalt', 5, PASS.map(([x, z]) => [x, z])), road('sky-end', 'stone', 5, [[153, 25], [157, 29]]));
+export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Rừng sau núi', x: [108, 180], z: [-74, -6] }];
 export const PLAZAS = [{ id: 'hall-front', x: [-21, -4], z: [-54, -53.2], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
 /** Bãi đất trống: ô đất dành cho công trình sau này. */
 export const RESERVED = [{ id: 'lot', name: 'Bãi đất trống', x: [19, 35], z: [-28, -12] }];
@@ -65,7 +72,7 @@ export const WATER = {
   sea: { level: LEVEL.sea },
 };
 /** Đường mép nước: bờ cong nhẹ trong khu, hai bên vươn ra ôm lấy vịnh. */
-export const shoreline = x => { const a = Math.max(0, Math.abs(x) - 118); return 77 + 3.5 * Math.sin(x * 0.05 + 1) + 1.6 * Math.sin(x * 0.13) + Math.min(150, a * a * 0.012); };
+export const shoreline = x => { const a = Math.max(0, x > 0 ? x - 186 : -x - 118); return 77 + 3.5 * Math.sin(x * 0.05 + 1) + 1.6 * Math.sin(x * 0.13) + Math.min(150, a * a * 0.012); };
 export const HILL = { x: 84, z: -38, r: 31, top: 5, height: LEVEL.hill };
 export const HEADLAND = { x: -88, z: 73, r: 24, height: LEVEL.headland };
 export const LIGHTHOUSE = { x: -90, z: 77, base: LEVEL.headland, tower: 14 };
@@ -144,7 +151,7 @@ export const moduleById = id => MODULES.find(m => m.id === id);
 
 export const MASTER_WORLD_LAYOUT = Object.freeze({
   version: '0.5.0', unit: 'm', up: '+Y', east: '+X', south: '+Z',
-  bounds: { x: [-108, 108], z: [-74, 98] },
+  bounds: { x: [-108, 180], z: [-74, 98] },
   spawn: { module: 'bedroom', local: [0.5, -0.1], heading: 0 },
-  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, seaHouse: SEA_HOUSE, track: TRACK, station: STATION, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES,
+  levels: LEVEL, zones: ZONES, seaside: SEASIDE, roads: ROADS, plazas: PLAZAS, reserved: RESERVED, seaHouse: SEA_HOUSE, track: TRACK, station: STATION, water: WATER, shoreline, hill: HILL, headland: HEADLAND, lighthouse: LIGHTHOUSE, rail: RAIL, modules: MODULES, scenic: SCENIC,
 });

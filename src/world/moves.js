@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { addPoses, poser } from '../character/Poses.js';
 import { addGym } from './gym.js';
+import { addDeeds } from './life/deeds.js';
 
 /** [clip, nhãn, biểu tượng, nét mặt, lặp]. Chín mục đầu có phím số 1 đến 9. */
 export const MOVES = [
@@ -10,6 +11,7 @@ export const MOVES = [
   ['Dance', 'Nhảy múa', '💃', 'joy', true], ['Spin', 'Xoay vòng', '🌀', 'joy'], ['LaughLoud', 'Cười to', '😂', 'joy'], ['Bow', 'Cúi chào', '🙇', 'smile'],
   ['SitGround', 'Ngồi xuống', '🏖️', 'smile', true], ['Present', 'Giới thiệu', '💁', 'smile'], ['Think', 'Suy nghĩ', '🤔', 'neutral'], ['Shrug', 'Nhún vai', '🤷', 'neutral'],
   ['Nod2', 'Đồng ý', '👍', 'smile'], ['Shake', 'Từ chối', '🙅', 'serious'], ['Stretch', 'Vươn vai', '🙆', 'smile'], ['Yawn', 'Ngáp', '🥱', 'neutral'],
+  ['SitLie', 'Nằm ngắm trời', '🌤️', 'smile', true], ['Kick', 'Đá', '⚽', 'smile'], ['TaiChi', 'Dưỡng sinh', '☯️', 'smile', true], ['Pray', 'Cầu may', '🙏', 'smile'],
   // từ nhân vật phòng gym
   ['Squat', 'Squat', '🏋️', 'serious', true], ['Curl', 'Nâng tạ', '💪', 'smile', true], ['RaiseArms', 'Giơ tay', '🤸', 'smile', true], ['JumpSquat', 'Bật nhảy liên tục', '🦘', 'joy', true],
 ];
@@ -56,7 +58,7 @@ export function addMoves(asset) {
     leg('L', V(-0.17, 0.062, 0.2), V(0.55, 0.28, 1), V(-0.9, -0.12, 0.35)); leg('R', V(-0.36, 0.062, 0.02), V(0.2, 0.3, 1), V(-0.8, -0.12, -0.45));
     arm('L', V(0.31, 0.055, -0.07), V(0.5, 0.1, -1), V(0.7, -0.1, 0.5), V(0, 1, 0)); fingers('L', [5, 5, 6, 9], 6, [4, 4, 6]); const k = wp(B.R_Calf), h = wp(B.R_Thigh); arm('R', h.clone().lerp(k, 0.62).add(V(0.02, 0.095, 0)), V(-1, -0.3, -0.7), V(0.5, -0.12, 0.85), V(-0.05, 1, 0.1)); fingers('R', [12, 15, 19, 24], 3); }
   const ground = snap(); clip('SitGround', [[0, ground]], 0.012);
-  { const crouch = pose({ up: -0.43, z: -0.05, lean: 0.62, head: -0.12, HL: [0.42, -0.8, 0.1], HR: [0.12, -0.45, 0.55], L: [0.08, 0.05, 0.02, 0.45], R: [0.09, 0.05, -0.1, 0.55] }), low = (() => { at(crouch); const q = new Map(); for (const [b, a] of crouch.q) q.set(b, a.clone().slerp(ground.q.get(b), 0.55)); return { q, p: crouch.p.clone().lerp(ground.p, 0.62) }; })();
+  let crouch, low; { crouch = pose({ up: -0.43, z: -0.05, lean: 0.62, head: -0.12, HL: [0.42, -0.8, 0.1], HR: [0.12, -0.45, 0.55], L: [0.08, 0.05, 0.02, 0.45], R: [0.09, 0.05, -0.1, 0.55] }); low = (() => { at(crouch); const q = new Map(); for (const [b, a] of crouch.q) q.set(b, a.clone().slerp(ground.q.get(b), 0.55)); return { q, p: crouch.p.clone().lerp(ground.p, 0.62) }; })();
     smooth('SitGroundIn', [[0, stand], [0.65, crouch], [1.05, low], [1.5, ground]]); smooth('SitGroundOut', [[0, ground], [0.36, low], [0.66, crouch], [1.2, stand]]); }
   // ---- ngồi xuống ghế và đứng lên: gốc nhân vật trượt SEAT.reach mét, bàn chân đứng yên trên mặt đất
   { sample('SitChair'); const K = snap(), kf = { L: wp(B.L_Foot), R: wp(B.R_Foot) }, kp = wp(B.Pelvis); at(stand); const sf = { L: wp(B.L_Foot), R: wp(B.R_Foot) }, sp = wp(B.Pelvis); SEAT.reach = (kf.L.z + kf.R.z - sf.L.z - sf.R.z) / 2;
@@ -64,8 +66,8 @@ export function addMoves(asset) {
       for (const [e, k] of [['L', 1], ['R', -1]]) { const f = sf[e].clone().lerp(kf[e], s); leg(e, f, V(k * 0.02, 0.35, 1), V(k * 0.13, toe.y, Math.hypot(toe.x, toe.z))); } return snap(); };
     const F = Array.from({ length: 19 }, (_, i) => frame(i / 18)); F[18] = K; clip('SitChairIn', F.map((f, i) => [i / 18 * SEAT.down, f])); clip('SitChairOut', F.map((f, i) => [i / 18 * SEAT.up, F[18 - i]])); }
   // ---- việc hằng ngày của cư dân, mỗi việc một vật cầm tay gắn đúng vào bàn tay
-  { const work = (name, keys, hand, prop) => { smooth(name, keys); at(keys[0][1]); B.R_Hand.updateWorldMatrix(true, false); B.L_Hand.updateWorldMatrix(true, false); const w = wp(B.R_Hand), l = wp(B.L_Hand), g = prop(w, l); HOLD[name] = { bone: `${hand}_Hand`, m: B[`${hand}_Hand`].matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(g.at, new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.rot ?? [0, 0, 0]))), V(1, 1, 1))) }; };
-    const k = (o, d) => pose({ ...o, ...d }), read = { head: 0.38, HL: [-0.1, -0.42, 0.52], HR: [-0.1, -0.42, 0.52], grip: 40 }; work('ReadUp', [[0, pose(read)], [2.2, k(read, { x: 0.012, tilt: 0.05 })], [4.4, pose(read)]], 'L', (r, l) => ({ at: r.clone().add(l).multiplyScalar(0.5).add(V(0, 0.05, 0.05)), rot: [0.75, 0, 0] }));
+  const work = (name, keys, hand, prop) => { smooth(name, keys); at(keys[0][1]); B.R_Hand.updateWorldMatrix(true, false); B.L_Hand.updateWorldMatrix(true, false); const w = wp(B.R_Hand), l = wp(B.L_Hand), g = prop(w, l); HOLD[name] = { bone: `${hand}_Hand`, m: B[`${hand}_Hand`].matrixWorld.clone().invert().multiply(new THREE.Matrix4().compose(g.at, new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.rot ?? [0, 0, 0]))), V(1, 1, 1))) }; };
+  { const k = (o, d) => pose({ ...o, ...d }), read = { head: 0.38, HL: [-0.1, -0.42, 0.52], HR: [-0.1, -0.42, 0.52], grip: 40 }; work('ReadUp', [[0, pose(read)], [2.2, k(read, { x: 0.012, tilt: 0.05 })], [4.4, pose(read)]], 'L', (r, l) => ({ at: r.clone().add(l).multiplyScalar(0.5).add(V(0, 0.05, 0.05)), rot: [0.75, 0, 0] }));
     const rod = { HR: [-0.12, -0.5, 0.45], HL: [-0.22, -0.32, 0.62], grip: 62, head: 0.06 }; work('Fishing', [[0, pose(rod)], [2.4, k(rod, { HL: [-0.22, -0.28, 0.62], x: 0.01 })], [4.8, pose(rod)]], 'R', w => ({ at: w.clone().add(V(0.02, 0, 0.05)), rot: [0.95, 0, 0] }));
     const can = { lean: 0.3, head: 0.25, HR: [-0.05, -0.52, 0.55], HL: [0.25, -0.8, 0.2], grip: 50 }; work('Watering', [[0, pose(can)], [1.6, k(can, { twist: 0.25 })], [3.2, k(can, { twist: -0.2 })], [4.8, pose(can)]], 'R', w => ({ at: w.clone().add(V(0, -0.1, 0.06)), rot: [0.35, 0, 0] }));
     const broom = { lean: 0.2, head: 0.22, HR: [-0.12, -0.25, 0.5], HL: [-0.2, -0.62, 0.5], grip: 62 }; work('Sweep', [[0, k(broom, { twist: 0.22 })], [0.75, k(broom, { twist: -0.24, z: 0.02 })], [1.6, k(broom, { twist: 0.22 })]], 'R', (r, l) => ({ at: r.clone().add(l).multiplyScalar(0.5), rot: [-Math.atan2(l.z - r.z, r.y - l.y), 0, Math.atan2(l.x - r.x, r.y - l.y) * 0.6] }));
@@ -76,6 +78,7 @@ export function addMoves(asset) {
   // ---- đạp xe: hông trên yên, bàn chân đi theo vòng bàn đạp; và ngồi lái thuyền, tay phải đặt trên cần lái
   { const turnAt = a => pose({ up: 0.955 - hip.y, z: -0.2 - hip.z, lean: 0.3, head: -0.16, grip: 62 }), foot = (a, k) => V(k * 0.12, 0.3 + Math.cos(a) * 0.17 + 0.09, 0.02 + Math.sin(a) * 0.17 - 0.09), keys = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; turnAt(a); for (const [s, k, p] of [['L', 1, 0], ['R', -1, Math.PI]]) { leg(s, foot(a + p, k), V(k * 0.1, 0.3, 1), V(k * 0.03, toe.y - 0.1, Math.hypot(toe.x, toe.z))); arm(s, V(k * 0.27, 1.05, 0.08), V(k, -0.5, -0.5), V(0, -0.25, 1), V(0, 1, 0)); fingers(s, [55, 60, 62, 62]); } keys.push([i / 12 * 1.0, snap()]); } clip('SitBike', keys);
     sample('SitChair'); const sh = wp(B.R_UpperArm); arm('R', sh.clone().add(V(-0.12, -0.36, -0.3)), V(-1, -0.2, -0.4), V(-0.1, -0.3, -1), V(0, 1, 0)); fingers('R', [55, 60, 62, 62]); const b = snap(); clip('SitBoat', [[0, b], [2, b]]); }
+  addDeeds({ pose, smooth, clip, work, at, snap, turn, pelvis, rot, B, V, wp, stand, dip, ground, crouch, low, lift });
   addGym(R);
   R.done(); made = asset.clips.slice(from);
 }

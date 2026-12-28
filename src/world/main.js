@@ -18,8 +18,9 @@ import { Ride } from './ride.js';
 import { Glow } from './glow.js';
 import { Panel } from './panel.js';
 import { Together } from '../ui/Together.js';
+import { thrift } from '../core/Mips.js';
 import { isSoftware } from '../core/Lite.js';
-import { TOUCH, LITE, begin, finish, pause } from './quality.js';
+import { TOUCH, LITE, begin, finish, pause, revive, resume } from './quality.js';
 
 const $ = id => document.getElementById(id), url = p => new URL(p, document.baseURI).href;
 const START = 'Bãi cát', WALK = 1.4, RUN = 3.2;
@@ -27,26 +28,26 @@ const START = 'Bãi cát', WALK = 1.4, RUN = 3.2;
 const PLACES = [
   ['Phòng ngủ', ...toWorld(moduleById('bedroom'), ...W.spawn.local), 0], ['Nhà bên biển', -21.8, 73.2, -2.2], ['Nhà chính', -80.8, -1.5, Math.PI - 0.35], ['Khu dân cư', -46, -8, Math.PI], ['Công viên', -62, 9, -0.75], ['Phố thương mại', -40, 20, Math.PI / 2],
   ['Trường học', 14, -12, Math.PI], ['Sân trường', -7, -12, Math.PI], ['Lớp học', 20.1, -52, Math.PI], ['Hội trường', -18.5, -51.6, Math.PI], ['Bãi đất trống', 17, -20, Math.PI / 2], ['Bờ sông', 37.5, 6, 0.3], ['Vườn hoa', 78, 13, 0], ['Hầm cổng đỏ', 72.4, 2.6, 3.3], ['Giàn tử đằng', 85, 21, Math.PI / 2], ['Cờ cá chép', 47, -1.4, Math.PI],
-  ['Điểm hẹn', 14, 9, 0], ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Cánh cửa trên cát', -57, 65.5, 0],
+  ['Điểm hẹn', 14, 9, 0], ['Lối ngắm biển', 14, 31, 0], ['Phố ven biển', -30, 53.5, -Math.PI / 2], ['Ga ven biển', 19.4, 61.2, 0.9], ['Bãi cát', -20, 73, -0.9], ['Bến cá', 66, 66, 0.35], ['Hải đăng', -84, 55, -0.35], ['Chân đèo biển', 106, 53, 1.5], ['Đài ngắm cảnh', 156, 31.4, -0.25, [0.08, 5]], ['Cánh cửa trên cát', -57, 65.5, 0],
   // chỗ ngắm núi Phú Sĩ: thêm [độ nghiêng, khoảng cách máy quay]
   ['Đồi bên chùa', 86, -31, -0.33, [0.06, 6]], ['Bãi cát', -13, 73.5, -0.14, [0.03, 6]], ['Bến thuyền', 80, 70.5, -0.12, [0.1, 5]], ['Mũi hải đăng', -87, 83, -0.02, [0.07, 6]], ['Qua cổng đỏ', 10.5, 75.6, 0.02, [0.03, 5]], ['Phố ra biển', 14, 27, -0.05, [0.04, 6]], ['Cửa sổ phòng ngủ', -29.15, 71.6, -0.08, [0.02, 2.5]],
 ];
 
 export async function start() {
   const canvas = $('view'), say = t => { $('loadmsg').textContent = t; return pause(); };
-  begin(); await say(LITE ? 'Đang mở bản nhẹ' : 'Đang chuẩn bị đồ họa');
+  thrift.on = true; begin(); await say(LITE ? 'Đang mở bản nhẹ' : 'Đang chuẩn bị đồ họa');
   const gl = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
   const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), weak = isSoftware(info ? gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   const top = weak ? 0.6 : Math.min(devicePixelRatio, LITE ? 1.5 : 2), sharp = new Sharpness(top, TOUCH ? 1.4 : 1); // nét tối đa và mức mờ nhất cho phép
   gl.localClippingEnabled = true; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = !weak && !LITE; gl.shadowMap.type = TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  let time = 'day'; const actor = { x: 0, z: 0, y: 0, heading: 0 };
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; gl.setAnimationLoop(null); // máy hết bộ nhớ đồ họa
-    if (!LITE) { begin(); location.replace('?nhe=1'); } else { $('load').hidden = false; $('load').innerHTML = '<b>Máy hết bộ nhớ đồ họa</b><p>Đóng bớt thẻ trình duyệt rồi mở lại trang.</p>'; } });
+    const again = revive({ x: actor.x, z: actor.z, h: actor.heading, time }); $('load').hidden = false; $('load').innerHTML = again ? '<b>Đang mở lại cảnh…</b><p>Máy vừa thu lại bộ nhớ đồ họa. Bạn sẽ về đúng chỗ đang đứng.</p>' : '<b>Máy đang thiếu bộ nhớ đồ họa</b><p>Đóng bớt thẻ trình duyệt hoặc ứng dụng khác rồi bấm mở lại.</p><button id="again">Mở lại</button>'; if (!again) $('again').onclick = () => location.reload(); });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.08, 2000);
   let cover = () => [0, 0]; // phần bị bảng che, để nhân vật vào giữa vùng trống
   const size = () => { gl.setPixelRatio(sharp.ratio); gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 72 : 58; const [cx, cy] = cover(); if (cx || cy) camera.setViewOffset(innerWidth, innerHeight, cx / 2, cy / 2, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
   const sky = new Sky(scene, gl), scenery = await buildScenery(scene, { light: TOUCH || weak || LITE, say });
-  let time = 'day';
   const nav = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier });
   const out = outdoorColliders(); nav.setGroup('outdoor', out.boxes, out.slabs);
   const modules = new ModuleManager({ scene, nav, url, warm: g => Promise.race([gl.compileAsync(g, camera, scene), new Promise(r => setTimeout(r, 6000))]) });
@@ -54,7 +55,6 @@ export async function start() {
 
   // ---- nhân vật đang chọn ở studio
   const stand = (x, z, y) => (Math.abs(y - groundHeight(x, z)) < 0.01 ? y + paveLift(x, z) : y);
-  const actor = { x: 0, z: 0, y: 0, heading: 0 };
   await say('Đang tải nhân vật');
   const me = await Avatar.make(url), asset = me.asset; if (!(await me.wear(savedWear()))) await me.wear({}); scene.add(me.root);
 
@@ -62,7 +62,7 @@ export async function start() {
   let yaw = 0, pitch = 0.22, dist = 4.5, first = false;
   const eye = new THREE.Vector3(), focus = new THREE.Vector3();
   let onRide = null; const teleport = (x, z, h = 0) => { onRide?.drop(); Object.assign(actor, { x, z, heading: h, y: nav.floorAt(x, z, 1e3) }); yaw = h; pitch = 0.22; };
-  { const [, x, z, h, shot] = PLACES.find(p => p[0] === START && p[4]); teleport(x, z, h); [pitch, dist] = shot; } // mở mắt ra là thấy biển và núi; phòng ngủ ở gần đó tự tải sau
+  { const [, x, z, h, shot] = PLACES.find(p => p[0] === START && p[4]); teleport(x, z, h); [pitch, dist] = shot; const b = resume(); if (b) { teleport(b.x, b.z, b.h); if (TIMES[b.time]) time = b.time; } } // mở mắt ra là thấy biển và núi; phòng ngủ ở gần đó tự tải sau
   sky.set(time); scenery.setTime(sky.t);
 
   // ---- giao diện
@@ -95,11 +95,11 @@ export async function start() {
     quality: v => { if ((v === 'lite') === LITE) return; const u = new URL(location.href); v === 'lite' ? u.searchParams.set('nhe', 1) : u.searchParams.delete('nhe'); finish(); location.href = u; },
     /** Mở mục Nhân vật thì quay ra trước mặt để thấy đồ đang thay; đóng lại thì về góc cũ. */
     tab: name => { if (name === 'folk') panel.town(people); if (name === 'char') { before ??= [pitch, first ? 4.5 : dist]; look(actor.heading + Math.PI - 0.3, 0.05, 2.7); } else if (before) { look(actor.heading, ...before); before = null; } size(); },
-  }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); paintSound(); paintSky(); $('snd').onclick = () => { sound.toggle(); paintSound(); }; $('folk').onclick = () => void people.set(!people.on); people.changed = () => { $('folk').setAttribute('aria-pressed', people.on); panel.press('people', people.on ? people.max : 0); panel.town(people); }; people.hello = b => together.bubble('cu-dan-' + b.id, `Chào bạn, mình là ${b.f.name}!`, 3); { const s = savedPeople(); people.max = s.count ?? people.max; panel.owns(people.own); people.changed(); if (s.on !== false) setTimeout(() => void people.set(true), 1500); } $('sky').onclick = () => { setTime(TIMES[time].night ? 'day' : 'night'); net?.share(); }; panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
+  }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); paintSound(); paintSky(); $('snd').onclick = () => { sound.toggle(); paintSound(); }; $('folk').onclick = () => void people.set(!people.on); people.changed = () => { $('folk').setAttribute('aria-pressed', people.on); panel.press('people', people.on ? people.max : 0); panel.town(people); }; people.speak = (b, t, sec) => together.bubble('cu-dan-' + b.id, t, sec); people.quiet = b => together.bubble('cu-dan-' + b.id, '', 0); people.sfx = (...a) => sound.sfx?.(...a); people.shove = (dx, dz) => { if (me.seated || walkTo || onRide?.on) return; const [x, z, y] = nav.move(actor.x, actor.z, actor.y, dx, dz); Object.assign(actor, { x, z, y }); }; people.hello = b => together.bubble('cu-dan-' + b.id, `Chào bạn, mình là ${b.f.name}!`, 3); { const s = savedPeople(); people.max = s.count ?? people.max; panel.owns(people.own); people.changed(); if (s.on !== false) setTimeout(() => void people.set(true), 1500); } $('sky').onclick = () => { setTime(TIMES[time].night ? 'day' : 'night'); net?.share(); }; panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
   /** Ghế gần thì ngồi, cửa hoặc đèn gần thì bật tắt. */
   const talk = new Talk(people, actor, { bubble: (...a) => together.bubble(...a) });
   const ride = new Ride({ scene, nav, actor, me, people, inside: (x, z) => modules.inside(x, z) }), glow = new Glow(scene); talk.finale = () => { setTime('night'); glow.festival(); look(0.02, 0.06, 5.5); }; onRide = ride;
-  const interact = () => { if (ride.on && !near?.tale) { if (!ride.leave()) $('where').textContent = 'Vào gần bến hoặc bờ cát để lên bờ'; return; } if (!near) return; if (near.tale) { talk.read('Cốt truyện', near.tale); return; } if (near.ride) { turnTo = null; ride.mount(near.ride); yaw = actor.heading; return; } if (near.person) { talk.open(near.person); return; } if (near.seat) { const [x, z, h, y] = near.seat; goSit({ x, z, h, y }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
+  const interact = () => { if (ride.on && !near?.tale) { if (!ride.leave()) $('where').textContent = 'Vào gần bến hoặc bờ cát để lên bờ'; return; } if (!near) return; if (near.calm) { people.quarrel.calm(); turnTo = Math.atan2(people.quarrel.s.b.x - actor.x, people.quarrel.s.b.z - actor.z); me.perform('Stop', { mood: 'serious' }); near = null; return; } if (near.tale) { talk.read('Cốt truyện', near.tale); return; } if (near.ride) { turnTo = null; ride.mount(near.ride); yaw = actor.heading; return; } if (near.person) { talk.open(near.person); return; } if (near.seat) { const [x, z, h, y] = near.seat; goSit({ x, z, h, y }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;
 
   // ---- đi chung: chỉ tải phần mạng khi người dùng vào phòng
@@ -139,7 +139,7 @@ export async function start() {
   $('run').onclick = () => setRun(!running);
 
   // ---- bản đồ nhỏ
-  const map = $('map').getContext('2d'), M = (() => { const b = W.bounds, k = Math.min(360 / (b.x[1] - b.x[0]), 300 / (b.z[1] - b.z[0])); return { k, x: v => 180 + v * k, z: v => 150 + (v - (b.z[0] + b.z[1]) / 2) * k }; })();
+  const map = $('map').getContext('2d'), M = (() => { const b = W.bounds, k = Math.min(360 / (b.x[1] - b.x[0]), 300 / (b.z[1] - b.z[0])); return { k, x: v => 180 + (v - (b.x[0] + b.x[1]) / 2) * k, z: v => 150 + (v - (b.z[0] + b.z[1]) / 2) * k }; })();
   const base = document.createElement('canvas'); base.width = 360; base.height = 300;
   {
     const g = base.getContext('2d'), rect = (r, c) => { g.fillStyle = c; g.fillRect(M.x(r.x[0]), M.z(r.z[0]), (r.x[1] - r.x[0]) * M.k, (r.z[1] - r.z[0]) * M.k); };
@@ -156,7 +156,7 @@ export async function start() {
     for (const m of modules.items) if (m.def.footprint) rect({ x: [m.bbox.min.x - 1, m.bbox.max.x + 1], z: [m.bbox.min.z - 1, m.bbox.max.z + 1] }, '#2f6fe0');
     g.fillStyle = '#1d2433'; g.font = '600 10px "Be Vietnam Pro", sans-serif'; g.textAlign = 'center';
     g.font = '600 12px "Be Vietnam Pro", sans-serif'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
-    for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -40], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
+    for (const [t, x, z] of [['Nhà chính', -86, -30], ['Dân cư', -46, -68], ['Công viên', -80, 24], ['Phố', -10, 21], ['Trường', 6, -40], ['Đồi rừng', 84, -58], ['Sông', 46, -28], ['Vườn hoa', 80, 22], ['Bãi biển', -14, 88], ['Bến cá', 82, 84], ['Hải đăng', -84, 92], ['Đèo biển', 144, 34]]) { g.strokeText(t, M.x(x), M.z(z)); g.fillText(t, M.x(x), M.z(z)); }
   }
   const drawMap = () => { map.drawImage(base, 0, 0); for (const [x, z] of people.dots()) { map.fillStyle = '#f08a24'; map.beginPath(); map.arc(M.x(x), M.z(z), 3.2, 0, 7); map.fill(); } for (const r of net?.active ? [] : ride.list) { map.fillStyle = r.kind === 'bike' ? '#2f8f5a' : '#8a5a3c'; map.fillRect(M.x(r.x) - 3, M.z(r.z) - 3, 6, 6); } if (talk.at) { map.fillStyle = '#d6249f'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(talk.at[0]), M.z(talk.at[1]), 7, 0, 7); map.fill(); map.stroke(); } for (const [x, z] of net?.dots() ?? []) { map.fillStyle = '#2f6fe0'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.arc(M.x(x), M.z(z), 6, 0, 7); map.fill(); map.stroke(); } map.save(); map.translate(M.x(actor.x), M.z(actor.z)); map.rotate(Math.PI - actor.heading); map.fillStyle = '#e0362c'; map.strokeStyle = '#fff'; map.lineWidth = 2; map.beginPath(); map.moveTo(0, -8); map.lineTo(5, 6); map.lineTo(-5, 6); map.closePath(); map.stroke(); map.fill(); map.restore(); };
 
@@ -164,7 +164,7 @@ export async function start() {
   const clock = new THREE.Clock(); let walkTo = null, settle = null, sitting = null, fps = 60, beat = 0, tick = 0, indoor = 0, pace = 0; const go2 = new THREE.Vector2();
   goSit = s => { me.stop(); settle = null; walkTo = { x: s.x + Math.sin(s.h) * SEAT.reach, z: s.z + Math.cos(s.h) * SEAT.reach, h: s.h, t: 0, seat: s }; };
   const named = new Set(), tagAt = new THREE.Vector3(), tags = () => { // bảng tên cư dân ở gần
-    for (const b of people.bodies) { const id = 'cu-dan-' + b.id, on = people.on && b.f && b.me.root.visible && Math.hypot(b.x - actor.x, b.z - actor.z) < 7; if (!on) { if (named.delete(id)) together.tag(id, null); continue; } b.me.bones.Head.getWorldPosition(tagAt).y += 0.34; tagAt.project(camera); named.add(id); together.tag(id, { name: b.f.name, x: (tagAt.x + 1) / 2 * innerWidth, y: (1 - tagAt.y) / 2 * innerHeight, on: tagAt.z < 1 && Math.abs(tagAt.x) < 1.1, talk: false, mic: true, off: false }); } };
+    for (const b of people.bodies) { const id = 'cu-dan-' + b.id, on = people.on && b.f && b.me.root.visible && Math.hypot(b.x - actor.x, b.z - actor.z) < (b.saying > 0 ? 17 : 7); if (!on) { if (named.delete(id)) together.tag(id, null); continue; } b.me.bones.Head.getWorldPosition(tagAt).y += 0.34; tagAt.project(camera); named.add(id); together.tag(id, { name: b.f.name, x: (tagAt.x + 1) / 2 * innerWidth, y: (1 - tagAt.y) / 2 * innerHeight, on: tagAt.z < 1 && Math.abs(tagAt.x) < 1.1, talk: false, mic: true, off: false }); } };
   const glide = dt => { const k = 1 - Math.exp(-dt * 7), d = Math.atan2(Math.sin(aim.yaw - yaw), Math.cos(aim.yaw - yaw)); yaw += d * k; pitch += (aim.pitch - pitch) * k; dist += (aim.dist - dist) * k; if (Math.abs(d) + Math.abs(aim.dist - dist) + Math.abs(aim.pitch - pitch) < 0.01) aim = null; }
   const step = dt => {
     let ix = stick.x, iy = stick.y; for (const k of keys) if (STEER[k]) { ix += STEER[k][0]; iy += STEER[k][1]; }
@@ -205,20 +205,21 @@ export async function start() {
     camera.lookAt(eye.copy(camera.position).add(f));
     asset.root.visible = d > 0.55;
 
-    camera.updateMatrixWorld(); net?.update(dt, camera); people.update(dt, camera); tags();
+    camera.updateMatrixWorld(); net?.update(dt, camera); actor.busy = me.seated || !!walkTo; actor.ride = !!ride.on; people.update(dt, camera); tags();
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
-    ride.idle(sky.t.night ? performance.now() / 1000 : performance.now() / 1000); glow.update(dt, talk.step, actor, camera); sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt); sound.update(dt, { x: actor.x, z: actor.z, night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near });
+    ride.idle(sky.t.night ? performance.now() / 1000 : performance.now() / 1000); glow.update(dt, talk.step, actor, camera); sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt); sound.update(dt, { x: actor.x, z: actor.z, y: actor.y, yaw, speed: ride.on ? Math.abs(ride.v) : me.seated ? 0 : pace, ride: ride.on?.kind ?? null, ground: actor.y < W.water.sea.level - 0.02 ? 'water' : actor.z > 62 && actor.y < -3.02 && paveLift(actor.x, actor.z) < 0.02 ? 'sand' : paveLift(actor.x, actor.z) > 0.02 ? 'stone' : 'grass', night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near });
     if ((tick += dt) > 0.15) {
       tick = 0; people.mode(net?.active); talk.tick(yaw); if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && (!me.act || me.act.loop && !me.seated && !me.rising) && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
-      { const t = talk.here(); if (ride.on) near = { ride: ride.on, label: ride.on.kind === 'bike' ? 'Xuống xe' : 'Lên bờ' }; else if (!net?.active && !me.seated && !me.rising && (!near || near.seat)) { const r = ride.near(); if (r) near = { ride: r, label: r.kind === 'bike' ? 'Đi xe đạp' : 'Lên thuyền' }; } if (t) near = { tale: t, label: t.act }; }
+      { const t = talk.here(); if (ride.on) near = { ride: ride.on, label: ride.on.kind === 'bike' ? 'Xuống xe' : 'Lên bờ' }; else if (!net?.active && !me.seated && !me.rising && (!near || near.seat)) { const r = ride.near(); if (r) near = { ride: r, label: r.kind === 'bike' ? 'Đi xe đạp' : 'Lên thuyền' }; } if (t) near = { tale: t, label: t.act }; if (!ride.on && people.on && people.quarrel.can(actor)) near = { calm: true, label: 'Can hai người ra' }; }
       if ((beat = (beat + 1) % 14) === 0 && panel.open === 'folk') panel.town(people); $('act').hidden = !near || !!talk.who || !!talk.telling; if (near) $('act').textContent = near.label;
       const zone = W.zones.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1]), loading = modules.items.find(m => m.status === 'loading');
-      $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? 'Đường dạo';
+      $('where').textContent = loading ? `Đang tải ${loading.def.name.toLowerCase()}…` : inside && inside.id !== 'empty-land' ? inside.def.name : zone?.name ?? W.scenic.find(z => actor.x >= z.x[0] && actor.x <= z.x[1] && actor.z >= z.z[0] && actor.z <= z.z[1])?.name ?? 'Đường dạo';
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
       drawMap();
     }
     gl.render(scene, camera);
   };
+  scene.getObjectByName('scenery').traverse(o => { if (o.isMesh && !o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute) a.onUpload(function () { this.array = null; }); } }); // lưới tĩnh đã lên card thì bỏ bản trong máy
   await say('Đang chuẩn bị ánh sáng và chất liệu'); await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 15000))]);
   if (lost) return;
   setTimeout(finish, 8000); addEventListener('pagehide', finish);

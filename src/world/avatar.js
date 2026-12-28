@@ -33,7 +33,7 @@ export class Avatar {
   /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
   perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
     if (this.act && this.seated && !SITTING.test(clip)) { this.then = [clip, { loop, mood, lift }]; this.rise(); return true; } // đang ngồi thì đứng lên đã
-    if (clip === 'SitGround' || clip === 'SitChair') { if (this.seated) return true; this.act = { clip: clip + 'In', next: clip, mood, air: false }; this.lift = lift; this.anim.play(clip + 'In', { fade: 0.2, once: true, restart: true }); return true; }
+    if (/^Sit(Ground|Chair|Lie)$/.test(clip)) { if (this.seated) return true; this.act = { clip: clip + 'In', next: clip, mood, air: false }; this.lift = lift; this.anim.play(clip + 'In', { fade: 0.2, once: true, restart: true }); return true; }
     if (!this.anim.actions[clip]) return false; const air = AIR.test(clip); this.act = { clip, loop, mood, air }; this.lift = lift;
     this.anim.play(clip, { fade: air ? 0.07 : 0.25, once: !loop, restart: true }); return true;
   }

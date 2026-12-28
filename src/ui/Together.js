@@ -33,7 +33,7 @@ export class Together {
   /** Tin nhắn: hiện ở nhật ký và bong bóng trên đầu người nói. */
   chat(who, text, id) { this.log(who ?? 'Bạn', text); const t = this.tags.get(id); if (t) { t.b.textContent = text; t.b.hidden = false; clearTimeout(t.t); t.t = setTimeout(() => { t.b.hidden = true; }, 7000); } }
   /** Lời nói trên đầu, không ghi vào khung trò chuyện. */
-  bubble(id, text, s = 7) { const t = this.tags.get(id); if (t) { t.b.textContent = text; t.b.hidden = false; clearTimeout(t.t); t.t = setTimeout(() => { t.b.hidden = true; }, s * 1000); } }
+  bubble(id, text, s = 7) { const t = this.tags.get(id); if (t) { t.b.textContent = text; t.b.hidden = !s; clearTimeout(t.t); if (!s) return; t.t = setTimeout(() => { t.b.hidden = true; }, s * 1000); } }
   tag(id, s) {
     let t = this.tags.get(id); if (!s) { t?.e.remove(); this.tags.delete(id); return; } if (!t) { const b = el('q', { hidden: true }), n = el('span'), e = el('div', {}, b, n); $('tags').append(e); t = { e, b, n }; this.tags.set(id, t); }
     t.e.hidden = !s.on; if (s.on) t.e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; const l = s.off ? `${s.name} (mất mạng)` : s.name; if (t.l !== l) t.n.textContent = t.l = l; t.n.className = s.talk ? 'talk' : s.mic ? 'mic' : '';
