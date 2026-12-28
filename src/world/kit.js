@@ -4,7 +4,7 @@ import { rng, rampTexture, paint, cloudShade } from './anime.js';
 import { LITE, SMALL } from './quality.js';
 
 const S = 256, N = 6, INK = 'rgba(48,40,70,.85)';
-const CELLS = ['plain', 'plaster', 'tile', 'siding', 'window', 'door', 'block', 'shopA', 'shopB', 'classwin', 'clock', 'rock', 'plank', 'awning', 'sign', 'shutter', 'signFlower', 'signBook', 'signTea', 'signFish', 'signSchool', 'brick', 'vend', 'lantern', 'signHall', 'eave', 'norenA', 'norenB', 'nobori', 'shoji', 'koi', 'chochin'];
+const CELLS = ['plain', 'plaster', 'tile', 'siding', 'window', 'door', 'block', 'shopA', 'shopB', 'classwin', 'clock', 'rock', 'plank', 'awning', 'sign', 'shutter', 'signFlower', 'signBook', 'signTea', 'signFish', 'signSchool', 'brick', 'vend', 'lantern', 'signHall', 'eave', 'norenA', 'norenB', 'nobori', 'shoji', 'koi', 'chochin', 'tramwin', 'tramdoor', 'tramface', 'tramline'];
 
 /** Vẽ một ô. glow = true thì vẽ bản phát sáng ban đêm (nền đen, chỉ ô kính và biển sáng). */
 function cell(g, name, glow) {
@@ -13,7 +13,7 @@ function cell(g, name, glow) {
   const glass = (x, y, w, h) => { if (glow) return warm(x, y, w, h); const d = g.createLinearGradient(x, y, x + w * 0.4, y + h); d.addColorStop(0, '#4d74b0'); d.addColorStop(0.5, '#84b4de'); d.addColorStop(1, '#c9e8f8'); g.fillStyle = d; g.fillRect(x, y, w, h);
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgba(255,255,255,.35)'; for (const o of [0.15, 0.55]) { g.beginPath(); g.moveTo(x + w * (o + 0.25), y); g.lineTo(x + w * (o + 0.42), y); g.lineTo(x + w * (o + 0.05), y + h); g.lineTo(x + w * (o - 0.12), y + h); g.fill(); } g.restore(); };
   R(glow ? '#000' : '#fff', 0, 0, S, S);
-  if (glow && !['vend', 'lantern', 'chochin', 'shoji', 'window', 'door', 'shopA', 'shopB', 'classwin', 'clock'].includes(name) && !name.startsWith('sign')) return;
+  if (glow && !['vend', 'lantern', 'chochin', 'shoji', 'window', 'door', 'shopA', 'shopB', 'classwin', 'clock', 'tramwin', 'tramdoor', 'tramface', 'tramline'].includes(name) && !name.startsWith('sign')) return;
   const F = (c, ...a) => R(glow ? '#000' : c, ...a);
   if (name === 'plaster') { const d = g.createLinearGradient(0, 0, 0, S); d.addColorStop(0, '#d4d2e6'); d.addColorStop(0.14, '#fafafc'); d.addColorStop(0.8, '#ffffff'); d.addColorStop(1, '#dcd8e0'); g.fillStyle = d; g.fillRect(0, 0, S, S); g.globalAlpha = 0.16; for (let i = 0; i < 40; i++) R(i % 2 ? '#b9b0c4' : '#ffffff', r() * S, r() * S, 10 + r() * 50, 2 + r() * 5); g.globalAlpha = 1; }
   if (name === 'eave') { R('#5b5a6c', 0, 0, S, S); for (let i = 0; i < 4; i++) { const x = i * 64 + 32; g.fillStyle = '#c9c9d4'; g.beginPath(); g.arc(x, 128, 27, 0, 6.3); g.fill(); g.fillStyle = '#8b8a9c'; g.beginPath(); g.arc(x, 128, 19, 0, 6.3); g.fill(); g.fillStyle = '#d6d6e0'; g.beginPath(); g.arc(x, 128, 9, 0, 6.3); g.fill(); } R('#dcdce4', 0, 0, S, 60); R('#44425a', 0, 216, S, 40); }
@@ -31,6 +31,11 @@ function cell(g, name, glow) {
     if (!glow) { const cs = b ? ['#7fb069', '#e86a5c', '#f6f1e6', '#6fa8d6'] : ['#d8935a', '#c56f45', '#f2c879', '#a85a3a']; for (const [x, , ww] of [w[0], w[2]]) for (let s = 0; s < 3; s++) { R('#6d4632', x, 104 + s * 48, ww, 5); for (let i = 0; i < ww / 14 - 1; i++) { g.fillStyle = cs[Math.floor(r() * 4)]; g.beginPath(); g.arc(x + 9 + i * 14, 97 + s * 48, 6.5, 0, 6.3); g.fill(); } } }
     F(b ? '#e9eef6' : '#5c3626', 0, 0, S, 32); for (const q of w) line(...q, 5); line(2, 2, 252, 252, 5); }
   if (name === 'classwin') { F('#f3efe8', 0, 0, S, S); F('#cfc9d6', 0, 0, S, 22); for (let i = 0; i < 2; i++) { glass(14 + i * 118, 66, 110, 116); line(14 + i * 118, 66, 110, 116, 4); F('#e6e2e6', 67 + i * 118, 66, 5, 116); } F('#d8d3dc', 6, 184, 244, 9); F('#bdb6c8', 0, 246, S, 10); }
+  if (name === 'tramwin' || name === 'tramdoor' || name === 'tramface') { // kính tàu: thấy tay vịn, lưng ghế bên trong
+    const door = name === 'tramdoor', q = door ? [[30, 20, 88, 150], [138, 20, 88, 150]] : [[12, 12, 232, 232]]; F(door ? '#f4efe2' : '#5b6478', 0, 0, S, S); for (const [x, y, w, h] of q) { if (glow) { const d = g.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, '#fff3cc'); d.addColorStop(1, '#ffd08a'); g.fillStyle = d; g.fillRect(x, y, w, h); } else { const d = g.createLinearGradient(x, y, x + w * 0.5, y + h); d.addColorStop(0, '#5a86b4'); d.addColorStop(0.6, '#a9d3ea'); d.addColorStop(1, '#e4f5fb'); g.fillStyle = d; g.fillRect(x, y, w, h); }
+      if (name === 'tramwin') { g.fillStyle = glow ? '#b85a4a' : 'rgba(168,78,84,.8)'; g.beginPath(); g.roundRect(26, 186, 94, 70, 16); g.roundRect(136, 186, 94, 70, 16); g.fill(); g.strokeStyle = glow ? '#c08a5a' : 'rgba(255,255,255,.75)'; g.lineWidth = 4; for (const X of [60, 128, 196]) { g.beginPath(); g.moveTo(X, 12); g.lineTo(X, 52); g.stroke(); g.beginPath(); g.arc(X, 64, 11, 0, 6.3); g.stroke(); } }
+      if (!glow) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgba(255,255,255,.34)'; g.beginPath(); g.moveTo(x + w * 0.5, y); g.lineTo(x + w * 0.72, y); g.lineTo(x + w * 0.3, y + h); g.lineTo(x + w * 0.08, y + h); g.fill(); g.restore(); } line(x, y, w, h, 5); } if (door) { F('#4a4560', 126, 0, 5, S); F('#e8c25a', 112, 178, 6, 40); F('#e8c25a', 138, 178, 6, 40); F('#e2734f', 0, 224, S, 14); } }
+  if (name === 'tramline') { R(glow ? '#0c0c12' : '#23222e', 0, 0, S, S); g.fillStyle = '#ffb04a'; g.font = '700 104px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('海風', 128, 82); g.font = '700 60px "Avenir Next","Segoe UI",sans-serif'; g.fillText('Gió Biển', 128, 190, 236); }
   if (name === 'clock') { F('#f6f2ea', 0, 0, S, S); g.beginPath(); g.arc(128, 128, 112, 0, 6.3); g.fillStyle = glow ? '#fff0c0' : '#fffdf6'; g.fill(); g.lineWidth = 12; g.strokeStyle = '#4b4668'; g.stroke(); g.save(); g.translate(128, 128); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = '#4b4668'; g.fillRect(-4, -100, 8, i % 3 === 2 ? 24 : 13); } g.rotate(-1.05); g.fillRect(-6, -58, 12, 66); g.rotate(2.2); g.fillRect(-4, -84, 8, 94); g.restore(); }
   if (name === 'rock') { R('#a7a4b4', 0, 0, S, S); for (let i = 0; i < 70; i++) { const x = r() * S, y = r() * S, w = 20 + r() * 50, v = Math.floor(r() * 80); g.fillStyle = `rgba(${130 + v},${126 + v},${146 + v},.75)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.5, y + 14 + r() * 40); g.lineTo(x + w * 0.2, y + 60 + r() * 50); g.lineTo(x - w * 0.4, y + 30); g.fill(); } }
   if (name === 'awning') for (let i = 0; i < 8; i++) R(i % 2 ? '#fffaf0' : '#b9b9b9', i * 32, 0, 32, S);
@@ -58,7 +63,8 @@ export const roofMaterial = () => (tiled ??= shaded(new THREE.MeshToonMaterial({
 }, { repeat: true }) })));
 const dim = c => '#' + new THREE.Color(c).multiplyScalar(0.62).getHexString();
 
-const uvOf = (name, u, v) => { const i = CELLS.indexOf(name), e = 0.012; return [((i % N) + e + u * (1 - 2 * e)) / N, 1 - (Math.floor(i / N) + 1 - e - v * (1 - 2 * e)) / N]; };
+const REGION = new Map(), region = q => { if (!REGION.has(q)) REGION.set(q, q.slice(1).split(',').map(Number)); return REGION.get(q); }; // '@x,y,w,h': ô trên tấm tranh 2048 của chất liệu riêng
+const uvOf = (name, u, v) => { if (name[0] === '@') { const [x, y, w, h] = region(name); return [(x + 2 + u * (w - 4)) / 2048, 1 - (y + h - 2 - v * (h - 4)) / 2048]; } const i = CELLS.indexOf(name), e = 0.012; return [((i % N) + e + u * (1 - 2 * e)) / N, 1 - (Math.floor(i / N) + 1 - e - v * (1 - 2 * e)) / N]; };
 const colors = new Map(), col = c => { if (!colors.has(c)) colors.set(c, new THREE.Color(c)); return colors.get(c); };
 
 export class Kit {

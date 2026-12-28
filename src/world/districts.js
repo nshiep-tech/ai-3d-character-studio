@@ -4,51 +4,23 @@ import { buildScenes } from './scenes.js';
 import * as THREE from 'three';
 import { tiles } from './crowd.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
+import { shop, storeMaterial } from './storefront.js';
+import { house } from './homes.js';
+import { tramCar } from './tram.js';
 import { boat, yacht, ferry, lanternBoat, rowboat } from './boats.js';
-import { pagoda, toriiGate, wisteria, carpRope, shopDress, carBody } from './scenic.js';
+import { pagoda, toriiGate, wisteria, carpRope, carBody } from './scenic.js';
 import { groundHeight as gh } from './terrain.js';
 import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
 import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES, PAGODA, CARPS, PERGOLA, ROWBOAT } from './props.js';
 import { rng } from './anime.js';
 
 // mỗi khu một họ màu mái để nhìn từ xa đã nhận ra khu: dân cư xanh xám, phố ấm, ven biển đất nung
-const ROOF = ['#7b8bb0', '#8494b4', '#717f9c', '#7a98a0', '#8d92ab'], ROOFS = { shopping: ['#b57a62', '#7b8bb0', '#a86a56', '#7a9a92', '#94858c'], seaside: ['#c97f5e', '#d08a68', '#bf7458', '#6c9ea6', '#7b8bb0'] }, WALL = ['#ffffff', '#fbf1e2', '#eef4ff', '#fdeee8', '#f4f4f2'], SIGNS = ['sign', 'signFlower', 'signBook', 'signTea', 'signFish'], CLOTH = ['#e2574c', '#3f86b8', '#f0a63a', '#5fa463', '#a566a8'];
+const ROOF = ['#7b8bb0', '#8494b4', '#717f9c', '#7a98a0', '#8d92ab'], ROOFS = { shopping: ['#b57a62', '#7b8bb0', '#a86a56', '#7a9a92', '#94858c'], seaside: ['#c97f5e', '#d08a68', '#bf7458', '#6c9ea6', '#7b8bb0'] }, WALL = ['#ffffff', '#fbf1e2', '#eef4ff', '#fdeee8', '#f4f4f2'];
 const WOOD = '#8a6350', DARK = '#4a4560';
-
-/** Nhà hai tầng: chân tường gỗ, mái hiên quanh tầng một, ban công, mái hông. */
-function house(k, { zone, w, d, floors, tint, v }) {
-  const F = 2.9, wall = WALL[tint], roof = (ROOFS[zone] ?? ROOF)[tint], f = d / 2, side = v > 0.5 ? 1 : -1;
-  k.box(w + 0.2, 0.3, d + 0.2, 0, -0.05, 0, 'block', '#c9c6d2', 2); k.box(w, F, d, 0, 0.2, 0, 'plaster', wall); k.box(w + 0.06, 0.95, d + 0.06, 0, 0.22, 0, 'siding', '#ecd2c0', 1.6);
-  k.window(side * w * 0.24, 0.55, f, 2.5, 1.95); k.window(-side * w * 0.24, 0.24, f + 0.02, 1.35, 2.1, 'door');
-  k.box(2.3, 0.12, 1.3, -side * w * 0.24, 2.5, f + 0.6, 'plain', DARK); for (const s of [-1, 1]) k.box(0.1, 2.4, 0.1, -side * w * 0.24 + s, 0.1, f + 1.1, 'plain', WOOD); k.box(1.9, 0.14, 1.1, -side * w * 0.24, 0, f + 0.6, 'plain', '#cfcad4');
-  for (const s of [1, -1]) k.at(0, 0, 0, 90 * s, q => { q.window(-d * 0.18, 1, w / 2, 1.5, 1.2); if (floors > 1) q.window(d * 0.1, F + 1.05, w / 2 - 0.35, 1.5, 1.2); });
-  k.at(0, 0, 0, 180, q => { q.window(w * 0.2, 1, f, 1.7, 1.2); q.window(-w * 0.2, 1, f, 1.7, 1.2); if (floors > 1) q.window(0, F + 1.05, f - 0.35, 1.9, 1.2); });
-  if (floors > 1) {
-    k.hip(w, d, F + 0.15, 0.75, 0.55, roof); k.box(w - 0.7, F - 0.2, d - 0.7, 0, F + 0.2, 0, 'plaster', wall);
-    k.window(side * w * 0.24, F + 0.75, f - 0.35, 2.1, 1.7); k.window(-side * w * 0.24, F + 1.05, f - 0.35, 1.7, 1.3);
-    k.box(3, 0.12, 1.1, side * w * 0.24, F + 0.5, f + 0.1, 'plain', '#efe9df'); for (let i = 0; i < 9; i++) k.box(0.05, 0.75, 0.05, side * w * 0.24 - 1.45 + i * 0.3625, F + 0.6, f + 0.6, 'plain', WOOD); k.box(3, 0.08, 0.1, side * w * 0.24, F + 1.32, f + 0.6, 'plain', WOOD);
-    if (v > 0.35 && v < 0.75) k.gable(w - 0.7, d - 0.7, F * 2 + 0.1, 2.1, 0.6, roof, wall); else k.hip(w - 0.7, d - 0.7, F * 2 + 0.05, 1.7, 0.75, roof);
-  } else if (v > 0.5) k.gable(w, d, F + 0.2, 2, 0.6, roof, wall); else k.hip(w, d, F + 0.2, 1.7, 0.75, roof);
-  for (let i = 0; i < 3; i++) { const x = side * (w * 0.24 - 1 + i); k.box(0.55, 0.3, 0.3, x, 0, f + 0.35, 'plain', '#d98f6f'); }
-  k.box(0.7, 0.75, 0.35, side * (w / 2 - 0.6), 0.1, -f - 0.3, 'shutter');
-}
-/** Cửa hàng: mặt kính sáng, mái hiên sọc, biển đứng, tầng hai ở. */
-function shop(k, { w, d, floors, tint, v }) {
-  const F = 3.1, f = d / 2, cloth = CLOTH[tint], brick = v > 0.55;
-  k.box(w, F, d, 0, 0, 0, brick ? 'siding' : 'plaster', brick ? '#f0dac8' : WALL[tint], brick ? 1.8 : 0);
-  const n = 2; for (let i = 0; i < n; i++) k.quad([-w * 0.46 + i * w * 0.46, 0.08, f + 0.05], [i * w * 0.46, 0.08, f + 0.05], [i * w * 0.46, 2.55, f + 0.05], [-w * 0.46 + i * w * 0.46, 2.55, f + 0.05], (tint + i) % 2 ? 'shopB' : 'shopA');
-  k.quad([-w * 0.48, 2.45, f + 1.35], [w * 0.48, 2.45, f + 1.35], [w * 0.48, 3, f + 0.05], [-w * 0.48, 3, f + 0.05], 'awning', cloth, 2); k.quad([-w * 0.48, 2.22, f + 1.35], [w * 0.48, 2.22, f + 1.35], [w * 0.48, 2.45, f + 1.35], [-w * 0.48, 2.45, f + 1.35], 'awning', cloth, 2);
-  k.box(w * 0.9, 0.62, 0.14, 0, F + 0.02, f + 0.1, 'plain', cloth); k.box(w * 0.5, 0.2, 0.05, 0, F + 0.22, f + 0.2, 'plain', '#fff8ea');
-  if (floors > 1) { k.box(w - 0.3, F - 0.3, d - 0.4, 0, F, -0.2, 'plaster', WALL[(tint + 2) % 5]); for (const s of [-1, 1]) k.window(s * w * 0.23, F + 1.05, f - 0.4, 2.2, 1.35); if (v > 0.3) k.hip(w - 0.3, d - 0.4, F * 2 - 0.3, 1.5, 0.55, ROOFS.shopping[tint]); else { k.box(w - 0.1, 0.5, d - 0.2, 0, F * 2 - 0.3, -0.2, 'plain', '#d9d3dc'); k.box(1.5, 1.1, 1.2, w * 0.2, F * 2, -1, 'shutter'); } }
-  k.at(w * 0.46, F + 0.4, f + 0.35, 90, q => q.box(0.75, 1.9, 0.16, 0, 0, 0, SIGNS[(tint * 2 + (v > 0.5)) % 5], '#ffffff')); k.box(0.1, 0.1, 0.5, w * 0.46, F + 2, f + 0.2, 'plain', DARK);
-  for (const s of [-1, 1]) { k.cyl(0.24, 0.3, 0.4, s * w * 0.4, 0, f + 0.75, '#c97b57', 8); k.cyl(0.26, 0.26, 0.03, s * w * 0.4, 0.38, f + 0.75, '#6a5040', 8); }
-  k.at(0, 0, 0, 180, q => { q.window(-w * 0.24, 0.95, f, 1.9, 1.3); q.window(w * 0.22, 0.1, f, 1.1, 2.1, 'door'); q.box(1.6, 0.1, 0.8, w * 0.22, 2.4, f + 0.4, 'awning', cloth); for (const x of [-0.2, -0.36]) q.box(0.7, 0.4, 0.4, w * x, 0, f + 0.35, 'plain', '#d98f6f'); if (floors > 1) for (const t of [-1, 1]) q.window(t * w * 0.23, F + 1.05, f, 1.9, 1.35); });
-  shopDress(k, { w, d, f, F, floors, tint, v, cloth, sign: SIGNS[tint] });
-}
 
 export function buildDistricts(root) {
   const arms = [], material = buildingMaterial(), roofs = roofMaterial(), dress = g => (g.userData.roof ? [material, roofs] : material), kits = new Map(), kit = id => kits.get(id) ?? kits.set(id, new Kit()).get(id), r = rng(29);
-  for (const h of HOUSES) kit(h.zone).at(h.x, gh(h.x, h.z), h.z, h.rot, k => (h.kind === 'shop' ? shop : house)(k, h));
+  const stores = new Kit(), order = {}; for (const h of HOUSES) { const i = (order[h.zone] = (order[h.zone] ?? -1) + 1), k = kit(h.zone), y = gh(h.x, h.z), roof = (ROOFS[h.zone] ?? ROOF)[h.tint]; if (h.kind === 'shop') k.at(h.x, y, h.z, h.rot, () => stores.at(h.x, y, h.z, h.rot, () => shop(k, stores, h, i, roof))); else k.at(h.x, y, h.z, h.rot, () => house(k, h, i, WALL[h.tint], roof)); }
 
   // ---- nhà chính: gian đông có hiên cửa, khối hai tầng ôm quanh
   { const k = kit('house'), roof = '#55648a';
@@ -181,6 +153,7 @@ export function buildDistricts(root) {
       const nx = n ? n.x - p.x : p.x - line[i - 1].x, nz = n ? n.z - p.z : p.z - line[i - 1].z, L = Math.hypot(nx, nz), s = [-nz / L, nx / L]; for (const h of [7.7, 7.1]) k.beam([p.x - s[0] * 0.8, y + h, p.z - s[1] * 0.8], [p.x + s[0] * 0.8, y + h, p.z + s[1] * 0.8], 0.1, '#8d8794');
       if (!n) return; const y2 = gh(n.x, n.z); for (const [o, h] of [[-0.7, 7.75], [0.7, 7.75], [-0.6, 7.15], [0.6, 7.15], [0, 6.3]]) { const P = t => [p.x + s[0] * o + nx * t, y + h + (y2 - y) * t - 0.55 * 4 * t * (1 - t), p.z + s[1] * o + nz * t]; for (let j = 0; j < 6; j++) k.beam(P(j / 6), P((j + 1) / 6), 0.028, '#3a3652'); } }); }
 
+  const storeMat = storeMaterial(); for (const part of tiles(stores.geometry(), 34)) { const m = new THREE.Mesh(part, storeMat); m.name = 'district:stores'; m.receiveShadow = true; root.add(m); }
   for (const [id, k] of kits) { const g = k.geometry(), mat = dress(g); for (const part of tiles(g, 34)) { const m = new THREE.Mesh(part, mat); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; root.add(m); } } // ô nào ngoài tầm nhìn thì khỏi vẽ
 
   // ---- vật chuyển động: thuyền nhấp nhô, tàu hai toa
@@ -190,14 +163,14 @@ export function buildDistricts(root) {
     [k => boat(k, 9, '#2f6fa8', true), 44, 116, 200, 5], [k => lanternBoat(k), 4, 108, 12, 3], [k => yacht(k, 6.5, '#ffffff'), -38, 132, 160, 14], [k => yacht(k, 7, '#ffb5a0'), 26, 168, 195, 18], [k => yacht(k, 6, '#ffffff'), 74, 190, 170, 16], [k => ferry(k), 120, 300, 184, 60]];
   const boats = FLEET.map(([fn, x, z, a, drift = 0]) => { const m = make(fn); m.position.set(x, LEVEL.sea + 0.1, z); m.rotation.y = a * Math.PI / 180; m.userData = { x, z, a: m.rotation.y, drift }; return m; });
   const carps = CARPS.map(z => { const m = make(k => carpRope(k)); m.position.set(WATER.river.center(z), 6.1, z); return m; });
-  const train = [0, 1].map(i => make(k => { k.box(11.4, 0.5, 2.1, 0, 0.35, 0, 'plain', '#4a4560'); k.box(12, 2.75, 2.5, 0, 0.75, 0, 'plain', '#fff6dc'); k.box(12.04, 0.75, 2.54, 0, 0.75, 0, 'plain', '#2f7fae'); k.box(12.04, 0.12, 2.54, 0, 1.62, 0, 'plain', '#f0a63a'); for (const s of [0, 180]) k.at(0, 0, 0, s, q => { for (const x of [-3.9, -1.3, 1.3, 3.9]) q.window(x, 1.85, 1.24, 1.75, 1.15); }); for (const s of [90, -90]) k.at(0, 0, 0, s, q => q.window(0, 1.9, 6, 1.9, 1.2)); k.box(11.6, 0.3, 2.2, 0, 3.5, 0, 'plain', '#b8bccb'); k.box(1.6, 0.35, 1.3, 2.4, 3.8, 0, 'shutter'); if (!i) { k.beam([-1.4, 3.8, 0], [-0.4, 4.6, 0], 0.07, DARK); k.beam([-0.4, 4.6, 0], [-1.2, 5.15, 0], 0.07, DARK); k.box(0.1, 0.06, 1.6, -1.2, 5.18, 0, 'plain', DARK); } for (const x of [-3.8, 3.8]) k.box(2.6, 0.55, 1.7, x, 0.05, 0, 'plain', '#3a3548'); }));
+  const train = [1, -1].map(end => make(k => tramCar(k, end)));
   // tàu đi vào hai cửa hầm: cắt phần thân nằm sau cửa
   const cut = material.clone(); cut.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 70.6), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 105.6)]; for (const m of train) m.material = cut;
   const gates = arms.map(([x, y, z, s, at, half]) => { const m = make(k => { for (let i = 0; i < 6; i++) k.box(half * 2 * 0.155, 0.09, 0.09, -s * (i + 0.5) * half * 2 * 0.155, 0, 0, 'plain', i % 2 ? '#3a3548' : '#ffd23f'); }); m.position.set(x, y, z); m.userData = { s, at }; return m; });
   const pots = HOUSES.filter(h => h.kind === 'shop').flatMap(h => [-1, 1].map(s => { const f = h.rot === 180 ? -1 : 1; return { x: h.x + s * h.w * 0.4 * f, z: h.z + f * (h.d / 2 + 0.75) }; }));
   for (const h of HOUSES) if (h.kind === 'house') for (let i = 0; i < 3; i++) { const a = h.rot * Math.PI / 180, lx = (h.v > 0.5 ? 1 : -1) * (h.w * 0.24 - 1 + i), lz = h.d / 2 + 0.35; pots.push({ x: h.x + lx * Math.cos(a) + lz * Math.sin(a), z: h.z - lx * Math.sin(a) + lz * Math.cos(a), s: 0.72 }); }
   for (const x of [-32.1, -26.6]) pots.push({ x, z: 66.05, y: SEA_HOUSE.floor, s: 1 });
-  return { vines, pots, material, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
+  return { vines, pots, material, storeMaterial: storeMat, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
 }
 
 /** Vỏ quanh module: tường có khoét lỗ cửa, chân tường ốp gỗ, nẹp cửa. */

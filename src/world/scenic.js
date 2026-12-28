@@ -33,16 +33,6 @@ export function carpRope(k) {
     const e = [p[0] + wave(1), y0 - 0.175 * L, L]; for (const s of [-1, 1]) k.quad([e[0], e[1] - 0.06 * L, e[2]], [e[0], e[1] + 0.06 * L, e[2]], [e[0] + s * 0.03, e[1] + s * 0.17 * L + 0.05, e[2] + 0.24 * L], [e[0], e[1] + s * 0.04 * L, e[2] + 0.14 * L], 'plain', c); // đuôi
     for (const s of [-1, 1]) { const m = [p[0] + s * R * 0.78 * 0.9, y0 + R * 0.35, 0.15 * L]; k.at(m[0], m[1], m[2], s * 90, q => { q.cyl(0, 0, 0.01, 0, 0, 0, '#ffffff', 3); q.quad([-0.09, -0.09, 0.03], [0.09, -0.09, 0.03], [0.09, 0.09, 0.03], [-0.09, 0.09, 0.03], 'plain', '#fffdf6'); q.quad([-0.045, -0.045, 0.045], [0.045, -0.045, 0.045], [0.045, 0.045, 0.045], [-0.045, 0.045, 0.045], 'plain', '#2f2b3c'); }); } });
 }
-/** Đồ trước cửa hàng: rèm noren, lồng đèn dưới mái hiên, cờ nobori, biển đứng, tường hông có cửa sổ và ván ốp. */
-export function shopDress(k, { w, d, f, F, floors, tint, v, cloth, sign }) {
-  const deep = ['#33528f', '#8f3a3f', '#3f6f5f', '#7a4a86', '#a8603a'][tint];
-  k.quad([-w * 0.12, 1.75, f + 0.16], [w * 0.13, 1.75, f + 0.16], [w * 0.13, 2.38, f + 0.12], [-w * 0.12, 2.38, f + 0.12], tint % 2 ? 'norenB' : 'norenA', deep); k.beam([-w * 0.14, 2.4, f + 0.13], [w * 0.15, 2.4, f + 0.13], 0.05, WOOD);
-  for (let i = 0; i < 4; i++) { const x = -w * 0.42 + i * w * 0.28, y = 1.92, z = f + 1.2; k.cyl(0.08, 0.15, 0.09, x, y, z, '#ffffff', 9, tint % 3 ? 'lantern' : 'chochin'); k.cyl(0.15, 0.15, 0.16, x, y + 0.09, z, '#ffffff', 9, tint % 3 ? 'lantern' : 'chochin'); k.cyl(0.15, 0.08, 0.09, x, y + 0.25, z, '#ffffff', 9, tint % 3 ? 'lantern' : 'chochin'); }
-  if (v < 0.6) k.at(-w * 0.5 + 0.12, 0, f + 1.05, 18, q => { q.tube([[0, 0, 0], [0, 2.5, 0]], 0.022, '#f4f1ea', 5); q.quad([0.03, 0.7, 0], [0.55, 0.66, 0.05], [0.55, 2.36, 0.05], [0.03, 2.4, 0], 'nobori', cloth); q.cyl(0.18, 0.15, 0.12, 0, 0, 0, '#5a5570', 8); });
-  if (tint % 2) { k.at(-w * 0.12, 0, f + 1.1, 8, q => { q.box(0.62, 0.95, 0.05, 0, 0.06, 0.1, 'plank', '#b98a62'); q.box(0.5, 0.72, 0.03, 0, 0.2, 0.14, sign); }); } else k.box(0.95, 1.75, 0.7, w * 0.28, 0, f + 0.55, 'shopB', deep);
-  // tường hông: ván ốp chân tường, cửa sổ, diềm gỗ giữa hai tầng
-  for (const s of [90, -90]) k.at(0, 0, 0, s, q => { q.quad([-d / 2, 0, w / 2 + 0.03], [d / 2, 0, w / 2 + 0.03], [d / 2, 1.05, w / 2 + 0.03], [-d / 2, 1.05, w / 2 + 0.03], 'siding', '#e6cdb8', 4); q.box(d + 0.06, 0.09, 0.09, 0, 1.05, w / 2 + 0.03, 'plain', WOOD); q.box(d + 0.1, 0.16, 0.12, 0, F - 0.12, w / 2 + 0.02, 'plain', WOOD); for (const x of [-d * 0.26, d * 0.22]) q.window(x, 1.35, w / 2 + 0.01, 1.25, 1.05); if (floors > 1) for (const x of [-d * 0.28, d * 0.2]) { q.window(x, F + 1.05, w / 2 - 0.14, 1.3, 1.2); } });
-}
 /** Thân ô tô nhỏ bo tròn: mặt cắt siêu elip chạy từ đuôi (-Z) tới mũi (+Z), kính liền thân. */
 export function carBody(k, c) {
   const P = [[0, 0.6], [0.03, 0.95], [0.09, 1.28], [0.17, 1.48], [0.34, 1.56], [0.52, 1.54], [0.64, 1.42], [0.8, 0.98], [0.94, 0.85], [0.985, 0.68], [1, 0.52]], top = s => { const i = Math.max(1, P.findIndex(p => p[0] >= s)), [a, b] = [P[i - 1], P[i]]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); }, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;

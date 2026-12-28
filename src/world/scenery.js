@@ -251,9 +251,9 @@ export async function buildScenery(scene, { light = false, say }) {
   const vista = buildVista(root, groundColor);
   let t = 0;
   return {
-    root, focus, near: { gates: 0, train: 0 },
+    root, focus, near: { gates: 0, train: 0 }, rail: { x: -200, dir: 1 }, // rail: đầu tàu ở đâu, chạy hướng nào (theo đồng hồ thật nên máy nào cũng thấy như nhau)
     setTime(k) {
-      for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05;
+      for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05; town.storeMaterial.emissiveIntensity = 0.42 + k.glow * 0.45;
       bulb.emissiveIntensity = k.glow; halo.opacity = k.glow * 0.6; pool.opacity = k.night ? 0.55 : k.glow * 0.16; pools.visible = k.glow > 0.3; ray.opacity = k.night ? 0.42 : k.glow > 0.5 ? 0.12 : 0; beam.visible = ray.opacity > 0; fireflies.opacity = k.night ? 1 : 0.15;
       for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.moon ? 0.2 : k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
       fire.visible = k.glow >= 1; sea.uniforms.uSun.value.set(...k.dir).normalize(); lake.setTime(k); vista.setTime(k);
@@ -265,7 +265,8 @@ export async function buildScenery(scene, { light = false, say }) {
       town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; const u = b.userData; if (u.drift) { const o = Math.sin(t * 0.7 / u.drift + i) * u.drift; b.position.x = u.x + Math.cos(u.a) * o; b.position.z = u.z - Math.sin(u.a) * o; } });
       town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });
       // tàu chạy qua khu ven biển rồi nghỉ một lát trong hầm; gác chắn hạ khi tàu tới gần
-      const T = 46, u = t % (2 * T), dir = u < T ? 1 : -1, x = dir > 0 ? -110 + (u / T) * 260 : 150 - ((u - T) / T) * 260; town.train.forEach((m, i) => { m.position.set(x - (i ? 12.3 : 0), RAIL.y + 0.08, RAIL.z); m.visible = m.position.x > -80 && m.position.x < 114; });
+      const T = 46, u = (Date.now() / 1000 + (this.trainSkip ?? 0)) % (2 * T), dir = u < T ? 1 : -1, x = dir > 0 ? -110 + (u / T) * 260 : 150 - ((u - T) / T) * 260; town.train.forEach((m, i) => { m.position.set(x - (i ? 12.3 : 0), RAIL.y + 0.08, RAIL.z); m.visible = m.position.x > -80 && m.position.x < 114; });
+      this.rail.x = x; this.rail.dir = dir;
       { const e = x - 6 - focus.x, dz = RAIL.z - focus.z, on = town.train[0].visible ? 1 : 0; this.near.train = on * Math.exp(-Math.hypot(Math.max(0, Math.abs(e) - 12), dz) / 14); this.near.gates = 0; for (const g of town.gates) { const d = (g.userData.at - x + 6) * dir; if (d > -14 && d < 42) this.near.gates = Math.max(this.near.gates, Math.exp(-Math.hypot(g.userData.at - focus.x, dz) / 20)); } }
       for (const g of town.gates) { const d = (g.userData.at - x + 6) * dir, down = d > -14 && d < 42, a = down ? 0 : 1.35; g.userData.a = (g.userData.a ?? 1.35) + (a - (g.userData.a ?? 1.35)) * (1 - Math.exp(-dt * 1.6)); g.rotation.z = -g.userData.s * g.userData.a; }
     },
