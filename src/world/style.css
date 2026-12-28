@@ -82,3 +82,5 @@ body.talking :is(#stick, #run, #jump, #help) { display: none; } body:is(.bare, .
 #kask button { white-space: normal; text-wrap: balance; }
 @media (min-width: 701px) { #quest { left: 8px; transform: none; top: calc(132px + env(safe-area-inset-top)); } }
 #kask button:only-child { grid-column: 1 / -1; background: #2f6fe0; border-color: #2f6fe0; color: #fff; font-weight: 600; }
+body.noname #tags span { display: none; } #names .off { display: none; } #names[aria-pressed="false"] .off { display: inline; } @media (max-width: 760px) { #names b { display: none; } }
+.pick { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid #cfd6e6; border-radius: 10px; background: #fff; font-weight: 600; cursor: pointer; } .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .pick:focus-within { outline: 3px solid #2f6fe0; }

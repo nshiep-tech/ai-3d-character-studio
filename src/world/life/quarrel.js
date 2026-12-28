@@ -1,5 +1,6 @@
 // Va chạm trong đời thường: hai người bất đồng, lời qua tiếng lại, có khi xô nhau, rồi có người can và làm lành hoặc giận.
 // Là cảnh dựng theo hoàn cảnh (đang ở đâu, đã giận nhau chưa, bao nhiêu tuổi), kết quả ghi vào trí nhớ của làng.
+import { tie } from './story.js';
 const R = Math.random, one = l => l[Math.floor(R() * l.length)], face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 /** Lời thoại lần lượt A, B, A, B... theo hoàn cảnh. */
 export const LINES = {
@@ -16,7 +17,7 @@ export class Quarrel {
   _free(b) { return b.f && b.me.root.visible && b.d < 26 && !b.me.seated && !b.me.rising && !b.wet && !b.talking && !(b.follow > 0) && !b.scene && !b.spotNow?.chair && !(b.spotNow?.game && b.spotNow.game !== 'tag') && b.me.act?.clip !== 'SitLie'; }
   /** Hai người ở gần nhau, cùng lứa trẻ em hoặc cùng là người lớn; đang giận nhau thì dễ gây gổ hơn. */
   pair() {
-    const B = this.w.bodies.filter(b => this._free(b)), town = this.w.town, st = this.w.story; let best = null, top = 0; for (let i = 0; i < B.length; i++) for (let j = 0; j < i; j++) { const a = B[i], b = B[j], d = Math.hypot(a.x - b.x, a.z - b.z); if (d > 13 || (a.f.age === 'child') !== (b.f.age === 'child') || a.spotNow?.pair && a.spotNow === b.spotNow) continue; if (this.last === a.id + b.id) continue; const hot = 1 - (a.f.pers[4] + b.f.pers[4]) * 0.35, v = (hot + (st?.mad(a.f.i, b.f.i) ? 1.5 : 0) + 3 / (2 + d) - (st?.kin?.[a.f.i].has(b.f.i) ? 0.7 : 0) - town.rel[a.f.i][b.f.i] * 0.4) * (0.5 + R()); if (v > top) { top = v; best = [a, b]; } } return best;
+    const B = this.w.bodies.filter(b => this._free(b)), town = this.w.town, st = this.w.story; let best = null, top = 0; for (let i = 0; i < B.length; i++) for (let j = 0; j < i; j++) { const a = B[i], b = B[j], d = Math.hypot(a.x - b.x, a.z - b.z); if (d > 13 || (a.f.age === 'child') !== (b.f.age === 'child') || a.spotNow?.pair && a.spotNow === b.spotNow || a.f.age !== 'child' && tie(a.id, b.id) || a.dog || b.dog) continue; if (this.last === a.id + b.id) continue; const hot = 1 - (a.f.pers[4] + b.f.pers[4]) * 0.35, v = (hot + (st?.mad(a.f.i, b.f.i) ? 1.5 : 0) + 3 / (2 + d) - (st?.kin?.[a.f.i].has(b.f.i) ? 0.7 : 0) - town.rel[a.f.i][b.f.i] * 0.4) * (0.5 + R()); if (v > top) { top = v; best = [a, b]; } } return best;
   }
   begin(p) {
     let [a, b] = p; if (a.spotNow?.seller) [a, b] = [b, a]; const s = b.spotNow, set = a.f.age === 'child' ? 'child' : a.f.age === 'elder' && b.f.age === 'elder' ? 'elder' : s?.seller && s.act === 'work' && b.f.zone === 'shopping' ? 'shop' : a.f.age === 'teen' && b.f.age === 'teen' ? 'school' : b.f.zone === 'seaside' ? 'sea' : 'any';

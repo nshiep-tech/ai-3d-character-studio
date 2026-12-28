@@ -1,5 +1,6 @@
 // Đời sống bên trong của cộng đồng: nhu cầu, tính cách, trí nhớ, quan hệ, mục tiêu. Bản JavaScript của ai_lab/sim.py, không đụng tới hình ảnh.
 // Mỗi quãng BLOCK giây bắt đầu lại từ một hạt giống tính theo giờ thực, nên máy nào mở trang cũng thấy cùng một cộng đồng.
+import { isOff } from './calendar.js';
 export const NEEDS = ['energy', 'hunger', 'social', 'fun', 'curiosity', 'duty'], NEED_NAMES = ['Mệt', 'Đói', 'Muốn gặp bạn', 'Buồn chán', 'Tò mò', 'Việc phải làm'];
 export const TRAITS = ['sociable', 'active', 'curious', 'diligent', 'calm'], TRAIT_NAMES = [['kín đáo', 'cởi mở'], ['thong thả', 'năng động'], ['thích quen thuộc', 'tò mò'], ['tùy hứng', 'chăm chỉ'], ['sôi nổi', 'điềm tĩnh']];
 /** [mã, tên việc, mức giảm từng nhu cầu, độ hợp tính cách, ngoài trời, giờ mở, giờ đóng]: giống hệt ACTS trong sim.py. */
@@ -15,6 +16,8 @@ const A = ACTS.length, NN = 6, NT = 5, TALKY = [.7, 1, .5, .4, .8, 0, .6, .6, .1
 export const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 /** Tuổi tác đổi nhịp của từng nhu cầu (mệt, đói, gặp bạn, chán, tò mò, việc phải làm) và việc không hợp tuổi. Giới tính không đổi hành vi. */
+/** Ngày nghỉ thì bớt làm, bớt học, thích đi chơi hơn; ngày thường thì ngược lại một chút. */
+const LEAN = { off: { work: -.7, study: -.6, stroll: .2, eat: .2, chat: .25, view: .2, shop: .2, exercise: .1 }, work: { work: .15, study: .15 } };
 export const VITAL = { child: [.85, 1.25, 1.15, 1.35, 1.3, .7], teen: [.8, 1.2, 1.15, 1.2, 1.1, 1], adult: [1, 1, 1, 1, 1, 1.1], middle: [1.1, .95, .95, .85, .9, 1.25], elder: [1.35, .8, 1.05, .75, .8, .7] };
 const BAR = { child: ['work', 'fish'], elder: ['study'] }, MILD = { child: 1, elder: 1 }; // trẻ nhỏ và người già không tự leo núi
 
@@ -24,7 +27,10 @@ export class Community {
     this.folk.forEach((f, i) => { if (f.habit !== 'swim') return; const l = this.reach[i], sea = l.filter(k => spots[k].how === 'Swim'); if (sea.length) this.reach[i] = l.filter(k => spots[k].act !== 'exercise' || spots[k].how === 'Swim'); }); // người thích tắm biển thì vận động là ra biển
     this.block = -1; }
   /** Chỗ theo vai lúc này, -1 là đang rảnh. duty: [[từ giờ, tới giờ, chỗ]...]. */
-  post(f, hour) { for (const [a, b, k] of f.duty ?? []) if (hour >= a && hour < b) return k; return -1; }
+  post(f, hour) { const day = this.off ? 'off' : 'work'; for (const [a, b, k, d] of f.duty ?? []) if (hour >= a && hour < b && (!d || d === day)) return k; return -1; }
+  /** Ngày thứ mấy của làng (từ 0). Chơi chung thì mỗi lượt nửa giờ là một ngày, máy nào cũng tính ra như nhau. */
+  get date() { return this.story ? this.story.day - 1 : this.block; }
+  get off() { return isOff(this.date); }
   begin(block) {
     this.at = null;     this.block = block; this.n = 0; const r = this.r = mulberry(block * 7919 + 17), N = this.folk.length;
     this.rel = Array.from({ length: N }, () => new Float32Array(N)); for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) if (r() < .3) this.rel[i][j] = this.rel[j][i] = r() * .5;
@@ -44,7 +50,7 @@ export class Community {
   /** Ai đang ở hoặc đang tới từng chỗ: đông người vẫn tính nhanh. */
   _index() { this.at = this.spots.map(() => []); for (const f of this.folk) this.at[f.cur].push(f); }
   tick() {
-    const hour = this.hourOf(), F = this.folk; this._index(); const go = F.map(f => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); if (this.story) for (let i = 0; i < y.length; i++) y[i] += this.story.bias(f, this.reach[f.i][i], hour); let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; const k = this.post(f, hour); return k >= 0 ? k : this.reach[f.i][b]; });
+    const hour = this.hourOf(), F = this.folk; this._index(); const go = F.map(f => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); if (this.story) for (let i = 0; i < y.length; i++) y[i] += this.story.bias(f, this.reach[f.i][i], hour); { const l = LEAN[this.off ? 'off' : 'work']; for (let i = 0; i < y.length; i++) y[i] += l[ACTS[this.ax[this.reach[f.i][i]]][0]] ?? 0; } let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; const k = this.post(f, hour); return k >= 0 ? k : this.reach[f.i][b]; });
     F.forEach((f, i) => { if (go[i] !== f.cur) { f.el = 0; f.there = 0; f.cur = go[i]; } const s = this.spots[f.cur], d = Math.hypot(s.x - f.x, s.z - f.z), u = d > PACE ? PACE / d : 1; f.x += (s.x - f.x) * u; f.z += (s.z - f.z) * u; f.there = d <= PACE ? 1 : 0; }); this._index();
     for (const f of F) {
       const s = this.spots[f.cur], a = this.ax[f.cur], D = ACTS[a], [n] = this.crowd(f.cur, f), pals = this.at[f.cur].filter(g => g !== f && g.there && f.there), chat = a === ACT.chat, comp = Math.min(1.5, pals.reduce((q, g) => q + .4 + this.rel[f.i][g.i], 0));
