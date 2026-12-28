@@ -5,7 +5,18 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Thời gian chung cho gió, nước, hạt bay. */
 export const uTime = { value: 0 };
+/** Hướng nắng (hệ thế giới) và độ gắt, sky.js cập nhật khi đổi giờ; lá và bóng mây cùng đọc. */
+export const uSunDir = { value: new THREE.Vector3(0.5, 0.62, 0.42).normalize() }, uSunK = { value: 1 };
 const C = c => new THREE.Color(c);
+/** Bóng mây lớn trôi chậm trên mặt đất: chỉ giảm phần nắng trực tiếp, gần như không tốn thêm sức máy. leaf: lá trong veo khi ngược nắng. */
+export function cloudShade(s, leaf = false) {
+  s.uniforms.uTime = uTime; s.uniforms.uSunDir = uSunDir; s.uniforms.uSunK = uSunK;
+  s.fragmentShader = 'uniform float uTime, uSunK; uniform vec3 uSunDir;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    { vec3 wv = (vec4(-vViewPosition, 0.) * viewMatrix).xyz; vec2 cq = (cameraPosition + wv).xz * .021 + vec2(uTime * .006, uTime * .0022);
+      float cs = sin(cq.x * 1.7 + 1.9 * sin(cq.y * 1.1)) * sin(cq.y * 2.3 + 1.3 * sin(cq.x * .9)) + .32 * sin(cq.x * 5.3 + 2. * sin(cq.y * 3.7)) * sin(cq.y * 6.1);
+      reflectedLight.directDiffuse *= 1. - .42 * uSunK * smoothstep(.34, .56, cs);
+      ${leaf ? 'float bk = max(dot(normalize(wv), uSunDir), 0.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .55, .16) * bk * bk * uSunK;' : ''} }`);
+}
 export const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 export const rampTexture = new THREE.DataTexture(new Uint8Array([140, 175, 240, 255]), 4, 1, THREE.RedFormat);
@@ -15,7 +26,7 @@ const leafRamp = new THREE.DataTexture(new Uint8Array([150, 176, 204, 232, 246, 
 const cache = new Map();
 export function toon(color, o = {}) {
   const k = color + Object.entries(o).map(([n, v]) => n + ':' + (v?.isTexture ? v.uuid : v)); // không dùng JSON: ảnh sẽ bị nén PNG
-  if (!cache.has(k)) cache.set(k, new THREE.MeshToonMaterial({ color, gradientMap: rampTexture, ...o }));
+  if (!cache.has(k)) { const m = new THREE.MeshToonMaterial({ color, gradientMap: rampTexture, ...o }); m.onBeforeCompile = s => cloudShade(s); m.customProgramCacheKey = () => 'world-toon'; cache.set(k, m); }
   return cache.get(k);
 }
 
@@ -29,13 +40,13 @@ export function paint(w, h, draw, { repeat = false } = {}) {
 
 /** Chùm lá (hoặc hoa) màu sáng để màu từng cây nhuộm lên. */
 export function leafTexture(kind) {
-  const r = rng(kind.length * 53 + 7), big = kind === 'blossom' ? 46 : kind === 'needle' ? 170 : 54;
+  const r = rng(kind.length * 53 + 7), big = kind === 'blossom' ? 62 : kind === 'needle' ? 170 : 54;
   return paint(256, 256, g => {
     // cụm lá: lớp sau sẫm, lớp trước sáng; lá ngoài rìa chĩa ra ngoài nên viền tán tơi như vẽ tay
     for (let i = 0; i < big; i++) {
-      const t = i / big, a = r() * 6.28, d = Math.sqrt(r()) * (t < 0.55 ? 88 : 66), x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, v = Math.round(196 + 59 * t * (0.75 + 0.25 * r()));
+      const t = i / big, a = r() * 6.28, d = Math.sqrt(r()) * (kind === 'blossom' ? 104 : t < 0.55 ? 92 : 70), x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, v = Math.round(196 + 59 * t * (0.75 + 0.25 * r()));
       g.fillStyle = `rgb(${v},${v},${v})`; g.save(); g.translate(x, y); g.rotate(a + (r() - 0.5) * 1.5); g.beginPath();
-      if (kind === 'blossom') { const k = 0.85 + r() * 0.45; for (let p = 0; p < 5; p++) { g.rotate(1.2566); g.ellipse(0, 11 * k, 8 * k, 12 * k, 0, 0, 6.28); } g.fill(); g.fillStyle = `rgb(${v},${v - 34},${v - 22})`; g.beginPath(); g.arc(0, 0, 4.5 * k, 0, 6.28); }
+      if (kind === 'blossom') { const k = 0.62 + r() * 0.34; for (let p = 0; p < 5; p++) { g.rotate(1.2566); g.ellipse(0, 11 * k, 8 * k, 12 * k, 0, 0, 6.28); } g.fill(); g.fillStyle = `rgb(${v},${v - 34},${v - 22})`; g.beginPath(); g.arc(0, 0, 4.5 * k, 0, 6.28); }
       else if (kind === 'needle') for (let o = 0; o < 7; o++) { const y = (o - 3) * 4, l = 17 + r() * 9 - Math.abs(o - 3) * 2; for (const k of [-1, 1]) { g.moveTo(y, 0); g.lineTo(y + l * 0.62, k * l * 0.6 - 1.4); g.lineTo(y + l * 0.7, k * l * 0.6 + 1.4); g.lineTo(y + 5, 0); g.closePath(); } }
       else { const l = 27 + r() * 10; g.moveTo(-l, 0); g.quadraticCurveTo(-l * 0.2, -l * 0.62, l, 0); g.quadraticCurveTo(-l * 0.2, l * 0.62, -l, 0); }
       g.fill(); g.restore();
@@ -58,7 +69,7 @@ export const sway = (shader, amount) => {
 export function foliage(map, cards = true) {
   const m = new THREE.MeshToonMaterial({ map, gradientMap: leafRamp, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, emissive: '#1a2418', emissiveIntensity: 0.35 });
   m.onBeforeCompile = s => {
-    sway(s, '.035'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+    sway(s, '.035'); cloudShade(s, true); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     if (cards) s.vertexShader = 'attribute vec4 aC; attribute vec3 aK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = aC.xyz;').replace('#include <project_vertex>', `
       vec4 mvPosition = vec4(transformed, 1.); float big = 1.;
       #ifdef USE_INSTANCING
@@ -146,14 +157,14 @@ export function seaMaterial(height, rect, level) {
         float big = n(q * .11 + uT * .05), mid = n(q * vec2(.42, 1.25) + vec2(uT * .16, -uT * .26)), fine = n(q * vec2(1.5, 3.4) - vec2(uT * .42, uT * .3)), lace = n(q * 2.1 + uT * vec2(.16, .1)) * .6 + n(q * 4.7 - uT * .24) * .4;
         // mép nước dâng rồi rút trên cát, mỗi đoạn một nhịp
         float swash = .15 * sin(uT * .75 + q.x * .09 + sin(q.x * .031) * 2.), e = d + swash + .05 * (mid - .5);
-        vec3 c = mix(vec3(.55, .91, .85), vec3(.13, .75, .83), smoothstep(.05, 1.1, e)); c = mix(c, vec3(.03, .50, .80), smoothstep(.9, 2.6, e + big * .7)); c = mix(c, vec3(.03, .29, .67), smoothstep(2.3, 5., e + big * 1.2)); c = mix(c, vec3(.03, .22, .60), smoothstep(80., 380., far) * smoothstep(2., 4.5, d));
+        vec3 c = mix(vec3(.55, .91, .85), vec3(.13, .75, .83), smoothstep(.05, 1.1, e)); c = mix(c, vec3(.02, .43, .78), smoothstep(.9, 2.6, e + big * .7)); c = mix(c, vec3(.01, .21, .62), smoothstep(2.3, 5., e + big * 1.2)); c = mix(c, vec3(.01, .14, .52), smoothstep(80., 380., far) * smoothstep(2., 4.5, d));
         // mảng sáng tối dài theo mặt nước như nét cọ, và lưới nắng ở chỗ nông
         float brush = n(q * vec2(.018, .075) + vec2(uT * .02, 0.)) * .6 + mid * .4; c = mix(c, c * vec3(1.05, 1.2, 1.14) + .025, smoothstep(.5, .56, brush) * .5); c *= 1. - .1 * smoothstep(.42, .36, brush);
         c += vec3(.55, .7, .5) * web(q * 1.15 + vec2(uT * .22, uT * .13) + mid * .5) * smoothstep(2.4, .3, e) * smoothstep(.04, .3, e) * near * .42;
         c = mix(c, c * 1.25 + .03, smoothstep(.56, .62, mid * .55 + fine * .45) * .5 * near);
         vec3 v = normalize(cameraPosition - vW); float fres = pow(1. - clamp(v.y, 0., 1.), 4.);
         // lưng sóng ngả ngọc, trong veo khi có nắng xuyên qua
-        c = mix(c, vec3(.32, .90, .84), vUp * .55); c *= uDim; c = mix(c, uSky, fres * .56 * (1. - vUp * .6));
+        c = mix(c, vec3(.32, .90, .84), vUp * .55); c *= uDim; c = mix(c, uSky, fres * .4 * (1. - vUp * .6));
         float a1 = n(q * vec2(.9, 1.6) + uT * vec2(.6, -.4)) - .5, a2 = n(q * vec2(1.3, 2.3) - uT * vec2(.5, .7)) - .5, rough = mix(.5, .2, smoothstep(20., 300., far));
         vec3 N = normalize(vec3(a1 * rough, 1., a2 * rough)), R = reflect(-v, N); float s = max(dot(R, normalize(uSun)), 0.), day = smoothstep(-.02, .1, uSun.y); c += uSunCol * (smoothstep(.965, .985, s) * .85 + pow(s, 24.) * .16) * day;
         // hạt nắng lấp lánh, từng đốm bật tắt riêng

@@ -1,7 +1,7 @@
 // Bộ dựng công trình: một tấm tranh vật liệu vẽ tay dùng chung, và bộ gom hình để mỗi khu chỉ còn một lưới.
 import * as THREE from 'three';
-import { rng, rampTexture, paint } from './anime.js';
-import { LITE } from './quality.js';
+import { rng, rampTexture, paint, cloudShade } from './anime.js';
+import { LITE, SMALL } from './quality.js';
 
 const S = 256, N = 6, INK = 'rgba(48,40,70,.85)';
 const CELLS = ['plain', 'plaster', 'tile', 'siding', 'window', 'door', 'block', 'shopA', 'shopB', 'classwin', 'clock', 'rock', 'plank', 'awning', 'sign', 'shutter', 'signFlower', 'signBook', 'signTea', 'signFish', 'signSchool', 'brick', 'vend', 'lantern', 'signHall', 'eave', 'norenA', 'norenB', 'nobori', 'shoji', 'koi', 'chochin'];
@@ -40,21 +40,22 @@ function cell(g, name, glow) {
   if (name === 'lantern') { const d = g.createLinearGradient(0, 0, S, 0); d.addColorStop(0, glow ? '#c23a20' : '#d8483f'); d.addColorStop(0.5, glow ? '#ffb060' : '#ff7a62'); d.addColorStop(1, glow ? '#c23a20' : '#d8483f'); g.fillStyle = d; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(90,20,20,.35)'; for (let y = 16; y < S; y += 32) g.fillRect(0, y, S, 5); R(glow ? '#200' : '#3a3548', 0, 0, S, 18); R(glow ? '#200' : '#3a3548', 0, S - 18, S, 18); }
   if (name === 'shutter') { R('#d6dbe6', 0, 0, S, S); for (let y = 0; y < 16; y++) R('#aab2c6', 0, y * 16, S, 4); line(2, 2, 252, 252, 5); }
 }
-const sheet = glow => { const c = document.createElement('canvas'); c.width = c.height = S * N * (LITE ? 0.5 : 1); const g = c.getContext('2d'); g.scale(c.width / S / N, c.width / S / N); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const sheet = glow => { const c = document.createElement('canvas'); c.width = c.height = S * N * (LITE ? 0.5 : SMALL ? 0.75 : 1); const g = c.getContext('2d'); g.scale(c.width / S / N, c.width / S / N); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 let shared;
 /** Vật liệu chung cho mọi công trình; emissiveIntensity bật dần khi trời tối. */
-export const buildingMaterial = () => (shared ??= new THREE.MeshToonMaterial({ map: sheet(false), emissiveMap: sheet(true), emissive: '#ffffff', emissiveIntensity: 0, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide }));
+const shaded = m => { m.onBeforeCompile = s => cloudShade(s); m.customProgramCacheKey = () => 'world-toon'; return m; };
+export const buildingMaterial = () => (shared ??= shaded(new THREE.MeshToonMaterial({ map: sheet(false), emissiveMap: sheet(true), emissive: '#ffffff', emissiveIntensity: 0, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide })));
 
 let tiled;
 /** Ngói sóng (sangawara) vẽ tay, lặp theo mét thật nên hàng ngói thẳng và đều trên mọi mái. */
-export const roofMaterial = () => (tiled ??= new THREE.MeshToonMaterial({ gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide, map: paint(LITE ? 128 : 256, LITE ? 128 : 256, (g, w) => {
+export const roofMaterial = () => (tiled ??= shaded(new THREE.MeshToonMaterial({ gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide, map: paint(LITE ? 128 : 256, LITE ? 128 : 256, (g, w) => {
   g.scale(w / 256, w / 256); const r = rng(83), W = 64, H = 64; g.fillStyle = '#8a8a9a'; g.fillRect(0, 0, 256, 256);
   const K = Array.from({ length: 16 }, r); for (let y = 4; y >= -1; y--) for (let x = -1; x < 5; x++) { const k = K[(x + 4) % 4 * 4 + (y + 4) % 4], v = Math.floor((k + ((x + 4) % 4 === 1 && (y + 5) % 4 === 2 ? 0.5 : 0)) * 14), X = x * W, Y = y * H, d = g.createLinearGradient(X, 0, X + W, 0), q = (a, b = a + 6) => `rgb(${a + v},${a + v},${b + v})`;
     d.addColorStop(0, q(150, 166)); d.addColorStop(0.16, q(196)); d.addColorStop(0.36, q(240)); d.addColorStop(0.55, q(222)); d.addColorStop(0.8, q(182, 194)); d.addColorStop(1, q(134, 152));
     g.fillStyle = 'rgba(38,34,62,.55)'; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + W, Y); g.lineTo(X + W, Y + H + 3); g.quadraticCurveTo(X + W * 0.72, Y + H + 1, X + W * 0.42, Y + H + 12); g.quadraticCurveTo(X + W * 0.2, Y + H + 14, X, Y + H + 3); g.fill();
     g.fillStyle = d; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + W, Y); g.lineTo(X + W, Y + H - 4); g.quadraticCurveTo(X + W * 0.72, Y + H - 6, X + W * 0.42, Y + H + 5); g.quadraticCurveTo(X + W * 0.2, Y + H + 7, X, Y + H - 4); g.fill(); }
-}, { repeat: true }) }));
+}, { repeat: true }) })));
 const dim = c => '#' + new THREE.Color(c).multiplyScalar(0.62).getHexString();
 
 const uvOf = (name, u, v) => { const i = CELLS.indexOf(name), e = 0.012; return [((i % N) + e + u * (1 - 2 * e)) / N, 1 - (Math.floor(i / N) + 1 - e - v * (1 - 2 * e)) / N]; };

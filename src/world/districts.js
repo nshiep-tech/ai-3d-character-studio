@@ -1,5 +1,6 @@
 // Công trình của chín khu, dựng theo bảng tham khảo: nhà mái ngói hai tầng, phố cửa hàng, trường có tháp đồng hồ, làng chài, hải đăng...
 import { buildExtras } from './extras.js';
+import { buildScenes } from './scenes.js';
 import * as THREE from 'three';
 import { tiles } from './crowd.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
@@ -172,7 +173,7 @@ export function buildDistricts(root) {
     { const k = kit('forest'), y = gh(SHRINE.x, SHRINE.z); k.at(SHRINE.x, y, SHRINE.z, SHRINE.yaw, q => { q.box(3.2, 1, 3.2, 0, -0.6, 0, 'block', '#d5d2da', 1.6); q.box(1.7, 1.5, 1.6, 0, 0.6, 0, 'siding', '#e8b996', 0.8); q.quad([-0.5, 0.65, 0.83], [0.5, 0.65, 0.83], [0.5, 1.9, 0.83], [-0.5, 1.9, 0.83], 'door'); for (const x of [-0.95, 0.95]) q.box(0.13, 1.6, 0.13, x, 0.4, 1.15, 'plain', '#e0523f'); q.gable(2.1, 2.3, 2.1, 1.1, 0.4, '#7fa39e', '#e8b996'); q.beam([-1, 1.95, 1.2], [1, 1.95, 1.2], 0.12, '#f2e3b8'); q.box(1.2, 0.18, 0.5, 0, 0.3, 1.75, 'plain', '#c9c7cc'); }); }
     { const k = kit('flower'); for (const z of [5.4, 8.8, 12.2]) { const P = i => { const a = Math.PI * i / 10; return [78 + Math.cos(a) * 1.75, 1.3 + Math.sin(a) * 1.7, z]; }; for (const s of [-1.75, 1.75]) { k.box(0.09, 1.35, 0.09, 78 + s, 0, z, 'plain', '#ffffff'); vines.push({ x: 78 + s, z, y: 0.5 }, { x: 78 + s, z, y: 1.05 }); } for (let i = 0; i < 10; i++) { k.beam(P(i), P(i + 1), 0.08, '#ffffff'); if (i) vines.push({ x: P(i)[0], z, y: P(i)[1] }); } } } }
 
-  buildExtras(kit);
+  buildExtras(kit); buildScenes(kit, vines);
 
   // ---- đèn đường và cột điện có dây
   const lampHead = []; { const k = kit('street'); for (const l of LAMPS) { const y = gh(l.x, l.z); k.at(l.x, y, l.z, 0, q => { q.cyl(0.14, 0.1, 0.4, 0, 0, 0, DARK, 8); q.cyl(0.055, 0.045, 3, 0, 0.2, 0, DARK, 6); q.box(0.36, 0.05, 0.36, 0, 3.14, 0, 'plain', DARK); q.cyl(0.32, 0.04, 0.22, 0, 3.55, 0, DARK, 6); }); lampHead.push([l.x, y + 3.36, l.z]); }

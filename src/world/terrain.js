@@ -1,5 +1,5 @@
 // Cao độ địa hình. Lưới 2 m: hình vẽ, mặt đường và va chạm cùng đọc một mặt nên không lệch nhau.
-import { PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
+import { DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
 
 export const STEP = 2;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -17,23 +17,33 @@ function pass(x, z, h) {
   if (s) h = mix(h, y / s, 1 - smooth(3.6, 8.5, near)); const l = Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z); return mix(h, LOOKOUT.y, 1 - smooth(LOOKOUT.r + 0.4, LOOKOUT.r + 5, l));
 }
 
+/** Lối mòn lên đồi hoa: khoét sườn thành bậc thoải vừa bước chân, trên cùng là một thềm cỏ. */
+function meadow(x, z, h) {
+  const T = DAISY.top, P = DAISY.path; if (x < 102 || x > 128 || z < 0 || z > 44) return h; let s = 0, y = 0, near = 1e9;
+  for (let i = 1; i < P.length; i++) { const [ax, az, ay] = P[i - 1], [bx, bz, by] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), q = Math.hypot(ax + dx * t - x, az + dz * t - z), w = 1 / (q ** 4 + 0.01); s += w; y += w * mix(ay, by, t); near = Math.min(near, q); }
+  h = mix(h, y / s, 1 - smooth(2.4, 6, near)); return mix(h, T.y, 1 - smooth(T.r, T.r + 3, Math.hypot(x - T.x, z - T.z)));
+}
+
 /** Hàm cao độ liên tục, dùng được cả ngoài ranh giới. */
 export function rawHeight(x, z) {
   let h = LEVEL.terrace * smooth(34, 43, z); // phố -> thềm ven biển
+  if (Math.abs(x + 46) < 6 && z > 24 && z < 56) h = mix(h, LEVEL.terrace * smooth(29, 48, z), 1 - smooth(2.8, 6, Math.abs(x + 46))); // phố dốc thoải xuống chắn tàu
   if (z > 60) {
     const s = shoreline(x), beach = LEVEL.terrace - 2.1 * smooth(62, s, z) - 5 * smooth(s - 1, s + 28, z);
     const quay = LEVEL.terrace - 6 * smooth(72, 76, z), w = smooth(55, 59, x) * (1 - smooth(104, 110, x));
     h = mix(beach, quay, w);
   }
+  if (x > 98 && x < 110 && z > 24 && z < 56) h = mix(h, LEVEL.terrace * smooth(28, 48, z), 1 - smooth(2.8, 6, Math.abs(x - 104))); // đường đông cũng thoải
   { // mũi hải đăng: vách dựng phía biển, thoải về phía đường ven biển
     const dx = x - HEADLAND.x, dz = z - HEADLAND.z, d = Math.hypot(dx, dz) || 1, e = d / HEADLAND.r * (1 + 0.07 * Math.sin(Math.atan2(dz, dx) * 5)), facing = Math.max(0, (dx * 0.3 - dz * 0.95) / d);
     h = mix(h, HEADLAND.height + 0.5 * Math.sin(x * 0.3) * Math.sin(z * 0.27), 1 - smooth(mix(0.76, 0.1, facing * facing), 1.04, e));
   }
   h += HILL.height * (1 - smooth(HILL.top, HILL.r, Math.hypot(x - HILL.x, z - HILL.z)));
+  { const F = FALLS, k = (1 - smooth(2.4, 5.5, Math.abs(z - F.z))) * smooth(62.5, 66, x) * (1 - smooth(67, 71, x)); if (k > 0) h = mix(h, Math.min(h, F.basin), k); } // vách thác
   h += smooth(x > 0 ? 176 : 116, x > 0 ? 240 : 190, Math.abs(x)) * (1 - smooth(20, 90, z)) * (7 + 5 * Math.sin(x * 0.03) * Math.cos(z * 0.035)) + smooth(82, 130, -z) * (8 + 5 * Math.sin(x * 0.04)); // đất ngoài ranh giới nhô dần
   const p = WATER.pond; h -= p.depth * (1 - smooth(0.7, 1.05, Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz)));
   const R = WATER.river; if (z > -130 && z < 100) { const k = 1 - smooth(3, R.half, Math.abs(x - R.center(z))); if (k > 0) h = mix(h, Math.min(h, mix(R.bed, LEVEL.sea - 1.6, smooth(35, 42, z))), k); }
-  return pass(x, z, h);
+  return meadow(x, z, pass(x, z, h));
 }
 
 const B = MASTER_WORLD_LAYOUT.bounds, NX = (B.x[1] - B.x[0]) / STEP + 1, NZ = (B.z[1] - B.z[0]) / STEP + 1, grid = new Float32Array(NX * NZ);

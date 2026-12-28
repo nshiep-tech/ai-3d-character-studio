@@ -55,7 +55,14 @@ export const PASS = PASS_MARKS.slice(1).flatMap((b, i) => { const p = k => PASS_
 export const LOOKOUT = { x: 157, z: 29, r: 7, y: 23 };
 export const PEAK = { x: 146, z: 29, rx: 38, rz: 40, height: 25 };
 ROADS.push(road('sky-road', 'asphalt', 5, PASS.map(([x, z]) => [x, z])), road('sky-end', 'stone', 5, [[153, 25], [157, 29]]));
-export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Rừng sau núi', x: [108, 180], z: [-74, -6] }];
+/** Lối lên đồi hoa cúc: từ đường đông men sườn núi lên bãi cỏ nhìn xuống bến cá. Mốc [x, z, cao độ]. */
+export const DAISY = { path: [[105.6, 3, 0], [109.6, 8, 1.1], [112, 14.4, 2.8], [113.2, 21, 4.5], [115.2, 27, 6], [118, 31.6, 6.7]], top: { x: 118.6, z: 32.4, r: 3.6, y: 6.7 }, field: { x: [107, 127], z: [5, 45] } };
+/** Đồng lúa sau núi: hai mảng ruộng hai bên đường làng, ngăn thành thửa. */
+export const PADDY = { lane: 141, x: [116, 166], z: [-71, -21], cell: [11.6, 12] };
+/** Thác nước đổ từ sườn đồi rừng xuống vũng rồi theo khe ra sông. */
+export const FALLS = { x: 69.4, z: -46, basin: 3.2, top: 9.6 };
+ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[104, 0], [111, -12], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
+export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Đồng lúa sau núi', x: [108, 180], z: [-74, -6] }];
 export const PLAZAS = [{ id: 'hall-front', x: [-21, -4], z: [-54, -53.2], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
 /** Bãi đất trống: ô đất dành cho công trình sau này. */
 export const RESERVED = [{ id: 'lot', name: 'Bãi đất trống', x: [19, 35], z: [-28, -12] }];

@@ -1,10 +1,10 @@
 // Cỏ vẽ tay: mỗi bụi là ba tấm cong bắt chéo mang ảnh nhiều lá mảnh, gốc cùng màu đất nên hòa vào nền, ngọn sáng và lay theo gió.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, rampTexture, sway } from './anime.js';
+import { rng, rampTexture, sway, cloudShade } from './anime.js';
 
 /** Gắn gió cho một chất liệu; amount là biểu thức GLSL theo position. */
-export function wind(m, amount, key) { m = m.clone(); m.onBeforeCompile = s => { sway(s, amount); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'world-' + key; return m; }
+export function wind(m, amount, key) { m = m.clone(); m.onBeforeCompile = s => { sway(s, amount); cloudShade(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; m.customProgramCacheKey = () => 'world-' + key; return m; }
 
 /** Ba tấm bắt chéo, hơi ngả ra ngoài; pháp tuyến hướng lên để sáng như mặt đất. */
 export function grassCard(w = 0.95, h = 0.36, bend = 2) {

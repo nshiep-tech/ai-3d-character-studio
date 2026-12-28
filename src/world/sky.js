@@ -1,42 +1,40 @@
 // Bầu trời, mây, nắng, sương xa và năm thời điểm trong ngày.
 import * as THREE from 'three';
 import { SMALL, LITE } from './quality.js';
+import { uSunDir, uSunK } from './anime.js';
+import { cloudSheet, CLOUD_EL } from './clouds.js';
 
+// tone là màu nấc giữa của mây; shade là chỗ khuất
 export const TIMES = {
-  dawn: { name: 'Bình minh', top: '#4a72cf', mid: '#a9b4f0', low: '#ffd4bd', cloud: '#fff0e6', shade: '#a893cf', sun: '#ffc9a0', sunI: 2.0, dir: [0.55, 0.17, 0.8], sky: '#cdd4ff', ground: '#b9a08f', hemi: 1.45, fog: '#e8cfd8', exp: 1.0, glow: 0.35, star: 0.12 },
-  day: { name: 'Ban ngày', top: '#0f55c8', mid: '#3f9cf2', low: '#c3ecff', cloud: '#ffffff', shade: '#9dbcee', sun: '#fff7e6', sunI: 2.45, dir: [0.45, 0.6, 0.55], sky: '#cfe2ff', ground: '#9cb878', hemi: 1.55, fog: '#c3e2fb', exp: 1.0, glow: 0, star: 0 },
-  sunset: { name: 'Hoàng hôn', top: '#2f3f96', mid: '#c66a9e', low: '#ffa255', cloud: '#ffc58a', shade: '#7c4f93', sun: '#ffa868', sunI: 2.3, dir: [-0.5, 0.15, 0.85], sky: '#ffc4b4', ground: '#8a6f8c', hemi: 1.45, fog: '#e59f8e', exp: 1.02, glow: 0.7, star: 0.15 },
-  dusk: { name: 'Chạng vạng', top: '#0b1650', mid: '#3b3f9a', low: '#e47f9c', cloud: '#b287c0', shade: '#3c3a78', sun: '#a9b6ff', sunI: 0.9, dir: [0.35, 0.45, 0.7], sky: '#8f9ce8', ground: '#4d4a66', hemi: 1.35, fog: '#63609a', exp: 1.05, glow: 1, star: 1, night: true },
-  night: { name: 'Ban đêm', top: '#050b2e', mid: '#142460', low: '#3a5a9c', cloud: '#5d74b4', shade: '#1a2558', sun: '#c4d6ff', sunI: 0.85, dir: [0.16, 0.36, 0.9], sky: '#7f95e0', ground: '#3a4066', hemi: 1.15, fog: '#2c4380', exp: 1.05, glow: 1.1, star: 1.5, night: true, moon: 1 },
+  dawn: { name: 'Bình minh', top: '#2f62cf', mid: '#8fb0f4', low: '#ffd0bf', cloud: '#fff3e4', tone: '#ffc3bd', shade: '#8f94d8', sun: '#ffcfa6', sunI: 2.5, dir: [0.55, 0.2, 0.8], sky: '#b9c6ff', ground: '#a89aa6', hemi: 1.2, fog: '#dccfe6', exp: 1.0, glow: 0.35, star: 0.08 },
+  day: { name: 'Ban ngày', top: '#0636b4', mid: '#1a74ea', low: '#a5defc', cloud: '#ffffff', tone: '#b4dbff', shade: '#5a9cee', sun: '#fff3d6', sunI: 3.15, dir: [0.5, 0.62, 0.42], sky: '#a9cbff', ground: '#86a58c', hemi: 1.22, fog: '#a3d3f6', exp: 1.0, glow: 0, star: 0 },
+  sunset: { name: 'Hoàng hôn', top: '#0c2b9c', mid: '#4a6cd8', low: '#ffa08c', cloud: '#ffe09a', tone: '#ff9a86', shade: '#5c63bd', sun: '#ffb068', sunI: 2.9, dir: [-0.62, 0.2, 0.74], sky: '#c3b4ee', ground: '#86749c', hemi: 1.2, fog: '#d79fb0', exp: 1.02, glow: 0.7, star: 0.1 },
+  dusk: { name: 'Chạng vạng', top: '#0a1660', mid: '#3a46a8', low: '#f08aa0', cloud: '#e6a0c4', tone: '#9a78bc', shade: '#3a3f8c', sun: '#a9b6ff', sunI: 0.9, dir: [0.35, 0.45, 0.7], sky: '#8f9ce8', ground: '#4d4a66', hemi: 1.35, fog: '#63609a', exp: 1.05, glow: 1, star: 1, night: true },
+  night: { name: 'Ban đêm', top: '#050b34', mid: '#12266c', low: '#3560a8', cloud: '#8ba4e2', tone: '#4663ac', shade: '#1c2c6c', sun: '#c4d6ff', sunI: 0.85, dir: [0.16, 0.36, 0.9], sky: '#7f95e0', ground: '#3a4066', hemi: 1.15, fog: '#2c4380', exp: 1.05, glow: 1.1, star: 1.5, night: true, moon: 1 },
 };
 
 // Trời kiểu phim hoạt hình: mây tích cao viền gọn ở chân trời, mây mỏng trên cao, sao và dải ngân hà lúc tối.
-const FRAG = `uniform vec3 uTop, uMid, uLow, uCloud, uShade, uSunCol, uSun; uniform float uTime, uStar, uMoon; varying vec3 vDir;
+const FRAG = `uniform vec3 uTop, uMid, uLow, uCloud, uTone, uShade, uSunCol, uSun; uniform float uTime, uStar, uMoon; uniform sampler2D uSheet; varying vec3 vDir;
 float h31(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec3 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.07 + 5.3; a *= .5; } return v; }
-// Bốn khối mây tháp: góc phương vị, bề rộng, độ cao đỉnh. Hai khối phía nam đứng trên biển.
-float lobe(vec2 a, float at, float w, float top) { float k = abs(atan(sin(a.x - at), cos(a.x - at))) / w; return exp(-k * k) * smoothstep(top, top * .55, a.y + .1 * k); }
-float cumulus(vec3 d) { vec3 p = d * vec3(3.1, 5.2, 3.1) + vec3(uTime * .004, 0., 0.); float big = noise(d * 2.3 + 4.); vec2 a = vec2(atan(d.x, d.z), d.y);
-  float tower = max(max(lobe(a, -.95, .3, .5), lobe(a, .78, .28, .4)), max(lobe(a, 2.75, .5, .4), max(lobe(a, -1.75, .4, .42), lobe(a, 1.7, .3, .3)))); float puff = 1. - abs(noise(d * 11. + 2.) * 2. - 1.);
-  return fbm(p) + (big - .5) * .55 - smoothstep(.02, .5, d.y) * .42 - exp(-pow((a.x + .16) / .34, 2.)) * .2 + tower * (.3 + .13 * puff); }
 void main() {
   vec3 d = normalize(vDir); float y = max(d.y, 0.); vec3 sun = normalize(uSun);
-  vec3 c = mix(uLow, uMid, smoothstep(0., .2, y)); c = mix(c, uTop, smoothstep(.16, .7, y));
-  float s = max(dot(d, sun), 0.); c += uSunCol * (pow(s, 1400.) * 2. * (1. - uMoon) + pow(s, 90.) * .35 + pow(s, 8.) * .16);
+  vec3 c = mix(uLow, uMid, smoothstep(-.01, .24, y)); c = mix(c, uTop, smoothstep(.14, .62, y));
+  float s = max(dot(d, sun), 0.); c += uSunCol * (pow(s, 1400.) * 2. * (1. - uMoon) + pow(s, 90.) * .35 + pow(s, 8.) * mix(.16, .05, uMoon));
   float disc = smoothstep(.99915, .99925, s) * uMoon; if (disc > 0.) c = mix(c, vec3(1., .985, .9) * (.93 - .16 * smoothstep(.45, .6, noise(d * 70. + 3.))), disc);
   if (uStar > 0.) { vec3 g = floor(d * 330.), o = fract(d * 330.) - .5; float st = step(.9975, h31(g)) * smoothstep(.5, .1, length(o)) * (.7 + .5 * sin(uTime * 2. + h31(g + 7.) * 40.));
     float band = smoothstep(.35, 0., abs(dot(d, normalize(vec3(.5, .35, -.8))))) * fbm(d * 7.);
     c += (st * vec3(1.) + band * vec3(.28, .3, .55)) * uStar * smoothstep(.02, .25, d.y); }
-  if (d.y > .02) { float w = fbm(d / (d.y + .25) * vec3(1.2, 0., 3.6) + vec3(uTime * .004, 3., 0.)); c = mix(c, uCloud, smoothstep(.56, .82, w) * smoothstep(.2, .5, d.y) * .45); }
-  float n = cumulus(d), k = smoothstep(.56, .585, n) * smoothstep(-.005, .025, d.y);
-  if (k > 0.) { float up = cumulus(normalize(d + vec3(0., .045, 0.) + sun * .03));
-    float lit = 1. - smoothstep(-.02, .07, up - n + .01);
-    vec3 col = mix(uShade, uCloud, lit * .85 + .15 * smoothstep(.56, .7, n));
-    col = mix(col, uLow, smoothstep(.1, 0., d.y) * .6) + uSunCol * pow(s, 5.) * .25;
-    c = mix(c, col, k); }
+  // mây tơ: vệt cọ mảnh, đứt đoạn, mép gọn
+  if (d.y > .02) { vec3 q = d / (d.y + .22); float w = fbm(vec3(q.x * 1.1 + q.z * .5, 3., q.z * 5.2 - q.x * 1.2)), m = fbm(vec3(q.x * .8, 9., q.z * .9)); c = mix(c, uCloud, smoothstep(.56, .74, w) * smoothstep(.48, .66, m) * smoothstep(.05, .2, d.y) * .55); }
+  vec4 t = texture2D(uSheet, vec2(atan(d.x, d.z) / 6.283185 + .5, asin(clamp(d.y, -1., 1.)) / ${CLOUD_EL.toFixed(3)})); if (d.y < 0. || asin(clamp(d.y, 0., 1.)) > ${CLOUD_EL.toFixed(3)}) t.a = 0.;
+  if (t.a > 0.) { vec3 e = normalize(vec3(d.z, 0., -d.x)), u = cross(d, e); vec2 n = (t.rg - .5) * 2.; // e: sang phải của tấm mây, u: hướng lên
+    vec3 L = normalize(vec3(dot(sun, e), max(dot(sun, u), 0.) * .7 + .5, .3)); float z = sqrt(max(0., 1. - dot(n, n))), lit = dot(vec3(n, z * .7), L) * .62 + t.b * .66 - .16;
+    lit += (noise(d * 90.) - .5) * .05; vec3 col = mix(uShade, uTone, smoothstep(.30, .46, lit)); col = mix(col, uCloud, smoothstep(.50, .62, lit));
+    col = mix(col, mix(uLow, uTone, .35), smoothstep(.13, .0, d.y) * .75); col += uSunCol * pow(s, 6.) * mix(.2, .07, uMoon); c = mix(c, col, t.a); }
   gl_FragColor = vec4(sqrt(min(c, 1.)), 1.); // lưu dạng căn bậc hai để vùng tối không bị vằn
 }`;
 const VERT = 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -44,10 +42,11 @@ const VERT = 'varying vec3 vDir; void main() { vDir = position; gl_Position = pr
 export class Sky {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer;
-    const U = this.U = { uTime: { value: 0 }, uStar: { value: 0 }, uMoon: { value: 0 }, uSun: { value: new THREE.Vector3() } }; for (const k of ['uTop', 'uMid', 'uLow', 'uCloud', 'uShade', 'uSunCol']) U[k] = { value: new THREE.Color() };
+    const U = this.U = { uTime: { value: 0 }, uStar: { value: 0 }, uMoon: { value: 0 }, uSun: { value: new THREE.Vector3() } }; for (const k of ['uTop', 'uMid', 'uLow', 'uCloud', 'uTone', 'uShade', 'uSunCol']) U[k] = { value: new THREE.Color() };
     // Mây tính nặng nên chỉ vẽ một lần vào sáu mặt hộp trời khi đổi thời điểm; mỗi khung hình chỉ tra ảnh.
     this.box = new THREE.WebGLCubeRenderTarget(LITE ? 512 : SMALL ? 896 : 1536, { depthBuffer: false }); this.cam = new THREE.CubeCamera(1, 2000, this.box);
     this.painter = new THREE.Scene(); this.painter.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, vertexShader: VERT, fragmentShader: FRAG })));
+    const S = cloudSheet(LITE ? 2048 : SMALL ? 3072 : 4096); this.sheet = new THREE.DataTexture(S.data, S.w, S.h); Object.assign(this.sheet, { wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); U.uSheet = { value: this.sheet };
     const show = tail => new THREE.ShaderMaterial({ uniforms: { uBox: { value: this.box.texture } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VERT, fragmentShader: `uniform samplerCube uBox; varying vec3 vDir; void main() { vec3 c = textureCube(uBox, vec3(-vDir.x, vDir.yz)).rgb; gl_FragColor = vec4(c * c, 1.);\n${tail} }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), show('#include <colorspace_fragment>')); this.dome.renderOrder = 0.5; this.dome.frustumCulled = false; scene.add(this.dome); // vẽ sau vật đặc để khỏi tô chỗ bị che
     const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.setScalar(SMALL ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 220 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
@@ -56,11 +55,12 @@ export class Sky {
   }
   set(name) {
     const t = TIMES[name], U = this.U; this.name = name; this.t = t;
-    for (const [k, v] of [['uTop', t.top], ['uMid', t.mid], ['uLow', t.low], ['uCloud', t.cloud], ['uShade', t.shade], ['uSunCol', t.sun]]) U[k].value.set(v);
+    for (const [k, v] of [['uTop', t.top], ['uMid', t.mid], ['uLow', t.low], ['uCloud', t.cloud], ['uTone', t.tone], ['uShade', t.shade], ['uSunCol', t.sun]]) U[k].value.set(v);
     U.uStar.value = t.star; U.uMoon.value = t.moon ?? 0;
-    U.uSun.value.set(...t.dir).normalize(); this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
+    U.uSun.value.set(...t.dir).normalize(); uSunDir.value.copy(U.uSun.value); uSunK.value = t.night ? 0 : t.dir[1] < 0.3 ? 0.55 : 1; this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
     this.scene.fog.color.set(t.fog); this.renderer.toneMappingExposure = t.exp;
-    this.cam.update(this.renderer, this.painter); this.rt?.dispose(); this.rt = this.pm.fromScene(this.env, 0.02, 1, 2000); this.scene.environment = this.rt.texture;
+    this.cam.update(this.renderer, this.painter); this.sheet.dispose(); // tấm mây chỉ nằm trên card trong lúc tô hộp trời
+    this.rt?.dispose(); this.rt = this.pm.fromScene(this.env, 0.02, 1, 2000); this.scene.environment = this.rt.texture;
   }
   /** indoor 0..1: trong nhà thì tăng ánh sáng tán xạ vì mái che mất nắng. */
   update(dt, camera, focus, indoor) {
