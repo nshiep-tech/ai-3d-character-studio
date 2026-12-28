@@ -1,6 +1,6 @@
 // Loại bề mặt và màu đất tại một điểm. Mặt đất vẽ tay, cỏ, hoa dại và địa hình xa cùng hỏi một chỗ này.
 import * as THREE from 'three';
-import { ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
+import { LAKE, ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
 import { rawHeight, slope } from './terrain.js';
 import { inRect, roadGap, moduleRects, HOUSES, houseRect, BUILDINGS, SEASONS } from './props.js';
 
@@ -10,6 +10,7 @@ const PAVED = [{ x: [-43.4, 34.4], z: [15.8, 24.2] }, { x: [57, 104], z: [56, 72
 export const onTrack = (x, z, pad = 0) => Math.hypot(x - TRACK.x, Math.max(0, Math.abs(z - TRACK.z) - (TRACK.rz - TRACK.rx))) < TRACK.rx + pad;
 export function surface(x, z) {
   const inside = x > -108 && x < MW.bounds.x[1] && z > -74 && z < 98, steep = inside && (z > 44 && x < -58 || x > 107) ? slope(x, z) : 0;
+  if (!inside && z < 34 && rawHeight(x, z) < LAKE.level + 0.55 && Math.abs(x - 46) + Math.abs(z + 74) > 14) return 'shore';
   if (steep > 0.95) return 'rock';
   if (inRect(x, z, PADDY) && Math.abs(x - PADDY.lane) > 1.6) return 'paddy';
   if (x > 107 && x < 214 && z > -30) { const h = rawHeight(x, z); if (Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < LOOKOUT.r) return 'pave'; return h < LEVEL.sea + 1.6 && z > 60 ? 'sand' : steep > 0.62 ? 'forest' : 'grass'; }
@@ -25,11 +26,12 @@ export function surface(x, z) {
   if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 3) return 'forest';
   return 'grass';
 }
-const COLOR = { grass: '#8ccb52', forest: '#5da84c', paddy: '#8fbf3e', sand: '#f6e8c6', wet: '#d9c096', deep: '#5fa5a8', rock: '#8f8b9c', pave: '#d8d2d0', gravel: '#b9aeb0', soil: '#dcc79a', lawn: '#a2d564', mud: '#8d9474' }, K = Object.fromEntries(Object.entries(COLOR).map(([k, v]) => [k, new THREE.Color(v)]));
+const COLOR = { shore: '#d9c096', grass: '#8ccb52', forest: '#5da84c', paddy: '#8fbf3e', sand: '#f6e8c6', wet: '#d9c096', deep: '#5fa5a8', rock: '#8f8b9c', pave: '#d8d2d0', gravel: '#b9aeb0', soil: '#dcc79a', lawn: '#a2d564', mud: '#8d9474' }, K = Object.fromEntries(Object.entries(COLOR).map(([k, v]) => [k, new THREE.Color(v)]));
 const wave = (x, z) => Math.sin(x * 0.11 + 1.3 * Math.sin(z * 0.07)) * Math.sin(z * 0.13 + Math.sin(x * 0.05));
 export function groundColor(x, z, out = new THREE.Color()) {
   const s = surface(x, z), w = wave(x, z); out.copy(K[s]);
-  if (s === 'sand') { const d = rawHeight(x, z) - LEVEL.sea; out.lerp(K.wet, 1 - THREE.MathUtils.smoothstep(d, 0.02, 0.32)); if (d < -0.8) out.lerp(K.deep, Math.min(1, (-0.8 - d) / 2)); }
+  if (s === 'shore') { const d = rawHeight(x, z) - LAKE.level; out.copy(K.wet).lerp(K.sand, 0.35 + 0.3 * w); if (d < -0.2) out.lerp(K.deep, Math.min(1, (-0.2 - d) / 1.4)); }
+  else if (s === 'sand') { const d = rawHeight(x, z) - LEVEL.sea; out.lerp(K.wet, 1 - THREE.MathUtils.smoothstep(d, 0.02, 0.32)); if (d < -0.8) out.lerp(K.deep, Math.min(1, (-0.8 - d) / 2)); }
   else if (s === 'grass' || s === 'forest') out.lerp(K[w > 0 ? 'soil' : 'forest'], Math.abs(w) * (w > 0 ? 0.12 : 0.4));
   return out;
 }

@@ -3,10 +3,9 @@ import * as THREE from 'three';
 import { buildFuji } from './fuji.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uTime, rng, toon, foliage, leafTexture, crown, ball } from './anime.js';
-import { Kit, buildingMaterial, roofMaterial } from './kit.js';
 import { island, gullGeometry, gullMaterial } from './shapes.js';
 import { LITE, SMALL } from './quality.js';
-import { LEVEL, shoreline, MASTER_WORLD_LAYOUT as W } from './layout.js';
+import { LAKE, LEVEL, shoreline, MASTER_WORLD_LAYOUT as W } from './layout.js';
 import { rawHeight } from './terrain.js';
 
 const C = c => new THREE.Color(c), smooth = THREE.MathUtils.smoothstep, SEA = LEVEL.sea, B = W.bounds;
@@ -22,28 +21,14 @@ export function buildVista(root, groundColor) {
   };
 
   { // địa hình ngoài ranh giới, khớp mép với khu đi bộ
-    const xs = [], zs = []; for (let x = -330; x <= 330; x += 6) xs.push(x); for (let z = B.z[0] - 156; z < B.z[0]; z += 6) zs.push(z); for (let z = B.z[0]; z < B.z[1]; z += 4) zs.push(z); for (let z = B.z[1]; z <= 260; z += 6) zs.push(z);
+    // sát ranh giới lưới mau hơn để bờ hồ lượn mềm
+    const xs = [], zs = []; for (let x = -330; x <= 330; x += x >= -132 && x < -108 || x >= 180 && x < 204 ? 2 : 6) xs.push(x); for (let z = B.z[0] - 204; z < B.z[0]; z += z >= -98 ? 2 : 6) zs.push(z); for (let z = B.z[0]; z < B.z[1]; z += 4) zs.push(z); for (let z = B.z[1]; z <= 260; z += 6) zs.push(z);
     const pos = [], col = [], idx = [], c = new THREE.Color(); for (const z of zs) for (const x of xs) { pos.push(x, rawHeight(x, z) - 0.03, z); groundColor(x, z, c); col.push(c.r, c.g, c.b); }
     const n = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < n - 1; i++) { if (xs[i] >= B.x[0] && xs[i + 1] <= B.x[1] && zs[j] >= B.z[0] && zs[j + 1] <= B.z[1]) continue; const a = j * n + i, b = a + n; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[a * 3 + 4], pos[b * 3 + 4]) < SEA - 2.6) continue; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); mesh(g, toon('#ffffff', { vertexColors: true })); }
 
-  // ---- phố xa: hộp và mái đơn giản, sáng đèn khi tối
-  const houses = [], clusters = [[-150, -10, 34, 44, 34], [216, 0, 20, 50, 22], [-20, -98, 110, 16, 46], [-150, 72, 30, 22, 14], [222, 70, 20, 24, 9]];
-  for (const c of clusters) for (let k = 0, t = 0, [cx, cz, rx, rz, n] = c; k < n && t < n * 20; t++) { const x = cx + (r() * 2 - 1) * rx, z = cz + (r() * 2 - 1) * rz, y = rawHeight(x, z);
-    if ((x > -114 && x < 196 && z > -80) || y < SEA + 1.4 || Math.abs(x - 46) < 11 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 9)) continue; houses.push({ c, x, y, z, a: (r() - 0.5) * 0.4, w: 6 + r() * 3, d: 5.5 + r() * 2, h: r() > 0.45 ? 5.6 : 3, wall: Math.floor(r() * 5), roof: Math.floor(r() * 6) }); k++; }
-  // mỗi cụm một lưới: tường vữa, chân ốp gỗ, cửa kính, mái ngói cong, hiên trước
-  const wallM = buildingMaterial(), roofM = roofMaterial(), WALLS = ['#fffaf0', '#fbecd8', '#eef3f8', '#f9e4dd', '#f1ebe0'], TILE = ['#7b8bb0', '#c07a5c', '#717f9c', '#6f9aa0', '#a8705c', '#8d92ab'];
-  const farHouse = (k, h) => k.at(h.x, h.y, h.z, h.a * 57.3, q => { const F = 2.8, two = h.h > 4, f = h.d / 2, wall = WALLS[h.wall], roof = TILE[h.roof], s = h.roof % 2 ? 1 : -1, w2 = h.w - 1, d2 = h.d - 1;
-    q.box(h.w, F + 1.5, h.d, 0, -1.5, 0, 'plaster', wall); q.box(h.w + 0.06, 0.9, h.d + 0.06, 0, 0, 0, 'siding', '#e6cdb8', 2);
-    const pane = (u, x, y, z, w, t, name = 'window') => u.quad([x - w / 2, y, z + 0.05], [x + w / 2, y, z + 0.05], [x + w / 2, y + t, z + 0.05], [x - w / 2, y + t, z + 0.05], name);
-    for (const a of [0, 180]) q.at(0, 0, 0, a, u => { pane(u, s * h.w * 0.23, 0.6, f, 2, 1.7); a ? pane(u, -s * h.w * 0.23, 0.95, f, 1.5, 1.1) : pane(u, -s * h.w * 0.23, 0.05, f, 1.1, 2.05, 'door'); if (two) for (const e of [-1, 1]) pane(u, e * w2 * 0.24, F + 1, d2 / 2, 1.6, 1.25); });
-    for (const a of [90, -90]) q.at(0, 0, 0, a, u => { pane(u, 0, 0.95, h.w / 2, 1.4, 1.15); if (two) pane(u, 0, F + 1, w2 / 2, 1.4, 1.15); });
-    q.box(1.9, 0.1, 1, -s * h.w * 0.23, 2.3, f + 0.5, 'plain', '#5a5570');
-    if (two) { q.hip(h.w, h.d, F, 0.7, 0.5, roof); q.box(w2, F, d2, 0, F, 0, 'plaster', wall); } const y = two ? F * 2 : F, w = two ? w2 : h.w, d = two ? d2 : h.d; h.wall % 2 ? q.gable(w, d, y, 1.9, 0.55, roof, wall) : q.hip(w, d, y, 1.6, 0.65, roof); });
-  for (const c of clusters) { const k = new Kit(true), list = houses.filter(h => h.c === c); if (!list.length) continue; for (const h of list) farHouse(k, h); const m = mesh(k.geometry(), [wallM, roofM]); m.geometry.computeBoundingSphere(); }
-
   // ---- rừng xa: tán lá thật như cây gần nhưng thưa tấm hơn, có thân
-  { const tree = []; for (let i = 0; i < 9000 && tree.length < (LITE ? 380 : 620); i++) { const x = (r() * 2 - 1) * 320, z = -215 + r() * 440, y = rawHeight(x, z), edge = Math.max(-108 - x, x - B.x[1], -74 - z); if (edge < 2 || y < SEA + 1.2 || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 6.5)) continue; tree.push({ x, y, z, s: 0.95 + r() * 0.75, k: i % 19 === 0 ? 'blossom' : r() < 0.24 ? 'needle' : 'leaf' }); }
+  { const tree = []; for (let i = 0; i < 9000 && tree.length < (LITE ? 380 : 620); i++) { const ring = (r() * 2 - 1) * 1.75, far = 200 + r() * 42, isle = i % 3 === 0 && LAKE.isles[i / 3 % LAKE.isles.length], x = isle ? isle[0] + (r() * 2 - 1) * isle[2] * 0.8 : i % 3 === 1 ? Math.sin(ring) * far : (r() * 2 - 1) * 320, z = isle ? isle[1] + (r() * 2 - 1) * isle[2] * 0.8 : i % 3 === 1 ? -Math.cos(ring) * far : -275 + r() * 500, y = rawHeight(x, z), edge = Math.max(-108 - x, x - B.x[1], -74 - z); if (edge < 2 || y < (z < 36 ? LAKE.level + 1 : SEA + 1.2) || Math.hypot(x - LAKE.shrine[0], z - LAKE.shrine[1]) < 5 || Math.abs(x - LAKE.fall.x) < 9 && Math.abs(z - LAKE.fall.z) < 12 || tree.some(t => Math.hypot(t.x - x, t.z - z) < 2.4) || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0) continue; tree.push({ x, y, z, s: 0.95 + r() * 0.75, k: i % 19 === 0 ? 'blossom' : r() < 0.24 ? 'needle' : 'leaf' }); }
     const puff = [ball(0, 3.2, 0, 1.9, 1.5), ball(1.2, 2.6, 0.5, 1.4, 1.1), ball(-1.2, 2.7, -0.4, 1.4, 1.2), ball(0.1, 4.4, 0, 1.2, 1)], round = q => puff[Math.floor(q() * 4)](q), spire = q => { const t = q() ** 1.2, a = q() * 6.28, d = (1 - t * 0.9) * 1.7 * Math.sqrt(q()); return [[Math.cos(a) * d, 1 + t * 5.4, Math.sin(a) * d], [0, 0.6 + t * 5.4, 0]]; };
     const put = (o, t) => { o.position.set(t.x, t.y - 0.1, t.z); o.rotation.y = t.x; o.scale.setScalar(t.s); };
     for (const [k, shape, tint] of [['leaf', round, ['#8fd06a', '#abdc74', '#74bf6a', '#9ad67c']], ['needle', spire, ['#3b9a62', '#4aa867']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(LITE ? 18 : SMALL ? 20 : 44, LITE ? 2.3 : SMALL ? 2.25 : 1.6, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }

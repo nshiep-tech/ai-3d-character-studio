@@ -1,5 +1,5 @@
 // Cao độ địa hình. Lưới 2 m: hình vẽ, mặt đường và va chạm cùng đọc một mặt nên không lệch nhau.
-import { DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
+import { LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
 
 export const STEP = 2;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -24,6 +24,14 @@ function meadow(x, z, h) {
   h = mix(h, y / s, 1 - smooth(2.4, 6, near)); return mix(h, T.y, 1 - smooth(T.r, T.r + 3, Math.hypot(x - T.x, z - T.z)));
 }
 
+/** Hồ ngoài ranh giới: bờ lượn, lòng hồ, đảo nhỏ, rồi bờ xa dốc lên thành rừng núi. */
+function lake(x, z, h) {
+  const e = Math.max(-108 - x, x - 180, -74 - z); if (e <= 0 || z > 36) return h;
+  const w = 1.6 * Math.sin(x * 0.09 + z * 0.05) + 1.1 * Math.sin(z * 0.17 - x * 0.13), r = Math.hypot(x, z * 1.04), a = Math.atan2(x, z), shore = LAKE.far + 9 * Math.sin(a * 5) + 6 * Math.sin(a * 11 + 1);
+  let y = mix(LAKE.level + 1.3, LAKE.bed, smooth(2, 15, e + w)); for (const [ix, iz, ir, ih] of LAKE.isles) { const d = Math.hypot(x - ix, z - iz) / ir * (1 + 0.1 * Math.sin(Math.atan2(z - iz, x - ix) * 5 + ix)); y = Math.max(y, mix(LAKE.level + ih, LAKE.bed, smooth(0.15, 1.25, d))); }
+  y = mix(y, 5 + 4 * Math.sin(a * 17), smooth(shore, shore + 34, r)); return mix(h, y, smooth(0.6, 5, e + w * 0.4) * (1 - smooth(20, 34, z)));
+}
+
 /** Hàm cao độ liên tục, dùng được cả ngoài ranh giới. */
 export function rawHeight(x, z) {
   let h = LEVEL.terrace * smooth(34, 43, z); // phố -> thềm ven biển
@@ -41,6 +49,7 @@ export function rawHeight(x, z) {
   h += HILL.height * (1 - smooth(HILL.top, HILL.r, Math.hypot(x - HILL.x, z - HILL.z)));
   { const F = FALLS, k = (1 - smooth(2.4, 5.5, Math.abs(z - F.z))) * smooth(62.5, 66, x) * (1 - smooth(67, 71, x)); if (k > 0) h = mix(h, Math.min(h, F.basin), k); } // vách thác
   h += smooth(x > 0 ? 176 : 116, x > 0 ? 240 : 190, Math.abs(x)) * (1 - smooth(20, 90, z)) * (7 + 5 * Math.sin(x * 0.03) * Math.cos(z * 0.035)) + smooth(82, 130, -z) * (8 + 5 * Math.sin(x * 0.04)); // đất ngoài ranh giới nhô dần
+  h = lake(x, z, h);
   const p = WATER.pond; h -= p.depth * (1 - smooth(0.7, 1.05, Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz)));
   const R = WATER.river; if (z > -130 && z < 100) { const k = 1 - smooth(3, R.half, Math.abs(x - R.center(z))); if (k > 0) h = mix(h, Math.min(h, mix(R.bed, LEVEL.sea - 1.6, smooth(35, 42, z))), k); }
   return meadow(x, z, pass(x, z, h));

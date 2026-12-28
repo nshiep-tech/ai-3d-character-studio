@@ -78,6 +78,9 @@ export const WATER = {
   river: { half: 6, center: z => 46 + 1.5 * Math.sin(z * 0.06), bed: -2.4, level: -1.2 },
   sea: { level: LEVEL.sea },
 };
+/** Hồ lớn ôm phía bắc, tây và đông: chỗ không đi tới là mặt nước chứ không phải nhà dựng tạm. Sông trong phố bắt nguồn từ hồ này.
+ *  isles: [x, z, bán kính, cao]; gate: cổng đỏ giữa nước, thẳng trục phố dân cư; fall: thác lớn ở bờ bên kia, cùng trục. */
+export const LAKE = { level: -1.22, bed: -4.4, far: 196, isles: [[-158, 2, 13, 5.5], [-84, -134, 15, 6.5], [20, -118, 9, 3.6], [112, -128, 17, 7], [232, -52, 13, 5.5]], gate: { x: -46, z: -97 }, fall: { x: -40, z: -203, w: 9, h: 27 }, shrine: [-158, 2], jetty: [[-20, -74], [-20, -84]] };
 /** Đường mép nước: bờ cong nhẹ trong khu, hai bên vươn ra ôm lấy vịnh. */
 export const shoreline = x => { const a = Math.max(0, x > 0 ? x - 186 : -x - 118); return 77 + 3.5 * Math.sin(x * 0.05 + 1) + 1.6 * Math.sin(x * 0.13) + Math.min(150, a * a * 0.012); };
 export const HILL = { x: 84, z: -38, r: 31, top: 5, height: LEVEL.hill };

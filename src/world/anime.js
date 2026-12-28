@@ -132,18 +132,18 @@ export function waterMaterial({ deep, shallow, opacity = 0.92 }) {
 
 /** Biển: màu theo độ sâu thật của đáy, bọt sóng chạy vào bờ, vệt nắng lấp lánh về phía mặt trời.
  *  height là texture cao độ đáy, rect = [x0, z0, rộng, sâu] của texture đó. */
-export function seaMaterial(height, rect, level) {
-  const wave = `uniform sampler2D uH; uniform vec4 uR; uniform float uLevel, uT;
+export function seaMaterial(height, rect, level, calm = false) {
+  const wave = `uniform sampler2D uH; uniform vec4 uR; uniform float uLevel, uT, uWave;
       float depth(vec2 q) { return uLevel - texture2D(uH, (q - uR.xy) / uR.zw).r; }
       // pha của lớp sóng chạy vào bờ: càng nông càng dày, mỗi đoạn bãi lệch nhịp nhau
       float march(vec2 q, float d) { return sqrt(max(d, 0.)) * 1.75 + uT * .155 + .16 * sin(q.x * .06 + uT * .05) + .07 * sin(q.x * .23 + 2.); }`;
   return new THREE.ShaderMaterial({
     transparent: true, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uH: { value: null }, uR: { value: new THREE.Vector4(...rect) }, uLevel: { value: level }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: C('#d9f0ff') }, uSunCol: { value: C('#fff3dd') }, uDim: { value: 1 }, uT: { value: 0 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uH: { value: null }, uR: { value: new THREE.Vector4(...rect) }, uLevel: { value: level }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: C('#d9f0ff') }, uSunCol: { value: C('#fff3dd') }, uDim: { value: 1 }, uWave: { value: calm ? 0 : 1 }, uT: { value: 0 } }]),
     vertexShader: `varying vec3 vW; varying float vUp; ${wave}
       #include <fog_pars_vertex>
       void main() { vec4 w = modelMatrix * vec4(position, 1.); float k = smoothstep(260., 120., abs(w.x)) * smoothstep(84., 105., w.z) * smoothstep(300., 180., w.z), d = depth(w.xz);
-        float f = fract(march(w.xz, d)), roll = smoothstep(.0, .16, f) * smoothstep(.62, .16, f) * smoothstep(.12, .8, d) * smoothstep(4.2, 1.7, d) * smoothstep(300., 200., abs(w.x));
+        float f = fract(march(w.xz, d)), roll = smoothstep(.0, .16, f) * smoothstep(.62, .16, f) * smoothstep(.12, .8, d) * smoothstep(4.2, 1.7, d) * smoothstep(300., 200., abs(w.x)) * uWave;
         vUp = roll; w.y += .3 * roll + k * (.17 * sin(w.z * .33 + uT * 1.1 + w.x * .06) + .09 * sin(w.x * .41 - uT * .9 + w.z * .2)); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
@@ -172,8 +172,8 @@ export function seaMaterial(height, rect, level) {
         // sóng vỡ: đầu sóng trắng gọn, phía sau là bọt ren thưa dần
         float f = fract(march(q, d)), zone = smoothstep(2.3, 1.1, d) * smoothstep(.0, .14, e), head = smoothstep(.0, .045, f + (lace - .5) * .06) * smoothstep(.2, .1, f + (lace - .5) * .1), tail = smoothstep(.75, .1, f) * smoothstep(.16, .2, f), froth = tail * smoothstep(.44 + .34 * f, .52 + .34 * f, lace);
         float edge = smoothstep(.13, .035, e + (lace - .5) * .1), film = smoothstep(.55, .1, e) * smoothstep(.52, .6, lace) * .75, cap = smoothstep(.74, .79, n(vec2(q.x * .16, q.y * .8 + uT * .5)) * .6 + lace * .4) * smoothstep(2., 4., d) * near;
-        c = mix(c, vec3(1., .998, .985) * mix(.42, 1., uDim), clamp(max(max(head, froth * .85) * zone, max(edge, film)) + cap * .6, 0., 1.));
-        gl_FragColor = vec4(c, clamp(smoothstep(-.03, .06, e) * mix(.5, 1., smoothstep(.05, 1.2, e)) + max(head, froth) * zone * .5 + film * .4, 0., 1.));
+        c = mix(c, vec3(1., .998, .985) * mix(.42, 1., uDim), clamp(max(max(head, froth * .85) * zone * uWave, max(edge, film * uWave)) + cap * .6 * uWave, 0., 1.));
+        gl_FragColor = vec4(c, clamp(smoothstep(-.03, .06, e) * mix(.5, 1., smoothstep(.05, 1.2, e)) + max(head, froth) * zone * uWave * .5 + film * .4 * uWave, 0., 1.));
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,

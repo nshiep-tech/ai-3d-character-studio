@@ -9,6 +9,7 @@ import { uTime, rng, toon, paint, leafTexture, foliage, crown, ball, waterMateri
 import { groundColor, grassy, surface } from './ground.js';
 import { buildDistricts } from './districts.js';
 import { buildVista } from './vista.js';
+import { buildLake } from './lake.js';
 import { boulder } from './shapes.js';
 import { buildWild } from './scenes.js';
 import { Crowd } from './crowd.js';
@@ -95,7 +96,7 @@ export async function buildScenery(scene, { light = false, say }) {
   // ---- nước: hồ, sông và đập nhỏ, biển
   const p = WATER.pond, pond = waterMaterial({ deep: '#2a7f96', shallow: '#6cc6c4', opacity: 0.82 }), stream = waterMaterial({ deep: '#2a7fae', shallow: '#66c3d8', opacity: 0.86 }); waters.push(pond, stream);
   mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(p.rx * 1.04, 1, p.rz * 1.04).translate(p.x, p.level, p.z), pond, { recv: false });
-  { const R = WATER.river, pos = [], idx = [], N = 88; for (let i = 0; i <= N; i++) { const z = -130 + i * 2, c = R.center(z); for (const s of [-1, 1]) pos.push(c + s * 6.2, riverLevel(z), z); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); mesh(g, stream, { recv: false });
+  { const R = WATER.river, pos = [], idx = [], N = 88; for (let i = 0; i <= N; i++) { const z = -80 + i * 1.75, c = R.center(z); for (const s of [-1, 1]) pos.push(c + s * 6.2, riverLevel(z), z); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); mesh(g, stream, { recv: false });
     const f = [], q = rng(71); for (let i = 0; i < 90; i++) { const z = 34.6 + q() * 7.6, x = R.center(z) + (q() - 0.5) * 7; f.push({ x, z, s: 0.25 + q() * 0.5 }); } inst(new THREE.IcosahedronGeometry(1, 1), toon('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.15 }), f, (o, k) => { o.position.set(k.x, riverLevel(k.z) + 0.03, k.z); o.scale.set(k.s, k.s * 0.22, k.s * 1.3); }); }
   const X0 = -330, Z0 = 40, SW = 660, SD = 220, sea = (() => {
     const w = 330, h = 110, d = new Uint16Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) d[j * w + i] = THREE.DataUtils.toHalfFloat(rawHeight(X0 + (i + 0.5) * SW / w, Z0 + (j + 0.5) * SD / h));
@@ -104,6 +105,8 @@ export async function buildScenery(scene, { light = false, say }) {
     const xs = [-1800, -900, -500, -330], zs = [], fine = SMALL ? 1.35 : 1; for (let x = -270; x <= 270; x += SMALL ? 5 : 3.5) xs.push(x); xs.push(330, 500, 900, 1800); for (let z = 41; z <= 210; z += z > 66 && z < 104 ? fine : 3.5) zs.push(z); zs.push(230, 300, 420, 700, 1200, 2000);
     const pos = [], idx = []; for (const z of zs) for (const x of xs) pos.push(x, LEVEL.sea, z); for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { const a = j * xs.length + i, b = a + xs.length; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const s = mesh(g, m, { recv: false }); s.renderOrder = 1; return m; })();
+
+  const lake = buildLake(root, inst, { light: LITE, small: SMALL }); waters.push(...lake.waters);
 
   // ---- lửa trại trên bãi biển: chỉ cháy khi trời tối
   const fire = new THREE.Group(); { const y = gh(FIRE[0], FIRE[1]); fire.position.set(FIRE[0], y + 0.08, FIRE[1]); fire.visible = false; root.add(fire); const tear = (w, h) => new THREE.LatheGeometry([[0, 0], [0.7, 0.1], [1, 0.28], [0.72, 0.55], [0.3, 0.82], [0, 1]].map(q => new THREE.Vector2(q[0] * w, q[1] * h)), 12);
@@ -253,7 +256,7 @@ export async function buildScenery(scene, { light = false, say }) {
       for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05;
       bulb.emissiveIntensity = k.glow; halo.opacity = k.glow * 0.6; pool.opacity = k.night ? 0.55 : k.glow * 0.16; pools.visible = k.glow > 0.3; ray.opacity = k.night ? 0.42 : k.glow > 0.5 ? 0.12 : 0; beam.visible = ray.opacity > 0; fireflies.opacity = k.night ? 1 : 0.15;
       for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.moon ? 0.2 : k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
-      fire.visible = k.glow >= 1; sea.uniforms.uSun.value.set(...k.dir).normalize(); vista.setTime(k);
+      fire.visible = k.glow >= 1; sea.uniforms.uSun.value.set(...k.dir).normalize(); lake.setTime(k); vista.setTime(k);
     },
     update(dt) {
       uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; sow(); vista.update(dt);
