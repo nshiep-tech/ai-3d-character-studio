@@ -1,6 +1,6 @@
 // Áo bơi thể thao may từ một khối liền (trường khoảng cách), dáng suông, tay ngắn, cổ tròn; tay và cổ là mảnh khác màu nên đường nối sắc nét.
 import * as THREE from 'three';
-import { skin } from './pets.js';
+import { skin } from '../skin.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 /** Số đo theo độ cao: nửa bề ngang, mặt trước, mặt sau (mét). */

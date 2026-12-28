@@ -73,6 +73,16 @@ export const TUNNEL = { z: -32, x: [58, 108], half: 1.9, high: 2.95, lid: 3.3, f
 export const CABLE = { low: [174, 3.24, -36.4], high: [167, 26.07, 20.4], mast: [170.6, 16.5, -6], gap: 1.9, foot: { x: [170.6, 177.4], z: [-42.6, -37.75], y: 0.18 }, deck: { x: [163.6, 170.4], z: [21.75, 27.3], y: 23.02 }, wait: 10, run: 26 };
 /** Kênh đá dẫn nước vào ruộng, chia hai đoạn ở lối đi. */
 export const CANAL = { x: [[123.5, 139.2], [142.8, 164.5]], z: -19.6, half: 0.62, level: 0.24 };
+/** Hành lang ngắm cảnh [x0, x1, z0, z1]: cư dân đi ngang qua được nhưng không đứng tụ lại, để trục trường - cổng torii - núi luôn thoáng. */
+export const VISTAS = [[9.6, 18.4, -5, 58], [10.6, 17.4, -50, -5], [8, 20, 58, 92]];
+export const inVista = (x, z) => VISTAS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+/** Gò đất thoải trong các khoảng cỏ trống: [x, z, bán kính, cao]. Chân gò luôn về 0 trước mép đường. */
+export const KNOLLS = [[-103, 13, 9, 1.9], [-104, 27.5, 6.6, 1.5], [-66, -67, 9, 2.3], [-52, -70, 7, 1.4], [-37, -70, 8.6, 1.9], [26, -37, 8, 1.7], [61, -69, 7.6, 2], [-67, -15, 6.6, 1.3], [-84, -32, 6.4, 0.9], [-103, -35, 6.2, 1.5], [-104, -20, 5.4, 1.2], [-104, -9, 5, 0.9], [-67, -52, 5.8, 1.4], [-75, -37, 5.2, 1], [62, -9, 5.8, 1.3], [101, -8, 4.8, 1.1], [-54, 11, 4.8, 1], [-54, 19.5, 4.8, 1.35], [-54, 27.5, 4.8, 1], [-27, -58, 4.8, 1], [-18, -9.5, 3.8, 0.7], [5, -45, 3.8, 0.7]];
+/** Mương nước ven đường có cá koi: tim mương `at`, chạy dọc trục `along` từ `from` tới `to`. Chỉ đặt ở nền phẳng cao độ 0. */
+export const GUTTER = { level: -0.17, bed: -0.55, lip: 0.16, half: 0.48 };
+const gut = (along, at, from, to) => ({ along, at, ...(along === 'x' ? { x: [from, to], z: [at - GUTTER.half, at + GUTTER.half] } : { x: [at - GUTTER.half, at + GUTTER.half], z: [from, to] }) });
+export const GUTTERS = [...[-3.35, 3.35].flatMap(s => [gut('z', AXIS + s, 5.6, 15), gut('z', AXIS + s, 25.8, 31.2)]), gut('x', 4.7, -41.4, -28.4), gut('x', 4.7, -23.6, 9), gut('x', 4.7, 19.2, 33.6), gut('z', 76.1, 4.8, 13.6), gut('z', 79.9, 4.8, 13.6)];
+export const inGutter = (x, z, pad = 0) => GUTTERS.some(g => x > g.x[0] - pad && x < g.x[1] + pad && z > g.z[0] - pad && z < g.z[1] + pad);
 /** Bến thuyền: chỗ thuyền đậu [x, z, hướng], cầu gỗ, biển chỉ. route: đường thuyền tự lái ra biển. */
 export const DOCKS = [
   { id: 'dong', name: 'Bến ruộng', boat: [184.6, -47.2, 180], jetty: { x: [177.6, 183.6], z: [-46.7, -45.1], y: 0.16 }, sign: [177.2, -44.3, 90] },

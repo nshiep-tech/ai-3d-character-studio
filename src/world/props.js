@@ -1,6 +1,6 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
 import { DETAILS, GIRTH } from './detailplan.js';
-import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, BUND, FALLS, TUNNEL, CABLE, CANAL, DOCKS } from './layout.js';
+import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, BUND, FALLS, TUNNEL, CABLE, CANAL, DOCKS, GUTTERS } from './layout.js';
 import { groundHeight, waterLevel, slope as slopeAt } from './terrain.js';
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -18,8 +18,8 @@ function houses() {
   for (const z of [-12, -23, -45, -56]) { add('residential', 'house', -55.5, z, 90, 8.4, 7.6); add('residential', 'house', -36.5, z, -90, 8.4, 7.6); }
   add('residential', 'house', -65.5, -26.5, 0, 8, 7.4); add('residential', 'house', -65.5, -41.5, 180, 8, 7.4); add('residential', 'house', -27.8, -26.5, 0, 6.8, 7.4, 1); add('residential', 'house', -27.8, -41.5, 180, 6.8, 7.4);
   for (const x of [-38, -29.4, -20.8, -12.2, -3.6, 5, 23, 31.6]) { add('shopping', 'shop', x, 12.6, 0, 8, 6.8); add('shopping', 'shop', x, 27.4, 180, 8, 6.8); }
-  for (const x of [-38, -29, -20, -11, -2, 6.6, 22, 30.8]) add('seaside', 'house', x, 47, 0, 7, 5.6, x % 2 ? 1 : 2);
-  for (const x of [61, 72.4, 80.6, 88.8, 97]) add('seaside', 'house', x, 47, 0, 7, 5.6, 1 + (x > 80));
+  for (const x of [-38, -29, -20, -11, -2, 6.6, 22, 30.8]) add('seaside', 'house', x, 45, 0, 7, 5.6, x % 4 === -1 || x === 30.8 ? 1 : 2);
+  for (const x of [61, 72.4, 80.6, 88.8, 97]) add('seaside', 'house', x, 45, 0, 7, 5.6, 1 + (x > 70 && x !== 88.8));
   return l;
 }
 export const HOUSES = houses();
@@ -40,6 +40,9 @@ export const WALLS = [
   wall('school', 1.5, -22, -5, 11, -5), wall('school', 1.5, 17, -5, 35.3, -5), wall('school', 1.5, -22, -50, -22, -5), wall('school', 1.5, 35.3, -50, 35.3, -5),
   wall('rail', 1, -60, 61.6, -49, 61.6), wall('rail', 1, -43, 61.6, 11.6, 61.6), wall('rail', 1, 16.4, 61.6, 18.2, 61.6),
   wall('rail', 1, 39.2, -58, 39.2, -15), wall('rail', 1, 39.2, -13, 39.2, -4), wall('rail', 1, 39.2, 4, 39.2, 34), wall('rail', 1, 53, -38, 53, -4), wall('rail', 1, 53, 4, 53, 34),
+  // rào hộ lan trắng: mép đường biển phía đường tàu, sau mương nước
+  wall('guard', 0.72, -42.6, 56.35, 10.6, 56.35), wall('guard', 0.72, 23, 56.35, 36.4, 56.35), wall('guard', 0.72, 57, 56.35, 63.4, 56.35), wall('guard', 0.72, 68.6, 56.35, 101, 56.35),
+  wall('guard', 0.62, -41.4, 5.5, -28.4, 5.5), wall('guard', 0.62, -23.6, 5.5, 8.4, 5.5), wall('guard', 0.62, 19.6, 5.5, 33.6, 5.5),
   wall('wood', 1, -96, 88, -80, 91), wall('wood', 1, -103, 80, -96, 88), wall('wood', 1, -80, 91, -72, 85),
 ];
 
@@ -78,7 +81,7 @@ const FIXED = [
 ];
 // cây lớn dọc phố chính, anh đào chỉ dành cho trục cảnh quan, bờ sông và lối ngắm biển
 for (const x of [-36, -28, -20, -12, -4, 4, 24, 32]) FIXED.push(['shopping', 'broad', x, 5.8, 0.8]);
-for (const x of [-37, -26, -15, -4, 6, 22, 32]) FIXED.push(['shopping', 'sakura', x, 35, 0.85]); for (const s of [-4.2, 4.2]) FIXED.push(['shopping', 'sakura', AXIS + s, 6.2, 0.85]);
+for (const x of [-37, -26, -15, -4, 6, 22, 32]) FIXED.push(['shopping', 'sakura', x, 35, 0.85]); for (const s of [-4.2, 4.2]) FIXED.push(['shopping', 'sakura', AXIS + s * 1.14, 6.2, 0.85]);
 for (const z of [8, 18, 28, 38]) FIXED.push(['flower', 'sakura', 100.4, z, 0.9]);
 const PLANTING = [['house', 'broad', 5], ['residential', 'broad', 12], ['residential', 'sakura', 2], ['park', 'broad', 20], ['park', 'maple', 3], ['forest', 'broad', 105], ['forest', 'cedar', 62], ['forest', 'maple', 4], ['flower', 'broad', 12], ['riverside', 'broad', 8], ['headland', 'shorepine', 10], ['sky', 'broad', 84], ['sky', 'shorepine', 26], ['sky', 'cedar', 34], ['sky', 'maple', 12], ['wild', 'cedar', 34], ['wild', 'broad', 26]];
 const SHRINE_AT = [76, -53.8]; // dùng trước khi SHRINE khai báo
@@ -127,8 +130,12 @@ export const VENDING = [[-49.8, -29.8, 90], [-42.4, 17, 0], [10.2, 24.6, 180], [
 export const MAILBOX = [[-42.6, -31.4], [17.6, 24.6]];
 /** Đèn đá: công viên và lối lên đồi. */
 export const STONE_LANTERNS = [[-93.6, 18], [-93.6, 25], [-74.4, 11.6], [-69.6, 11.6], [-74.4, 31.6], [-69.6, 31.6], [-61.6, 21], [68.9, -9.6], [73, -9.8], [66, -17], [69.2, -18.6], [61.2, -27], [64.4, -29], [58.4, -39], [62.2, -45], [66.4, -52]].filter(([x, z]) => roadGap(x, z) > 0.1);
+/** Mép rào sân trước của dãy nhà nhìn ra biển; hiên và vườn nằm giữa nhà và rào. */
+export const YARD = 50.25;
+/** Tượng đá trắng hai bên trục vào trường: [loại, x, z, hướng nhìn]. */
+export const STATUES = [['tri_thuc', -1, -12.4], ['anh_sang', 1, -12.4], ['kham_pha', -1, -20.2], ['nghe_thuat', 1, -20.2], ['nghe_thuat', -1, -28.2], ['kham_pha', 1, -28.2], ['anh_sang', -1, -36], ['tri_thuc', 1, -36]].map(([kind, s, z]) => ({ kind, x: AXIS + s * 3.3, z, rot: -s * 62 }));
 export const SHRINE = { x: 76, z: -53.8, yaw: 180 };
-export const LAMPS = [...along('main-road', 8, 20), ...along('shopping-street', 6, 13, -1), ...along('promenade', 5, 15), ...along('riverside-west', 6, 18, -1), ...along('school-axis', 9, 7.6, 1).filter((l, i) => i % 2 === 0), ...along('school-front', 6, 13, -1), ...along('coast-road-east', 6, 16), ...along('park-loop', 7, 15, -1), ...along('garden-ring', 3, 9, -1), ...along('lighthouse-path', 5, 11)].filter(l => clear(l.x, l.z));
+export const LAMPS = [...along('main-road', 8, 20), ...along('shopping-street', 6, 13, -1), ...along('promenade', 5, 15), ...along('riverside-west', 6, 18, -1), ...along('school-axis', 13, 16, 1), ...along('school-front', 6, 13, -1), ...along('coast-road-east', 6, 16), ...along('park-loop', 7, 15, -1), ...along('garden-ring', 3, 9, -1), ...along('lighthouse-path', 5, 11)].filter(l => clear(l.x, l.z));
 /** Cột điện: các tuyến có dây nối. */
 export const POLE_LINES = [along('res-street', 4, 14, -1), along('sea-street', 6, 14, -1), along('shopping-street', 3, 17, 1), along('coast-road', 6, 17, -1), along('main-road', 14, 22, -1), along('farm-lane', 5, 13).filter(p => p.x > 139 && p.z < -20)].map(l => l.filter(p => clear(p.x, p.z)));
 
@@ -150,7 +157,7 @@ export const FARMS = [[122, -65.5, 60], [160.5, -27, -70]], CROSSING = { x: -46,
 /** Toàn bộ vật cản ngoài trời và sàn cầu cho WorldNav. */
 export function outdoorColliders() {
   const boxes = [], post = (x, z, r, h = 3) => { const y = groundHeight(x, z); boxes.push({ x: [x - r, x + r], z: [z - r, z + r], y: [y - 1, y + h] }); };
-  for (const h of HOUSES) { const q = houseRect(h), y = groundHeight(h.x, h.z); boxes.push({ ...q, y: [y - 2, y + h.floors * 2.9 + 1.8] }); }
+  for (const h of HOUSES) { const q = houseRect(h), y = groundHeight(h.x, h.z); if (h.zone === 'seaside') q.z[1] = YARD; boxes.push({ ...q, y: [y - 2, y + h.floors * 2.9 + 1.8] }); }
   for (const b of BUILDINGS) boxes.push({ x: b.x, z: b.z, y: [b.y - (b.y > 0 ? 0 : 1), b.y + b.h] });
   boxes.push({ x: [10.8, 17.2], z: [-55, -53.7], y: [-1, 18] }, { x: [-93, -79.4], z: [-25, -17.4], y: [3.1, 7] });
   for (const w of WALLS) { const n = Math.max(1, Math.ceil(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / 1.5)), diag = w.a[0] !== w.b[0] && w.a[1] !== w.b[1]; for (let i = 0; i < (diag ? n : 1); i++) { const f = t => [w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1] + (w.b[1] - w.a[1]) * t], p = f(diag ? i / n : 0), q = f(diag ? (i + 1) / n : 1), y = groundHeight((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); boxes.push({ x: [Math.min(p[0], q[0]) - 0.1, Math.max(p[0], q[0]) + 0.1], z: [Math.min(p[1], q[1]) - 0.1, Math.max(p[1], q[1]) + 0.1], y: [y - 1, y + w.h] }); } }
@@ -177,6 +184,8 @@ export function outdoorColliders() {
   { const T = TUNNEL, [a, b] = T.x, h = T.half; for (const s of [-1, 1]) { const z = v => (s > 0 ? [T.z + h, T.z + v] : [T.z - v, T.z - h]); boxes.push({ x: [a + 1.6, b - 1.6], z: z(h + 0.5), y: [-2, T.high + 0.1] }, { x: [a - 0.6, a + 2], z: z(4.4), y: [-2, T.lid + 1.5] }, { x: [b - 2, b + 0.6], z: z(4.4), y: [-2, T.lid + 1.5] }); } boxes.push({ x: [a + 1.8, b - 1.8], z: [T.z - h, T.z + h], y: [T.high - 0.05, T.high + 0.2] }); for (const x of [a + 1.95, b - 1.95]) boxes.push({ x: [x - 0.12, x + 0.12], z: [T.z - 4.2, T.z + 4.2], y: [T.high, T.lid + 1.5] }); } // hầm: tường, vòm, lan can trên miệng
   { const C = CABLE; for (const x of C.foot.x) boxes.push({ x: [x - 0.08, x + 0.08], z: [C.foot.z[0] + 0.1, C.foot.z[1]], y: [0, 1.2] }); post(C.mast[0], C.mast[2], 1.9, 12); boxes.push({ x: [170.3, 170.5], z: C.deck.z, y: [C.deck.y - 0.5, C.deck.y + 1.1] }); }
   for (const x of CANAL.x) boxes.push({ x: [x[0] - 0.1, x[1] + 0.1], z: [CANAL.z - 0.9, CANAL.z + 0.9], y: [-1, 0.42] });
+  for (const s of STATUES) post(s.x, s.z, 0.5, 3);
+  for (const g of GUTTERS) boxes.push({ x: [g.x[0] - 0.1, g.x[1] + 0.1], z: [g.z[0] - 0.1, g.z[1] + 0.1], y: [-1, 1.2] });
   return { boxes, slabs: [...PADDY.bunds.map(b => ({ x: b.x, z: b.z, y: BUND })), { ...CABLE.foot }, { ...CABLE.deck }, ...DOCKS.flatMap(d => [d.jetty, d.slab].filter(Boolean)), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
 }
 export { shoreline, HEADLAND };

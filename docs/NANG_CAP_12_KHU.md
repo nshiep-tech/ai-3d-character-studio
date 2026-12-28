@@ -95,3 +95,15 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Chó mèo (`life/pets.js`): thân một tấm liền có 24 xương, chân đặt chạm đất trước rồi mới tính khớp. Hai giống chó, ba giống mèo; bản điện thoại dùng lưới thưa hơn.
 - Mèo (`life/cats.js`): 11 con ngồi, nằm, vươn vai, dạo quanh chỗ quen, ngước nhìn khi có người lại gần, lảng ra khi có người chạy tới.
 - Chưa đạt: chân trước của mèo lúc vươn vai còn mảnh, đuôi chó Mực còn hơi vuông. Chưa thử trên iPhone thật.
+
+## Nền dịu lại, mương cá, tượng, nhà ven biển và giao diện kính
+
+- Nền: cỏ, đất, cây và mặt đường tối hơn, bớt rực để nhân vật nổi lên trước. Mã màu nằm ở `ground.js`, `scenery.js`, `blades.js`.
+- Mương nước có cá koi dọc đường (`GUTTERS` trong `layout.js`, dựng ở `verge.js`): mặt đất được khoét thật, có kè đá, sỏi đáy, hoa diên vĩ. Có thêm bụi cây, cỏ cao, hoa ven đường và rào trắng ở đường biển, đường chính.
+- 22 gò đất thấp (`KNOLLS`) cho bãi cỏ bớt phẳng; đi lên xuống được.
+- Tám pho tượng trắng (`statue.js`, hình nặn ở `statue-form.js`): bốn dáng tự thiết kế mặc áo xếp nếp. Nặn ở luồng riêng (`statue-work.js`) nên khung hình không khựng.
+- Dãy nhà ven biển (`seaview` trong `homes.js`): cùng tường trắng, chân đá, mái ngói xanh đá, hiên cột, ban công, cửa chớp; khác nhau ở dáng mái và màu cửa.
+- Cư dân: `VISTAS` là ba hành lang ngắm cảnh. Không đặt chỗ đứng ở đó, gặp nhau thì chào rồi đi tiếp.
+- Giao diện: `the-gioi.html`, `style.css`, `panel.js`. Có thêm bản đồ nhỏ theo người chơi, chụp ảnh, biểu cảm, ẩn nút.
+
+Đo ở bản đóng gói, không tính cư dân (SwiftShader): điện thoại 310.000 đến 492.000 tam giác, 82 đến 222 lần vẽ ở năm góc. Máy tính đa số góc 453.000 đến 607.000; góc nhìn dọc dãy nhà biển nặng nhất, khoảng 738.000 tam giác và 271 lần vẽ (bản trước 721.000 và 258), vượt mức 600.000 và 220. Bộ nhớ đồ họa 107,6 MB. Chưa thử trên iPhone thật.

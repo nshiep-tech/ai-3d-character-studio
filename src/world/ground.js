@@ -1,6 +1,6 @@
 // Loại bề mặt và màu đất tại một điểm. Mặt đất vẽ tay, cỏ, hoa dại và địa hình xa cùng hỏi một chỗ này.
 import * as THREE from 'three';
-import { LAKE, ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, TUNNEL, shoreline, TRACK, SCHOOL_COURT } from './layout.js';
+import { LAKE, ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, TUNNEL, shoreline, TRACK, SCHOOL_COURT, inGutter } from './layout.js';
 import { rawHeight, slope } from './terrain.js';
 import { inRect, roadGap, moduleRects, HOUSES, houseRect, BUILDINGS, SEASONS } from './props.js';
 
@@ -26,7 +26,7 @@ export function surface(x, z) {
   if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 3) return 'forest';
   return 'grass';
 }
-const COLOR = { shore: '#d9c096', grass: '#8ccb52', forest: '#5da84c', paddy: '#8a8a4a', sand: '#f6e8c6', wet: '#d9c096', deep: '#5fa5a8', rock: '#8f8b9c', pave: '#d8d2d0', gravel: '#b9aeb0', soil: '#dcc79a', lawn: '#a2d564', mud: '#8d9474' }, K = Object.fromEntries(Object.entries(COLOR).map(([k, v]) => [k, new THREE.Color(v)]));
+const COLOR = { shore: '#d9c096', grass: '#6c984c', forest: '#54784b', paddy: '#8a8a4a', sand: '#f6e8c6', wet: '#d9c096', deep: '#5fa5a8', rock: '#8f8b9c', pave: '#d8d2d0', gravel: '#b9aeb0', soil: '#dcc79a', lawn: '#5f8a4e', mud: '#8d9474' }, K = Object.fromEntries(Object.entries(COLOR).map(([k, v]) => [k, new THREE.Color(v)]));
 const wave = (x, z) => Math.sin(x * 0.11 + 1.3 * Math.sin(z * 0.07)) * Math.sin(z * 0.13 + Math.sin(x * 0.05));
 export function groundColor(x, z, out = new THREE.Color()) {
   const s = surface(x, z), w = wave(x, z); out.copy(K[s]);
@@ -37,4 +37,4 @@ export function groundColor(x, z, out = new THREE.Color()) {
 }
 /** Chỗ trống mọc được cỏ, hoa. */
 const solid = [...moduleRects, ...BUILDINGS, ...HOUSES.map(houseRect)];
-export const grassy = (x, z, pad = 0.15) => { const s = surface(x, z); return (s === 'grass' || s === 'forest') && roadGap(x, z) > pad && !solid.some(q => inRect(x, z, q, pad)) && !(inRect(x, z, F) && SEASONS.some(q => inRect(x, z, q, 0.2))); };
+export const grassy = (x, z, pad = 0.15) => { const s = surface(x, z); return (s === 'grass' || s === 'forest') && roadGap(x, z) > pad && !inGutter(x, z, 0.16 + pad * 0.5) && !solid.some(q => inRect(x, z, q, pad)) && !(inRect(x, z, F) && SEASONS.some(q => inRect(x, z, q, 0.2))); };

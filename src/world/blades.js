@@ -26,7 +26,7 @@ export function clump({ n, h, w, spread, seg = 2, lean = 0.5, droop = 0.25, seed
 const GUST = `float gust(vec2 p) { float a = sin(dot(p, vec2(.21, .13)) - uTime * 1.25), b = sin(dot(p, vec2(.53, -.24)) - uTime * 1.9 + a); return .55 + .45 * a * .7 + .3 * b; }`;
 
 /** Chất liệu lá. fade [a, b]: từ a tới b mét lá lùn dần; from [a, b]: gần hơn a thì chưa mọc (lớp xa nhường lớp gần). */
-export function bladeMat({ root = 0.6, tip = '#f6ffa8', tipK = 0.34, sway = 0.34, fade = [9, 13], from = null, ear = '#ffe58a', thick = 1 }) {
+export function bladeMat({ root = 0.6, tip = '#cfd89a', tipK = 0.34, sway = 0.34, fade = [9, 13], from = null, ear = '#ffe58a', thick = 1 }) {
   const m = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: rampTexture, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     cloudShade(s, true); Object.assign(s.uniforms, { uFoot, uTip: { value: new THREE.Color(tip) }, uEar: { value: new THREE.Color(ear) } });

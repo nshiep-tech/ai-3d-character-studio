@@ -32,7 +32,7 @@ export function buildVista(root, groundColor, crowd) {
   { const tree = []; for (let i = 0; i < 9000 && tree.length < (LITE ? 380 : 620); i++) { const ring = (r() * 2 - 1) * 1.75, far = 200 + r() * 42, isle = i % 3 === 0 && LAKE.isles[i / 3 % LAKE.isles.length], x = isle ? isle[0] + (r() * 2 - 1) * isle[2] * 0.8 : i % 3 === 1 ? Math.sin(ring) * far : (r() * 2 - 1) * 320, z = isle ? isle[1] + (r() * 2 - 1) * isle[2] * 0.8 : i % 3 === 1 ? -Math.cos(ring) * far : -275 + r() * 500, y = rawHeight(x, z), edge = Math.max(-108 - x, x - B.x[1], -74 - z); if (edge < 2 || y < (z < 36 ? LAKE.level + 1 : SEA + 1.2) || Math.hypot(x - LAKE.shrine[0], z - LAKE.shrine[1]) < 5 || Math.abs(x - LAKE.fall.x) < 9 && Math.abs(z - LAKE.fall.z) < 12 || tree.some(t => Math.hypot(t.x - x, t.z - z) < 2.4) || z > shoreline(x) - 12 || Math.abs(x - 46) < 10 && z < 0) continue; tree.push({ x, y, z, s: 0.95 + r() * 0.75, k: i % 19 === 0 ? 'blossom' : r() < 0.24 ? 'needle' : 'leaf' }); }
     const puff = [ball(0, 3.2, 0, 1.9, 1.5), ball(1.2, 2.6, 0.5, 1.4, 1.1), ball(-1.2, 2.7, -0.4, 1.4, 1.2), ball(0.1, 4.4, 0, 1.2, 1)], round = q => puff[Math.floor(q() * 4)](q), spire = q => { const t = q() ** 1.2, a = q() * 6.28, d = (1 - t * 0.9) * 1.7 * Math.sqrt(q()); return [[Math.cos(a) * d, 1 + t * 5.4, Math.sin(a) * d], [0, 0.6 + t * 5.4, 0]]; };
     const put = (o, t) => { o.position.set(t.x, t.y - 0.1, t.z); o.rotation.y = t.x; o.scale.setScalar(t.s); };
-    for (const [k, shape, tint] of [['leaf', round, ['#8fd06a', '#abdc74', '#74bf6a', '#9ad67c']], ['needle', spire, ['#3b9a62', '#4aa867']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(LITE ? 18 : SMALL ? 20 : 44, LITE ? 2.3 : SMALL ? 2.25 : 1.6, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }
+    for (const [k, shape, tint] of [['leaf', round, ['#76ae5a', '#8aba60', '#669e5c', '#80b567']], ['needle', spire, ['#3f744c', '#4c8054']], ['blossom', round, ['#ffc6da', '#ffb3cf']]]) { const m = foliage(leafTexture(k)); if (k === 'blossom') m.emissive.set('#8a4a62'); const l = tree.filter(t => t.k === k); if (l.length) inst(crown(LITE ? 18 : SMALL ? 20 : 44, LITE ? 2.3 : SMALL ? 2.25 : 1.6, shape, 51), m, l, put, (t, i) => tint[i % tint.length]); }
     inst(flatten(new THREE.CylinderGeometry(0.12, 0.24, 3, 5, 1, true)).translate(0, 1.3, 0), toon('#8a6248'), tree, put); }
 
   // ---- chim biển
@@ -62,8 +62,8 @@ export function buildVista(root, groundColor, crowd) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const m = mistMaterial(height, haze); mesh(g, m).renderOrder = -0.9 + (0.45 - haze) * 0.5; ranges.push({ m, far: haze });
   };
-  range(0, 0, 215, 130, 34, 41, '#86c46a', '#3f8468', 0.08);
-  range(0, 0, 330, 200, 72, 77, '#6fb58c', '#366c86', 0.25);
+  range(0, 0, 215, 130, 34, 41, '#70a35b', '#3f654d', 0.08);
+  range(0, 0, 330, 200, 72, 77, '#61956d', '#366c86', 0.25);
   range(0, 0, 560, 280, 135, 12, '#8fb6e4', '#5a7cbc', 0.45);
   range(-40, -60, 640, 70, 20, 5, '#8fb7d8', '#6f97c8', 0.5, -0.62, 0.42); // dải bờ bên kia vịnh, dưới chân núi Phú Sĩ
   const fuji = buildFuji(root, uTime);

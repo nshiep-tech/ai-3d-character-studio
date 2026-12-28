@@ -1,5 +1,5 @@
 // Cao độ địa hình. Lưới 2 m: hình vẽ, mặt đường và va chạm cùng đọc một mặt nên không lệch nhau.
-import { ROUTE, TUNNEL, LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
+import { KNOLLS, ROUTE, TUNNEL, LAKE, DAISY, FALLS, PASS, PEAK, LOOKOUT, HILL, HEADLAND, LEVEL, WATER, MASTER_WORLD_LAYOUT, shoreline } from './layout.js';
 
 export const STEP = 2;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -65,6 +65,7 @@ export function rawHeight(x, z) {
   }
   h += HILL.height * (1 - smooth(HILL.top, HILL.r, Math.hypot(x - HILL.x, z - HILL.z)));
   { const F = FALLS, k = (1 - smooth(4.4, 7, Math.abs(z - F.z))) * smooth(62.5, 66, x) * (1 - smooth(70.2, 73.5, x)); if (k > 0) h = mix(h, Math.min(h, F.basin), k); } // vách thác
+  if (x < 108 && z < 34) for (const [kx, kz, r, k] of KNOLLS) { const dx = x - kx, dz = z - kz; if (Math.abs(dx) < r && Math.abs(dz) < r) h += k * (1 - smooth(0.12, 1, Math.hypot(dx, dz) / r * (1 + 0.14 * (1 + Math.sin(Math.atan2(dz, dx) * 3 + kx))))); } // gò đất
   h += smooth(x > 0 ? 176 : 116, x > 0 ? 240 : 190, Math.abs(x)) * (1 - smooth(20, 90, z)) * (7 + 5 * Math.sin(x * 0.03) * Math.cos(z * 0.035)) + smooth(82, 130, -z) * (8 + 5 * Math.sin(x * 0.04)); // đất ngoài ranh giới nhô dần
   h = lane(x, z, lake(x, z, h));
   const p = WATER.pond; h -= p.depth * (1 - smooth(0.7, 1.05, Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz)));

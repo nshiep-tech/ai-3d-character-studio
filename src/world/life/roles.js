@@ -81,7 +81,7 @@ export const STAGE = [
   ...lesson(A, [wk(7, 12.5)]), ...lesson(B, [wk(12.5, 16.5)]),
   st('exercise', B, [wk(7, 12.5), wk(16.5, 18.6), off(8, 11.6)], P, { game: 'football', doing: 'đá bóng', say: ['Chuyền đây, chuyền đây!', 'Sút đi!', 'Đẹp quá!', 'Trượt mất rồi!'] }),
   st('exercise', ['hieu', 'ngoc', 'thu'], [wk(12.5, 17.9)], around(-7, -28, 3.6, 3), { game: 'football', doing: 'tập chuyền bóng', say: ['Đỡ nhé!', 'Tới lượt mình!', 'Ối, xin lỗi!'] }),
-  st('chat', ['mai', 'vy'], [wk(12.5, 17.9)], [[11.4, -24.2, 60], [12.3, -23.6, 240]], { loop: 'SitGround', doing: 'ngồi tám chuyện dưới gốc anh đào', say: ['Kể tiếp đi, rồi sao nữa?', 'Thật á? Trời ơi!', 'Cuối tuần ra biển nhé.'] }),
+  st('chat', ['mai', 'vy'], [wk(12.5, 17.9)], [[7.6, -24.4, 60], [8.5, -23.8, 240]], { loop: 'SitGround', doing: 'ngồi tám chuyện dưới gốc anh đào', say: ['Kể tiếp đi, rồi sao nữa?', 'Thật á? Trời ơi!', 'Cuối tuần ra biển nhé.'] }),
   st('work', ['duong'], [wk(7, 18.6)], [[-7, -19.6, 180]], { list: ['Whistle', 'ArgueWide', 'Clap', 'Look'], doing: 'dạy thể dục', say: ['Chạy lên nào!', 'Chuyền bóng nhanh hơn!', 'Tốt lắm, giữ nhịp nhé!'] }),
   // ---- phố: mỗi quầy một người bán, khách đi từng quầy
   ...STALLS.map(s => st('work', [SELL[s.id][0]], s.id === 'bread' ? [wk(7, 23), ...MORN] : SHOP, [[s.x, s.z + (s.rot === 0 ? -.62 : .62), s.rot]], { list: ['CallOut', 'Present', 'Serve', 'Bow', 'Idle3', 'PresentR'], doing: 'bán hàng', say: SELL[s.id][1], seller: true })),

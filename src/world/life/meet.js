@@ -2,6 +2,7 @@
 // Chỉ là phần diễn trên từng máy; quan hệ lấy từ KIN, PALS và mạng quen biết của cộng đồng.
 import { tie } from './story.js';
 import { PALS } from './roles.js';
+import { inVista } from '../layout.js';
 import { CHAT, FAMILY, BYE } from './words.js';
 let last = null; const R = Math.random, one = l => l[Math.floor(R() * l.length)], pal = new Set(PALS.flatMap(([a, b]) => [a + b, b + a]));
 
@@ -37,13 +38,13 @@ export class Meet {
       if (!a.walk || b.f.pers[0] > a.f.pers[0] && b.walk) [a, b] = [b, a]; const kind = bond(w.town, a.f, b.f, w.story); this.count[kind] = (this.count[kind] ?? 0) + 1; const run = a.spotNow?.jog || b.spotNow?.jog;
       if (kind === 'mad') { for (const [p, q] of [[a, b], [b, a]]) { p.shy = [1.6, q]; p.me.face.brief?.('serious', 2); } w.say(a, 'Hừ!', 1.6); continue; }
       const dog = (b.dog && a.f.age !== 'elder' && !a.dog) ? b : (a.dog && b.f.age !== 'elder' && !b.dog) ? a : null; if (dog && !run && (kind !== 'kin') && R() < (dog === b ? a : b).f.pers[0] * .4 + .5) { const g = dog === a ? b : a; this.start(g, dog, [`${dog.dog.name} ngoan quá, cho mình vuốt nhé?`, 'Được chứ, bạn ấy hiền lắm!', 'Lông mềm ghê!'], 'dog'); continue; }
-      if (kind === 'stranger' && R() > .4) continue; if (run || kind === 'stranger' || kind === 'known' && R() < .45) { const l = lines(run && kind !== 'stranger' ? 'known' : kind, a.f, b.f, this._at()); if (l.length) { w.say(a, l[0], 1.9); a.me.face.brief?.('smile', 2); b.later = [1, l[1]]; b.me.face.brief?.('smile', 2); w.sfx?.('voice', a.x, a.z, .35, a.f); } continue; } // chào mà không dừng bước
+      if (kind === 'stranger' && R() > .4) continue; if (run || inVista(b.x, b.z) || kind === 'stranger' || kind === 'known' && R() < .45) { const l = lines((run || inVista(b.x, b.z)) && kind !== 'stranger' ? 'known' : kind, a.f, b.f, this._at()); if (l.length) { w.say(a, l[0], 1.9); a.me.face.brief?.('smile', 2); b.later = [1, l[1]]; b.me.face.brief?.('smile', 2); w.sfx?.('voice', a.x, a.z, .35, a.f); } continue; } // chào mà không dừng bước
       if (this.list.length > 2) continue; const l = lines(kind, a.f, b.f, this._at()), h = kind === 'known' ? null : w.story?.pass(a.f, b.f) ?? null; if (h) l.splice(2, 2, h.k === 'good' ? `Biết gì chưa? Có bạn mới tới vừa ${h.what} ${w.story.name(h.w)}!` : 'Cẩn thận nhé, có người hay xô người khác đấy.', h.k === 'good' ? 'Thế à? Dễ thương ghê!' : 'Vậy à? Để mình đi tránh ra.'); this.start(a, b, l, kind);
     }
   }
   /** Đang rảnh tay thì ghé qua chỗ người nhà hoặc bạn ở gần để hỏi thăm, rồi quay về chỗ cũ. */
   visit() {
-    const w = this.w, now = performance.now() / 1000, B = w.bodies.filter(b => this._free(b) && b.here && !b.walk); let best = null, top = 0; if (this.list.length > 1) return; for (const a of B) for (const b of B) { if (a === b || a.spotNow?.seller || a.spotNow?.loop && a.spotNow?.duty || a.f.age === 'child' && b.f.age !== 'child' && !tie(a.id, b.id)) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < 2 || d > 17 || Math.abs(a.gy - b.gy) > 1) continue; const kind = bond(w.town, a.f, b.f, w.story), k = a.id < b.id ? a.id + b.id : b.id + a.id; if (kind !== 'kin' && kind !== 'friend' || this.seen.get(k) > now) continue; const v = R() * (1 + a.f.pers[0] * .5) + (kind === 'kin' ? .2 : 0); if (v > top) { top = v; best = [a, b, kind, k]; } }
+    const w = this.w, now = performance.now() / 1000, B = w.bodies.filter(b => this._free(b) && b.here && !b.walk); let best = null, top = 0; if (this.list.length > 1) return; for (const a of B) for (const b of B) { if (a === b || a.spotNow?.seller || a.spotNow?.loop && a.spotNow?.duty || a.f.age === 'child' && b.f.age !== 'child' && !tie(a.id, b.id) || inVista(b.x, b.z)) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < 2 || d > 17 || Math.abs(a.gy - b.gy) > 1) continue; const kind = bond(w.town, a.f, b.f, w.story), k = a.id < b.id ? a.id + b.id : b.id + a.id; if (kind !== 'kin' && kind !== 'friend' || this.seen.get(k) > now) continue; const v = R() * (1 + a.f.pers[0] * .5) + (kind === 'kin' ? .2 : 0); if (v > top) { top = v; best = [a, b, kind, k]; } }
     if (!best) return; const [a, b, kind, k] = best; this.seen.set(k, now + 170); this.count.visit = (this.count.visit ?? 0) + 1; const l = lines(kind, a.f, b.f, this._at()); this.start(a, b, l, kind).far = 14;
   }
   _at() { return { hour: this.w.hour, off: this.w.town.off }; }
