@@ -11,13 +11,13 @@ import { rawHeight } from './terrain.js';
 const C = c => new THREE.Color(c), smooth = THREE.MathUtils.smoothstep, SEA = LEVEL.sea, B = W.bounds;
 const flatten = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
 
-export function buildVista(root, groundColor) {
+export function buildVista(root, groundColor, crowd) {
   const r = rng(131), dummy = new THREE.Object3D();
   const mesh = (geo, material) => { const m = new THREE.Mesh(geo, material); root.add(m); return m; };
   const inst = (geo, material, list, place, color) => {
     const m = new THREE.InstancedMesh(geo, material, list.length);
     list.forEach((it, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); place(dummy, it, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); if (color) m.setColorAt(i, C(color(it, i))); });
-    m.computeBoundingSphere(); root.add(m); return m;
+    m.computeBoundingSphere(); root.add(m); if (list.length > 24) crowd?.add(m); return m;
   };
 
   { // địa hình ngoài ranh giới, khớp mép với khu đi bộ

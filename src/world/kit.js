@@ -164,5 +164,13 @@ export class Kit {
   /** Dựng với một ma trận bất kỳ (bánh xe, vật nghiêng). */
   with(m, fn) { const old = this.base; this.base = old.clone().multiply(m); fn(this); this.base = old; return this; }
   /** Hai nhóm: công trình và (nếu có) mái ngói. */
-  geometry() { const g = new THREE.BufferGeometry(), R = this.r, n = this.p.length / 3, m = R.p.length / 3; for (const [k, a, b, s] of [['position', this.p, R.p, 3], ['normal', this.n, R.n, 3], ['uv', this.uv, R.uv, 2], ['color', this.c, R.c, 3]]) { const f = new Float32Array(a.length + b.length); f.set(a); f.set(b, a.length); g.setAttribute(k, new THREE.BufferAttribute(f, s)); } if (m) { g.addGroup(0, n, 0); g.addGroup(n, m, 1); } g.userData.roof = m > 0; return g; }
+  /** Gộp đỉnh trùng, nén pháp tuyến và màu: chừng một nửa bộ nhớ so với để nguyên số thực. */
+  geometry() {
+    const g = new THREE.BufferGeometry(), R = this.r, n = this.p.length / 3, m = R.p.length / 3, seen = new Map(), pos = [], nor = [], uv = [], col = [], idx = new Uint32Array(n + m), q = v => Math.round(v * 2000);
+    [[this, n, 0], [R, m, n]].forEach(([S, count, off], part) => { for (let i = 0; i < count; i++) {
+      const a = i * 3, b = i * 2, N = [0, 1, 2].map(k => Math.round(S.n[a + k] * 127)), C = [0, 1, 2].map(k => Math.round(Math.max(0, Math.min(1, S.c[a + k])) * 65535)), key = `${part},${q(S.p[a])},${q(S.p[a + 1])},${q(S.p[a + 2])},${N},${Math.round(S.uv[b] * 8192)},${Math.round(S.uv[b + 1] * 8192)},${C}`; let k = seen.get(key);
+      if (k === undefined) { seen.set(key, k = pos.length / 3); pos.push(S.p[a], S.p[a + 1], S.p[a + 2]); nor.push(...N, 0); uv.push(S.uv[b], S.uv[b + 1]); col.push(...C, 65535); } idx[off + i] = k; } });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint16Array(col), 4, true)); g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? idx : Uint16Array.from(idx), 1));
+    if (m) { g.addGroup(0, n, 0); g.addGroup(n, m, 1); } g.userData.roof = m > 0; return g;
+  }
 }

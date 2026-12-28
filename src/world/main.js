@@ -218,7 +218,7 @@ export async function start() {
     camera.updateMatrixWorld(); net?.update(dt, camera); actor.busy = me.seated || !!walkTo; actor.ride = !!ride.on; people.update(dt, camera); tags();
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     for (const r of ride.list) r.g.visible = r === ride.on || r.kind !== 'bike' || Math.hypot(r.x - actor.x, r.z - actor.z) < 42; // xe đạp ở xa khỏi vẽ
-    ride.idle(sky.t.night ? performance.now() / 1000 : performance.now() / 1000); glow.update(dt, talk.step, actor, camera); sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt); sound.update(dt, { x: actor.x, z: actor.z, y: actor.y, yaw, speed: ride.on ? Math.abs(ride.v) : me.seated ? 0 : pace, ride: ride.on?.kind ?? null, ground: () => underfoot(actor.x, actor.z, actor.y, !!inside && inside.id !== 'empty-land'), night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near }); music.update(dt, actor.x, actor.z, actor.y); rail();
+    ride.idle(sky.t.night ? performance.now() / 1000 : performance.now() / 1000); glow.update(dt, talk.step, actor, camera); sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt, camera); sound.update(dt, { x: actor.x, z: actor.z, y: actor.y, yaw, speed: ride.on ? Math.abs(ride.v) : me.seated ? 0 : pace, ride: ride.on?.kind ?? null, ground: () => underfoot(actor.x, actor.z, actor.y, !!inside && inside.id !== 'empty-land'), night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near }); music.update(dt, actor.x, actor.z, actor.y); rail();
     if ((tick += dt) > 0.15) {
       tick = 0; people.mode(net?.active); if (people.flow && people.flow[0] !== time) { setTime(people.flow[0]); panel.press('time', 'auto'); } talk.tick(yaw); if (net?.active) modules.sync(shared); near = modules.interactions(actor.x, actor.z)[0] ?? null; if (!near && (!me.act || me.act.loop && !me.seated && !me.rising) && me.pace < 0.15) { const seat = seatNear(); if (seat) near = { seat, label: 'Ngồi nghỉ' }; } if (!near || near.seat) { const b = people.nearest(2.1); if (b && (!near || Math.hypot(b.x - actor.x, b.z - actor.z) < 1.3)) near = { person: b, label: `Hỏi chuyện ${b.f.name}` }; }
       { const t = talk.here(); if (ride.on) near = { ride: ride.on, label: ride.on.kind === 'bike' ? 'Xuống xe' : 'Lên bờ' }; else if (!net?.active && !me.seated && !me.rising && (!near || near.seat)) { const r = ride.near(); if (r) near = { ride: r, label: r.kind === 'bike' ? 'Đi xe đạp' : 'Lên thuyền' }; } if (t) near = { tale: t, label: t.act }; if (!ride.on && people.on && people.quarrel.can(actor)) near = { calm: true, label: 'Can hai người ra' }; }
@@ -228,7 +228,7 @@ export async function start() {
       $('studio').href = modules.inside(actor.x, actor.z)?.def.studio ?? './';
       drawMap();
     }
-    gl.render(scene, camera);
+    gl.render(scene, camera); people.ease(gl.info.render);
   };
   scene.getObjectByName('scenery').traverse(o => { if (o.isMesh && !o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute) a.onUpload(function () { this.array = null; }); } }); // lưới tĩnh đã lên card thì bỏ bản trong máy
   await say('Đang chuẩn bị ánh sáng và chất liệu'); await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 15000))]);

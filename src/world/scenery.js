@@ -25,12 +25,12 @@ const NEAR = LITE ? 20 : 34; // trong tầm này mới vẽ bản nhiều chi ti
 export async function buildScenery(scene, { light = false, say }) {
   await say('Đang vẽ mặt đất');
   const root = new THREE.Group(); root.name = 'scenery'; scene.add(root);
-  const waters = [], dummy = new THREE.Object3D(), r = rng(5), B = W.bounds, focus = { x: 0, z: 0 }, crowd = new Crowd();
+  const waters = [], dummy = new THREE.Object3D(), r = rng(5), B = W.bounds, focus = { x: 0, z: 0 }, crowd = new Crowd(SMALL ? 0.0065 : 0.003);
   const mesh = (geo, material, { cast = false, recv = true, parent = root } = {}) => { const m = new THREE.Mesh(geo, material); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m; };
   const inst = (geo, material, list, place, { color, cast = false, recv = true, parent = root, from, to } = {}) => {
     if (!list.length) return null; const m = new THREE.InstancedMesh(geo, material, list.length);
     list.forEach((it, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); place(dummy, it, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); if (color) m.setColorAt(i, C(color(it, i))); });
-    m.castShadow = cast; m.receiveShadow = recv; m.computeBoundingSphere(); parent.add(m); if (from || to) crowd.add(m, from, to); return m;
+    m.castShadow = cast; m.receiveShadow = recv; m.computeBoundingSphere(); parent.add(m); if (from || to || list.length > 24) crowd.add(m, from, to); return m;
   };
   /** Khóm lá hai mức: gần thì dày tấm lá, xa thì ít tấm mà to hơn. */
   const lush = (n, size, shape, seed, material, list, place, opt) => { inst(crown(n, size, shape, seed), material, list, place, { ...opt, to: NEAR }); inst(crown(Math.ceil(n / 3.4), size * 1.7, shape, seed), material, list, place, { ...opt, from: NEAR }); };
@@ -115,7 +115,7 @@ export async function buildScenery(scene, { light = false, say }) {
 
   // ---- công trình
   await say('Đang dựng nhà cửa');
-  const town = buildDistricts(root); root.traverse(o => o.geometry?.userData.thin && crowd.trim(o, SMALL ? 14 : 32));
+  const town = buildDistricts(root); root.traverse(o => o.geometry?.userData.thin && crowd.trim(o, SMALL ? 10 : 32));
 
   await say('Đang trồng cây');
   // ---- cây: tán nhiều tấm lá, nhuộm màu theo loài
@@ -248,7 +248,7 @@ export async function buildScenery(scene, { light = false, say }) {
   const fireflies = motes(260, '#fff2b0', 0.13, true, [[p.x, p.z, 26], [DOOR.x, DOOR.z, 4], [78, 21, 26], [68, -30, 20], [46, -20, 16], [76, -60, 14]]);
 
   await say('Đang vẽ núi và biển xa');
-  const vista = buildVista(root, groundColor);
+  const vista = buildVista(root, groundColor, crowd);
   let t = 0;
   return {
     root, focus, near: { gates: 0, train: 0 }, rail: { x: -200, dir: 1 }, // rail: đầu tàu ở đâu, chạy hướng nào (theo đồng hồ thật nên máy nào cũng thấy như nhau)
@@ -258,9 +258,9 @@ export async function buildScenery(scene, { light = false, say }) {
       for (const w of waters) { w.uniforms.uSky.value.set(k.low).lerp(C(k.mid), 0.35); w.uniforms.uSunCol.value.set(k.sun).multiplyScalar(k.night ? 0.5 : 1); w.uniforms.uDim.value = k.moon ? 0.2 : k.night ? 0.3 : k.glow > 0.5 ? 0.62 : k.glow > 0 ? 0.82 : 1; }
       fire.visible = k.glow >= 1; sea.uniforms.uSun.value.set(...k.dir).normalize(); lake.setTime(k); vista.setTime(k);
     },
-    update(dt) {
+    update(dt, camera) {
       uTime.value += dt; t += dt; for (const w of waters) w.uniforms.uT.value = uTime.value; sow(); vista.update(dt);
-      crowd.update(focus.x, focus.z);
+      crowd.update(focus.x, focus.z, camera);
       beam.rotation.y = t * 0.35; if (fire.visible) fire.children.forEach((f, i) => { const u = f.userData; if (u.flame) { f.scale.set(1 + 0.14 * Math.sin(t * 9 + i * 2), 1 + 0.22 * Math.sin(t * 11 + i * 1.7) + 0.08 * Math.sin(t * 23 + i), 1); f.rotation.z = 0.09 * Math.sin(t * 5 + i * 2.3); } else f.material.opacity = u.o * (0.9 + 0.1 * Math.sin(t * 13)); });
       town.boats.forEach((b, i) => { b.position.y = LEVEL.sea + 0.1 + Math.sin(t * 1.2 + i * 2) * 0.09; b.rotation.x = Math.sin(t * 0.9 + i) * 0.035; const u = b.userData; if (u.drift) { const o = Math.sin(t * 0.7 / u.drift + i) * u.drift; b.position.x = u.x + Math.cos(u.a) * o; b.position.z = u.z - Math.sin(u.a) * o; } });
       town.carps.forEach((c, i) => { c.rotation.x = 0.12 * Math.sin(t * 0.9 + i * 2) - 0.05; });

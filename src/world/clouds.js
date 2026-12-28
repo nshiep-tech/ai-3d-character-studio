@@ -65,13 +65,13 @@ export function cloudAtlas(w) {
 }
 
 /** Một khối mây lúc `now` (giây): đời nào thì dáng ấy, chỗ ấy. Tính thẳng từ đồng hồ nên máy nào cũng thấy cùng một bầu trời.
- *  slot 0..5 là mây lớn, trôi chậm; số lớn hơn là mây nhỏ, cao và nhanh hơn. */
-const BIG = 6;
+ *  slot 0..7 là mây lớn, trôi chậm; số lớn hơn là mây nhỏ, cao và nhanh hơn. */
+const BIG = 8;
 export function cloudAt(slot, now) {
   const big = slot < BIG, life = big ? 420 + slot * 67 : 230 + (slot * 53) % 170, t = now / life + slot * 0.382, n = Math.floor(t), u = t - n, q = rng((n * 7919 + slot * 104729) % 2147483000 + 7); q(); q();
   const pick = q(), shape = big ? Math.floor(pick * 3.99) : 3 + Math.floor(pick * 4.99), S = SHAPES[shape], size = S.w * (big ? 0.62 + q() * 0.5 : 0.5 + q() * 0.45), speed = big ? 0.0007 : 0.0015 + q() * 0.0015;
   const az = (big ? (slot + 0.15 + q() * 0.7) / BIG : (slot * 0.618 + q() * 0.3) % 1) * 6.283 - 3.1416 + speed * (u - 0.5) * life, el = big ? 0.01 + q() * 0.05 : 0.09 + q() ** 1.3 * 0.42, flip = q() < 0.5 ? -1 : 1, ease = v => v * v * (3 - 2 * v), clamp = v => Math.max(0, Math.min(1, v));
-  let a = ease(clamp(u / 0.16)) * ease(clamp((1 - u) / 0.2)); const w = Math.atan2(Math.sin(az), Math.cos(az)), gap = Math.max(-0.62 - size * 0.42 - w, w - 0.34 - size * 0.42); if (S.big) a *= ease(clamp(gap / 0.18 + 0.15 * (1 - S.big))); // mây cao không che núi Phú Sĩ
+  const a = ease(clamp(u / 0.12)) * ease(clamp((1 - u) / 0.14)); let w = Math.atan2(Math.sin(az), Math.cos(az)); if (S.big) { const l = -0.62 - size * 0.4, r = 0.34 + size * 0.4; if (w > l && w < r) w = Math.sin(slot * 9 + n * 5) < 0 ? l - (w - l) * 0.2 : r + (r - w) * 0.2; } // mây cao đứng dạt sang hai bên, không che núi Phú Sĩ
   return { shape, az: w, el, size: size * (0.86 + 0.22 * u), tall: big ? 1 + 0.12 * Math.sin(u * 3.14) : 1, flip, a, seed: q() };
 }
 

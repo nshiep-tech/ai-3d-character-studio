@@ -33,7 +33,7 @@ export const LIMIT = 100;
 
 export class People {
   constructor({ scene, nav, stand, url, bounds, roads, time, phone, player }) {
-    Object.assign(this, { scene, nav, stand, url, time, phone, player }); this.on = false; this.max = NAMED.length; this.show = phone ? 9 : 18; this.reach = phone ? 38 : 60; this.keep = phone ? 16 : 40; this.games = new Map(); this.quarrel = new Quarrel(this); this.meet = new Meet(this); this.ripple = new Ripple(this); this.loose = new Loose(this); this.mute = 0; this.own = mine(); this.bodies = []; this.paths = new Paths(nav, bounds, roads); this.frame = 0; this.group = new THREE.Group(); this.group.name = 'cư dân'; scene.add(this.group); this.dt = 0;
+    Object.assign(this, { scene, nav, stand, url, time, phone, player }); this.on = false; this.max = NAMED.length; this.show = phone ? 7 : 18; this.reach = phone ? 38 : 60; this.keep = phone ? 16 : 40; this.games = new Map(); this.quarrel = new Quarrel(this); this.meet = new Meet(this); this.ripple = new Ripple(this); this.loose = new Loose(this); this.mute = 0; this.own = mine(); this.bodies = []; this.paths = new Paths(nav, bounds, roads); this.frame = 0; this.group = new THREE.Group(); this.group.name = 'cư dân'; scene.add(this.group); this.dt = 0;
   }
   /** Tàu sắp qua hoặc đang qua chỗ x: cùng luật với thanh chắn. */
   train(x) { const t = this.rail; if (!t) return false; const d = (x - t.x + 6) * t.dir; return d > -14 && d < 42 && t.x > -78 && t.x < 116; }
@@ -76,9 +76,12 @@ export class People {
     const list = this.bodies.filter(b => b.f); for (const b of this.bodies) if (!b.f) b.hide(); for (const b of list) { b.d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z); if (b.here && b.spotNow?.via && b.d > 13) b.d += 60; } list.sort((a, b) => a.d - b.d); this.budget = 1;
     const P = this.player, was = this.was ?? { x: P.x, z: P.z }, k = 1 / Math.max(dt, 1e-3), far = Math.hypot(P.x - was.x, P.z - was.z) > 2, me = { x: P.x, z: P.z, y: P.y, r: 0.26, vx: far ? 0 : (P.x - was.x) * k, vz: far ? 0 : (P.z - was.z) * k, off: P.busy, ride: P.ride }; this.was = { x: P.x, z: P.z }; this.speed = Math.hypot(me.vx, me.vz);
     for (const g of this.games.values()) g.update(dt); this.quarrel.update(dt); this.meet.update(dt); this.ripple.update(dt); this.mute -= dt;
-    list.forEach((b, i) => { b.think(dt); b.talk(dt); b.draw(dt, i < this.show && b.d < this.reach, camera, this.frame + i); b.dog?.update(dt, b.me.root.visible && b.d < 34); b.steps(dt); });
+    const e = camera.matrixWorld.elements; let seen = 0; // người ở sau lưng máy quay thì khỏi vẽ
+    list.forEach((b, i) => { const back = b.d > 8 && (b.x - camera.position.x) * -e[8] + (b.z - camera.position.z) * -e[10] < 0, show = !back && seen < this.show && b.d < this.reach; if (show) b.rank = seen++; b.think(dt); b.talk(dt); b.draw(dt, show, camera, this.frame + i); b.dog?.update(dt, b.me.root.visible && b.d < 34); b.steps(dt); });
     crowd(this, dt, list, me); this.loose.update(dt, [me, ...list.filter(b => b.me.root.visible && b.d < 25 && !b.me.seated).map(b => ({ x: b.x, z: b.z, y: b.gy, r: 0.2, vx: Math.sin(b.h) * (b.v ?? 0), vz: Math.cos(b.h) * (b.v ?? 0) }))]);
   }
+  /** Điện thoại: khung hình vừa rồi quá nặng thì bớt người ở xa, nhẹ lại thì cho hiện thêm từng người. */
+  ease({ triangles, calls }) { if (!this.phone || this.frame % 8) return; if (triangles > 585000 || calls > 210) this.show = Math.max(5, this.show - 1); else if (triangles < 545000 && calls < 185 && this.frame % 48 === 0) this.show = Math.min(9, this.show + 1); }
   /** Người đứng gần nhất trong tầm r mét quanh người chơi. */
   nearest(r) { let best = null, d = r; for (const b of this.bodies) if (b.f && this.on && !b.scene && b.me.root.visible && Math.abs(b.y - this.player.y) < 1.5) { const q = Math.hypot(b.x - this.player.x, b.z - this.player.z); if (q < d) { d = q; best = b; } } return best; }
   /** Chỗ này có cư dân đang ngồi chưa. */
@@ -206,9 +209,9 @@ class Body {
   draw(dt, show, camera, k) {
     const { me } = this; if (!show) { if (me.root.visible) this.hide(); this.acc += dt; if (this.acc > .5) { me.anim.update(this.acc); this.deep = this.wet && groundHeight(this.x, this.z) < LEVEL.sea - 1.13 * this.form.size; if (me.act) me.place(0, this.x, this.gy, this.z, this.h, this.v ?? 0, null); this.acc = 0; } return; }
     this.acc += dt; const every = this.d < 14 ? 1 : this.d < 28 ? 2 : 3; if (me.root.visible && k % every) { me.root.position.x = this.x + (this.ox ?? 0); me.root.position.z = this.z + (this.oz ?? 0); return; }
-    const d = Math.min(.12, this.acc), near = this.d < (this.w.phone ? 7 : 13); this.acc = 0; me.root.visible = true; this.sink(); me.asset.phys.rest = this.d > (this.w.phone ? 5 : 10);
+    const d = Math.min(.12, this.acc), near = this.w.phone ? this.rank < 1 && this.d < 4.5 : this.d < 13; this.acc = 0; me.root.visible = true; this.sink(); me.asset.phys.rest = this.d > (this.w.phone ? 5 : 10);
     me.place(d, this.x + (this.ox ?? 0), this.wet ? this.gy : this.w.stand(this.x, this.z, this.gy), this.z + (this.oz ?? 0), this.h, this.deep ? 0 : this.v ?? 0, near ? camera : null); me.root.scale.setScalar(this.form.size);
-    const wide = this.d > (this.w.phone ? 8 : 15) + (this.farm?.mesh.visible ? 0 : .6) && !me.seated && !/Sit/.test(me.anim.name); if (!wide) this.swap(false); if (near !== this.nearNow) { this.nearNow = near; for (const l of Object.values(me.asset.sets)) for (const o of l) if (o.userData.line) o.visible = near && l[0].visible; else if (/^(eyehi|mouth)$/.test(o.material.name)) o.visible = near; }
+    const wide = (this.d > (this.w.phone ? 5.5 : 15) + (this.farm?.mesh.visible ? 0 : .6) || this.w.phone && this.rank > 0 && this.d > 2.2) && !me.seated && !/Sit/.test(me.anim.name); if (!wide) this.swap(false); if (near !== this.nearNow) { this.nearNow = near; for (const l of Object.values(me.asset.sets)) for (const o of l) if (o.userData.line) o.visible = near && l[0].visible; else if (/^(eyehi|mouth)$/.test(o.material.name)) o.visible = near; }
     if (wide) this.swap(true);
     if (this.bag) this.bag.visible = !(me.seated && this.here); // ngồi xuống thì bỏ cặp ra
     const c = me.anim.name, s = SPOTS[this.f.cur], want = HOLD[c] ? c : c === 'SitChair' && this.here && !s.chair && (s.act === 'read' || s.act === 'study') ? 'lap' : null; if (want !== this.now) { if (this.now) this.held[this.now].visible = false; this.now = want; if (want) { let g = this.held[want]; if (!g) { g = this.held[want] = want === 'lap' ? lapBook() : HAND[want](); if (want === 'lap') me.root.add(g); else { const o = new THREE.Group(); o.matrixAutoUpdate = false; o.matrix.copy(HOLD[want].m); o.add(g); me.bones[HOLD[want].bone].add(o); g = this.held[want] = o; } } g.visible = true; } }
