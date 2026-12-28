@@ -18,6 +18,7 @@ import { MOVES, SEAT, moodOf } from './moves.js';
 import { People, saved as savedPeople } from './life/people.js';
 import { Talk } from './life/talk.js';
 import { Ride } from './ride.js';
+import { Cats } from './life/cats.js';
 import { Glow } from './glow.js';
 import { Panel } from './panel.js';
 import { Together } from '../ui/Together.js';
@@ -107,7 +108,7 @@ export async function start() {
   }, { places: PLACES, times: TIMES, lite: LITE }); panel.press('time', time); paintSound(); setNames(names); music.changed = paintMusic; paintMusic(); $('names').onclick = () => setNames(!names); paintSky(); $('snd').onclick = () => { sound.toggle(); paintSound(); }; $('folk').onclick = () => void people.set(!people.on); people.changed = () => { $('folk').setAttribute('aria-pressed', people.on); panel.press('people', people.on ? people.max : 0); panel.town(people); }; people.speak = (b, t, sec) => together.bubble('cu-dan-' + b.id, t, sec); people.quiet = b => together.bubble('cu-dan-' + b.id, '', 0); people.sfx = (...a) => sound.sfx?.(...a); people.shove = (dx, dz) => { if (me.seated || walkTo || onRide?.on) return; const [x, z, y] = nav.move(actor.x, actor.z, actor.y, dx, dz); Object.assign(actor, { x, z, y }); }; people.hello = b => together.bubble('cu-dan-' + b.id, `Chào bạn, mình là ${b.f.name}!`, 3); { const s = savedPeople(); people.max = s.count ?? people.max; panel.owns(people.own); people.changed(); if (s.on !== false) setTimeout(() => void people.set(true), 1500); } $('sky').onclick = () => { setAuto(false); setTime(TIMES[time].night ? 'day' : 'night'); net?.share(); }; panel.press('face', 'smile'); panel.wearing(me.packed); cover = () => panel.cover();
   /** Ghế gần thì ngồi, cửa hoặc đèn gần thì bật tắt. */
   const talk = new Talk(people, actor, { bubble: (...a) => together.bubble(...a) });
-  const ride = new Ride({ scene, nav, actor, me, people, inside: (x, z) => modules.inside(x, z) }), glow = new Glow(scene); talk.finale = () => { setTime('night'); glow.festival(); look(0.02, 0.06, 5.5); }; onRide = ride;
+  const ride = new Ride({ scene, nav, actor, me, people, inside: (x, z) => modules.inside(x, z) }), glow = new Glow(scene), cats = new Cats({ scene, nav, fine: !SMALL, reach: LITE ? 20 : 34 }); talk.finale = () => { setTime('night'); glow.festival(); look(0.02, 0.06, 5.5); }; onRide = ride;
   const interact = () => { if (ride.on && !near?.tale) { if (!ride.leave()) $('where').textContent = ride.why(); return; } if (!near) return; if (near.call) { ride.rush = true; return; } if (near.calm) { people.quarrel.calm(); turnTo = Math.atan2(people.quarrel.s.b.x - actor.x, people.quarrel.s.b.z - actor.z); me.perform('Stop', { mood: 'serious' }); near = null; return; } if (near.tale) { talk.read('Cốt truyện', near.tale); return; } if (near.ride) { turnTo = null; ride.mount(near.ride); yaw = actor.heading; return; } if (near.person) { talk.open(near.person); return; } if (near.seat) { const [x, z, h, y] = near.seat; goSit({ x, z, h, y }); return; } if (!modules.interact(near, actor)) { $('where').textContent = 'Đang đứng chắn cửa, lùi ra một chút'; return; } shared[`${near.module.id}.${near.id}`] = near.on ? 0 : 1; net?.share(); };
   $('act').onclick = interact;
 
@@ -217,7 +218,7 @@ export async function start() {
     camera.lookAt(eye.copy(camera.position).add(f));
     asset.root.visible = d > 0.55;
 
-    camera.updateMatrixWorld(); net?.update(dt, camera); actor.busy = me.seated || !!walkTo; actor.ride = !!ride.on; people.update(dt, camera); tags();
+    camera.updateMatrixWorld(); net?.update(dt, camera); actor.busy = me.seated || !!walkTo; actor.ride = !!ride.on; people.update(dt, camera); cats.update(Math.min(dt, .1), camera, actor, ride.on ? 3 : pace); tags();
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);
     for (const r of ride.list) r.g.visible = r === ride.on || r.kind !== 'bike' || Math.hypot(r.x - actor.x, r.z - actor.z) < 42; // xe đạp ở xa khỏi vẽ
     ride.idle(sky.t.night ? performance.now() / 1000 : performance.now() / 1000); glow.update(dt, talk.step, actor, camera); sky.update(dt, camera, focus, indoor); scenery.focus.x = actor.x; scenery.focus.z = actor.z; scenery.update(dt, camera); sound.update(dt, { x: actor.x, z: actor.z, y: actor.y, yaw, speed: ride.on ? Math.abs(ride.v) : me.seated ? 0 : pace, ride: ride.on?.kind ?? null, ground: () => underfoot(actor.x, actor.z, actor.y, !!inside && inside.id !== 'empty-land'), night: !!sky.t.night, inside: indoor > 0.5, ...scenery.near }); music.update(dt, actor.x, actor.z, actor.y); rail();
@@ -242,5 +243,5 @@ export async function start() {
   });
   $('load').hidden = true;
   /** Cho kiểm thử trong trình duyệt. */
-  window.__world = { talk, music, underfoot, ride, glow, sky, scenery, sharp, people, together, get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, depth, draw, info: () => ({ ...gl.info.render, ...depth?.info, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
+  window.__world = { cats, talk, music, underfoot, ride, glow, sky, scenery, sharp, people, together, get net() { return net; }, panel, sound, me, GYM_SPEED, perform, jump, interact, actor, nav, modules, teleport, setTime, step, scene, camera, gl, keys, depth, draw, info: () => ({ ...gl.info.render, ...depth?.info, memory: { ...gl.info.memory }, fps: Math.round(fps) }), view: (y, p, d, fp = false) => { yaw = y; pitch = p; dist = d; first = fp; } };
 }

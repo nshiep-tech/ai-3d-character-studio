@@ -10,7 +10,7 @@ import { LEVEL, LAKE, WATER, DOCKS, ROUTE, CABLE, MASTER_WORLD_LAYOUT as W } fro
 import { cablePoint, cableAt, cabinGeometry, HANG } from './crossings.js';
 
 /** Mặt đường thật (đã cộng lớp nhựa, lát đá) để bánh xe tựa đúng lên trên. */
-const floorTop = (nav, x, z, y) => { const f = nav.floorAt(x, z, y); return Math.abs(f - groundHeight(x, z)) < 0.01 ? f + paveLift(x, z) : f; };
+export const floorTop = (nav, x, z, y) => { const f = nav.floorAt(x, z, y); return Math.abs(f - groundHeight(x, z)) < 0.01 ? f + paveLift(x, z) : f; };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PAINT = ['#8fd3c4', '#f2857a', '#6fa8dc', '#ffd27a', '#b9a3e3', '#f7f1e6'];
 export const BIKES = [[-24, 55.5, 1.57], [10.5, 11.5, 1.57], [-58, 9.5, 0.6], [66.5, 63.5, 1.57], [74, 13, 0], [-42, -10, 0], [99, 50.2, 1.4], [152, 29.4, 2.4]], SKIFFS = [[63.3, 92.2, 1.57], [-16, 81.5, -1.57]];
 const RV = WATER.river, inRiver = (x, z) => Math.abs(x - RV.center(z)) < RV.half + 0.5 && z > -80 && z < 74;

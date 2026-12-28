@@ -1,6 +1,7 @@
 // Dáng người theo giới tính và tuổi, nắn từ cùng một lưới CC0 của studio nên mọi động tác, tủ đồ vẫn dùng được. Lưới nắn một lần rồi dùng chung.
 import * as THREE from 'three';
 import { simple } from './light.js';
+import { swimTop } from './swim.js';
 import { LOOK, DOS, faceRule, lidScale, hairGeo, sleeves, slimArm, noArm, noThigh, lapSkirt } from './grown.js';
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (c, w, x) => Math.max(0, 1 - ((x - c) / w) ** 2) ** 2, FACE = /^(face|eyewhite|mouth|iris|eyehi|eyeline|lash|brow)$/;
 /** Tỉ lệ cả người, đầu, vai (m thêm mỗi bên), độ còng, tốc độ đi. */
@@ -30,7 +31,7 @@ function brows(g, face = manFace, id = 'man') { const P = g.attributes.position,
 const thick = g => brows(g, () => {}, 'thick');
 /** Quần dài: lấy phần chân của thân, nới ra thành ống quanh trục đùi, gối, cổ chân. */
 function trousers(g, short = false) {
-  const id = short ? 'shorts' : 'pants', lo = short ? .6 : .085, c = cache.get(g) ?? cache.set(g, {}).get(g); if (c[id]) return c[id]; const P = g.attributes.position, N = g.attributes.normal, I = g.index, keep = [], n = new THREE.BufferGeometry(), out = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3);
+  const id = short ? 'shorts' : 'pants', lo = short ? .69 : .085, c = cache.get(g) ?? cache.set(g, {}).get(g); if (c[id]) return c[id]; const P = g.attributes.position, N = g.attributes.normal, I = g.index, keep = [], n = new THREE.BufferGeometry(), out = new Float32Array(P.count * 3), nor = new Float32Array(P.count * 3);
   for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(q => I.getX(t + q)); if (k.every(i => P.getY(i) < 1.03 && (short || P.getY(i) > lo) && Math.abs(P.getX(i)) < .26) && k.some(i => P.getY(i) > lo)) keep.push(...k); }
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = short ? Math.max(lo, P.getY(i)) : P.getY(i), z = P.getZ(i), s = Math.sign(x) || 1, hip = ss(.80, .90, y), kn = Math.max(0, Math.min(1, (y - .105) / .425)), th = Math.max(0, Math.min(1, (y - .53) / .365)), cx = s * (y > .53 ? .056 + .021 * th : .045 + .011 * kn), cz = y > .53 ? -.005 + .007 * th : -.027 + .022 * kn;
@@ -38,6 +39,11 @@ function trousers(g, short = false) {
     v.set(x + N.getX(i) * e, y + N.getY(i) * e * .4, z + N.getZ(i) * e); px += (v.x - px) * hip; pz += (v.z - pz) * hip; out.set([px, y < .15 ? .15 - (.15 - y) * 1.75 : y, pz], i * 3); nor.set([N.getX(i), N.getY(i) * .4, N.getZ(i)], i * 3);
   }
   for (const a of ['uv', 'skinIndex', 'skinWeight']) n.setAttribute(a, g.attributes[a]); n.setAttribute('position', new THREE.BufferAttribute(out, 3)); n.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); n.setIndex(keep); n.computeVertexNormals(); return c[id] = n;
+}
+/** Bỏ phần da nằm hẳn dưới áo bơi để không chọc qua vải. */
+function covered(g) {
+  const c = cache.get(g) ?? cache.set(g, {}).get(g); if (c.covered) return c.covered; const P = g.attributes.position, I = g.index, idx = [], hid = i => { const x = Math.abs(P.getX(i)), y = P.getY(i); return y > 1.05 && y < 1.36 && x < (y > 1.3 ? .2 : .165) && !(y > 1.27 && Math.hypot(x, P.getZ(i) + .012) < .056); };
+  for (let t = 0; t < I.count; t += 3) { const k = [0, 1, 2].map(j => I.getX(t + j)); if (!k.every(hid)) idx.push(...k); } const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.morphAttributes = g.morphAttributes; n.morphTargetsRelative = g.morphTargetsRelative; n.setIndex(idx); return c.covered = n;
 }
 /** Chân trần đi biển: tô lại phần tất trên ảnh da bằng màu da đùi. */
 const bare = {};
@@ -73,10 +79,10 @@ export function shaper(f) {
   const beach = !!f.wear.beach, man = f.sex === 'm', old = !/teen|child/.test(f.age), grown = man && f.age !== 'child', kind = f.age === 'elder' ? (man ? 'elder-m' : 'elder') : f.age === 'middle' ? (man ? 'middle-m' : 'middle') : null, slacks = f.wear.legs === 'pants', look = `${f.age}-${f.sex}`, plump = { middle: .6, elder: 1 }[f.age], style = styleOf(f);
   const arm = r => (old && !beach ? (p, top) => { r?.(p, top); slimArm(p); } : r);
   const bare0 = g => (old && !beach ? noArm(g) : g), maxi = !man && old && !beach && !slacks && f.wear.bottom === 'longskirt';
-  return { beach, brow: old, hair: old ? 'none' : man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man, plainSkirt: old, drop: !old ? null : man ? /^clip$/ : slacks ? /^(clip|skirt|bow)$/ : f.age === 'adult' ? /^(clip|bow)$/ : /^(clip|bow|lash)$/,
-    extra: old ? [{ name: 'locks', color: true, hair: true, make: (_, b) => hairGeo(style, b, f.gear?.some(q => /cap|straw|beret|band/.test(q))) }, ...(beach ? [] : [{ name: 'sleeve', make: sleeves }])] : [],
+  const L = { beach, brow: old, hair: old ? 'none' : man ? 'bob' : { long: 'long', bob: 'bob', pony: 'twin' }[f.wear.hair], plain: man, plainSkirt: old, drop: beach ? (man ? /^(clip|tops)$/ : /^(clip|bow|tops)$/) : !old ? null : man ? /^clip$/ : slacks ? /^(clip|skirt|bow)$/ : f.age === 'adult' ? /^(clip|bow)$/ : /^(clip|bow|lash)$/,
+    extra: [...(beach ? [{ name: 'swim', color: true, raw: true, make: b => swimTop(b, f.wear.topC ?? f.wear.shirt, f.wear.topC ? f.wear.shirt : f.wear.skirt, man) }] : []), ...(old ? [{ name: 'locks', color: true, hair: true, make: (_, b) => hairGeo(style, b, f.gear?.some(q => /cap|straw|beret|band/.test(q))) }, ...(beach ? [] : [{ name: 'sleeve', make: sleeves }])] : [])],
     simple: (g, n) => { const s = simple(g, n); if (old && FACE.test(n)) return aged(man && n === 'brow' ? thick(s) : s, n, look); if (!man && n === 'skirt' && maxi) return lapSkirt(s, 0, 1); if (!man) return n === 'tops' && old ? bare0(warp(s, look + beach, arm(matron(plump ?? .15)))) : old && !beach && n === 'body' ? (g => (maxi ? noThigh(g) : g))(warp(s, look + maxi, (p, top) => { if (plump) matron(plump, true)(p, top); if (maxi) thigh(p); })) : s; if (n === 'brow') return brows(s); if (FACE.test(n)) return grown ? warp(s, 'man', manFace) : s; const r = RULES[n === 'hairback' ? '' : n]; if (!grown && n === 'shoes') return s; return !r ? s : !grown && n === 'body' ? warp(s, 'boy', (p, top) => chest(p, top, .074)) : n === 'tops' ? bare0(warp(s, 'man' + (old && !beach), arm(r))) : warp(s, 'man', r); },
-    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : n === 'body' && beach ? barelegs(map, g) : n === 'body' && old && !man ? barelegs(map, g, '#5a4a4c') : map), pants: man || beach || slacks ? g => trousers(g, beach) : null };
+    map: (n, map, g) => (n === 'face' && kind ? facePaint(map, g, kind) : n === 'body' && beach ? barelegs(map, g) : n === 'body' && old && !man ? barelegs(map, g, '#5a4a4c') : map), pants: man || beach || slacks ? g => trousers(g, beach) : null }; if (beach) L.simple = (f0 => (g, n) => (n === 'body' ? covered(f0(g, n)) : f0(g, n)))(L.simple); return L;
 }
 /** Tỉ lệ xương: vai, đầu. Hoạt ảnh chỉ xoay xương nên các số này giữ nguyên. */
 export function build(me, f) { const k = frame(f), b = me.bones; b.L_UpperArm.position.x += k.shoulder; b.R_UpperArm.position.x -= k.shoulder; b.Head.scale.setScalar(k.head); if (k.broad) for (const n of ['Spine1']) b[n].scale.set(k.broad, 1, k.broad); me.stoop = k.stoop ?? 0; return k; }

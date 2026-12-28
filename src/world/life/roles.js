@@ -7,7 +7,7 @@ import { STALLS } from '../props.js';
 /** Dân cư có nghề, có chỗ: cùng cách ghi với FOLK trong cast.js. */
 const V = '#2f3950', NAVY = '#3b4a78', uni = (hair, hairC, o) => ({ hair, hairC, top: 'vest', topC: V, skirt: NAVY, bow: 'on', ...o }), tee = (hair, hairC, shirt, skirt, o) => ({ hair, hairC, top: 'shirt', shirt, skirt, bow: 'off', ...o });
 /** Chó đi cùng chủ: tên, màu lông lưng, màu lông bụng, cỡ, kiểu tai (dựng hoặc cụp). */
-export const DOGS = { phuc: { name: 'Mực', back: '#3a2f2c', belly: '#c99a66', size: 1, ear: 'up' }, my: { name: 'Bông', back: '#fdf6ea', belly: '#ffffff', size: .72, ear: 'down' } };
+export const DOGS = { phuc: { name: 'Mực', breed: 'muc', size: 1 }, my: { name: 'Bông', breed: 'bong', size: .72 } };
 export const CREW = [
   // trường học
   ['vy', 'Vy', 16, 'f', 'học sinh', 'school', [10, -40], [.7, .2, .3, .3, -.2], uni('long', '#2a2530'), ['bag'], 'chat'],

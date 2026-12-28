@@ -88,3 +88,10 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Hầm: lối đất dừng ở thềm đá, không còn leo lên vòm; lòng hầm bắt đầu sau mặt cửa; bỏ cỏ, bụi và vệt đá xám quanh cửa. Lối đất nhiều khúc vẽ thành một dải liền, bo góc.
 - Cáp treo: trụ giữa thon lại ở đoạn cabin đi ngang, hai cáp cách nhau rộng hơn. Lên cabin là chạy sau chừng 2,5 giây; nút ghi nơi đến và số giây còn lại; đứng ở ga lúc cabin đi vắng thì có nút gọi cabin.
 - Ruộng: `PADDY.plots` (mạ non ngập nước, lúa xanh, lúa chín) và `PADDY.bunds` (bờ đất phủ cỏ, cao 0,16 m, đi lại được) trong `layout.js`. Gần là lá thật trên nền lúa đặc, xa là khối lúa lô nhô có mép đứng.
+
+## Đồ bơi và chó mèo dựng lại
+
+- Đồ bơi (`life/swim.js`): áo thể thao tay ngắn, cổ tròn, quần giữa đùi, chân trần, thay cho áo len cổ sơ mi trước đây. Áo là một khối liền dựng từ trường khoảng cách, cắt thẳng ở gấu, tay và cổ; phần da nằm dưới áo được bỏ để không chọc qua vải.
+- Chó mèo (`life/pets.js`): thân một tấm liền có 24 xương, chân đặt chạm đất trước rồi mới tính khớp. Hai giống chó, ba giống mèo; bản điện thoại dùng lưới thưa hơn.
+- Mèo (`life/cats.js`): 11 con ngồi, nằm, vươn vai, dạo quanh chỗ quen, ngước nhìn khi có người lại gần, lảng ra khi có người chạy tới.
+- Chưa đạt: chân trước của mèo lúc vươn vai còn mảnh, đuôi chó Mực còn hơi vuông. Chưa thử trên iPhone thật.
