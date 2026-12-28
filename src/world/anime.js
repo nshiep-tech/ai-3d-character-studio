@@ -22,7 +22,7 @@ export const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 21474836
 export const rampTexture = new THREE.DataTexture(new Uint8Array([140, 175, 240, 255]), 4, 1, THREE.RedFormat);
 rampTexture.needsUpdate = true;
 /** Thang sáng riêng cho lá: bốn mức êm hơn, chỗ tối không bị bệt. */
-const leafRamp = new THREE.DataTexture(new Uint8Array([150, 176, 204, 232, 246, 255]), 6, 1, THREE.RedFormat); leafRamp.needsUpdate = true;
+const leafRamp = new THREE.DataTexture(new Uint8Array([104, 122, 158, 214, 244, 255]), 6, 1, THREE.RedFormat); leafRamp.needsUpdate = true;
 const cache = new Map();
 export function toon(color, o = {}) {
   const k = color + Object.entries(o).map(([n, v]) => n + ':' + (v?.isTexture ? v.uuid : v)); // không dùng JSON: ảnh sẽ bị nén PNG
@@ -67,18 +67,19 @@ export const sway = (shader, amount) => {
 
 /** Chất liệu tán lá: pháp tuyến hướng ra từ tâm tán cho khối sáng tối mềm, hai mặt như nhau. */
 export function foliage(map, cards = true) {
-  const m = new THREE.MeshToonMaterial({ map, gradientMap: leafRamp, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, emissive: '#1a2418', emissiveIntensity: 0.35 });
+  const m = new THREE.MeshToonMaterial({ map, gradientMap: leafRamp, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, emissive: '#1a2418', emissiveIntensity: 0.2 });
   m.onBeforeCompile = s => {
     sway(s, '.035'); cloudShade(s, true); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
-    if (cards) s.vertexShader = 'attribute vec4 aC; attribute vec3 aK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = aC.xyz;').replace('#include <project_vertex>', `
+    if (cards) s.vertexShader = 'attribute vec4 aC; attribute vec3 aK; varying float vPuff;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = aC.xyz;').replace('#include <project_vertex>', `
       vec4 mvPosition = vec4(transformed, 1.); float big = 1.;
       #ifdef USE_INSTANCING
         { float ph = instanceMatrix[3].x * .9 + instanceMatrix[3].z * .7; mvPosition.x += sin(uTime * 1.3 + ph + aC.y * .9) * .045; mvPosition.z += cos(uTime * 1.1 + ph + aC.x) * .03; }
         mvPosition = instanceMatrix * mvPosition; big = length(instanceMatrix[1].xyz);
       #endif
-      mvPosition = modelViewMatrix * mvPosition; float turn = aK.z + (aK.y > 1.05 ? 0. : .09 * sin(uTime * 1.5 + aK.z * 9.)); vec2 card = aK.xy * aC.w * big * smoothstep(.7, 2.3, -mvPosition.z);
-      mvPosition.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * card; mvPosition.z += aC.w * big * .22;
+      mvPosition = modelViewMatrix * mvPosition; float turn = aK.z + (aK.y > 1.05 ? 0. : .09 * sin(uTime * 1.5 + aK.z * 9.)); vec2 card = aK.xy * aC.w * big * smoothstep(1.5, 2.8, -mvPosition.z);
+      mvPosition.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * card; mvPosition.z += aC.w * big * .22; vPuff = (mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * aK.xy).y;
       gl_Position = projectionMatrix * mvPosition;`); // tấm lá luôn quay về máy quay nên tán đầy và tơi, không lộ cạnh giấy
+    if (cards) s.fragmentShader = 'varying float vPuff;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float u = smoothstep(-.42, .34, vPuff); diffuseColor.rgb *= mix(vec3(.66, .68, .80), vec3(1.08, 1.06, .98), u); }'); // từng cụm lá: trên hứng sáng, dưới chìm bóng
   };
   m.customProgramCacheKey = () => 'world-foliage' + cards;
   return m;
@@ -87,10 +88,11 @@ export function foliage(map, cards = true) {
 /** Tán: nhiều cụm lá trên mặt các khối tròn. shape(r) trả về điểm [x, y, z] và tâm cụm để lấy pháp tuyến; màu ngả vàng chỗ hứng nắng, ngả lam chỗ khuất. */
 export function crown(count, size, shape, seed = 3) {
   const r = rng(seed * 7919 + 1), parts = [], pts = Array.from({ length: count }, () => shape(r)), mid = new THREE.Vector3(), n = new THREE.Vector3(), g = new THREE.Vector3(); let lo = 1e9, hi = -1e9; for (const [p] of pts) { mid.add(g.set(...p)); lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } mid.divideScalar(count); mid.y -= (hi - lo) * 0.2;
-  for (const [p, c, tall = 1] of pts) {
+  const dim = pts.map(([p]) => { let s = 0; for (const [q] of pts) { const dy = q[1] - p[1]; if (dy > size * 0.35) { const d = Math.hypot(q[0] - p[0] - dy * 0.22, q[2] - p[2] - dy * 0.18); s += Math.max(0, 1 - d / (size * 1.25)); } } return s * 230 / Math.max(60, count); }); // bao nhiêu lá che phía trên
+  let at = 0; for (const [p, c, tall = 1] of pts) {
     const w = size * (0.82 + r() * 0.36), q = new THREE.PlaneGeometry(w, w * tall), spin = tall > 1 ? 0 : r() * 6.28; q.rotateZ(spin); q.rotateX((r() - 0.5) * 1.2 * (tall > 1 ? 0.2 : 1)); q.rotateY(r() * 6.28); q.translate(...p);
     n.set(p[0] - c[0], p[1] - c[1], p[2] - c[2]).normalize(); g.set(p[0], p[1], p[2]).sub(mid).normalize(); n.multiplyScalar(0.62).addScaledVector(g, 0.5); n.y += 0.22; n.normalize();
-    const t = Math.min(1, Math.max(0, 0.42 + n.y * 0.42 + (p[1] - lo) / (hi - lo + 0.01) * 0.2 + (r() - 0.5) * 0.12)), k = t * t * (3 - 2 * t), col = [0.7 + 0.42 * k, 0.75 + 0.33 * k, 0.87 + 0.05 * k];
+    const open = Math.exp(-dim[at++] * 0.16), t = Math.min(1, Math.max(0, 0.02 + open * 0.62 + n.y * 0.3 + (p[1] - lo) / (hi - lo + 0.01) * 0.16 + (r() - 0.5) * 0.1)), k = t * t * (3 - 2 * t), col = [0.4 + 0.74 * k, 0.47 + 0.63 * k, 0.66 + 0.3 * k];
     const C4 = new Float32Array(16), K3 = new Float32Array(12); for (let v = 0; v < 4; v++) { q.attributes.normal.setXYZ(v, n.x, n.y, n.z); C4.set([p[0], p[1], p[2], w], v * 4); K3.set([v % 2 ? 0.5 : -0.5, (v < 2 ? 0.5 : -0.5) * tall, spin], v * 3); }
     q.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => col), 3)); q.setAttribute('aC', new THREE.BufferAttribute(C4, 4)); q.setAttribute('aK', new THREE.BufferAttribute(K3, 3)); parts.push(q);
   }

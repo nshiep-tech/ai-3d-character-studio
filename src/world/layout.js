@@ -59,11 +59,18 @@ ROADS.push(road('sky-road', 'asphalt', 5, PASS.map(([x, z]) => [x, z])), road('s
 export const DAISY = { path: [[105.6, 3, 0], [109.6, 8, 1.1], [112, 14.4, 2.8], [113.2, 21, 4.5], [115.2, 27, 6], [118, 31.6, 6.7]], top: { x: 118.6, z: 32.4, r: 3.6, y: 6.7 }, field: { x: [107, 127], z: [5, 45] } };
 /** Đồng lúa sau núi: hai mảng ruộng hai bên đường làng, ngăn thành thửa. */
 export const PADDY = { lane: 141, x: [116, 166], z: [-71, -21], cell: [11.6, 12] };
+/** Bờ ruộng đắp đất cao hơn mặt ruộng một bậc, đi lại được; thửa ruộng nằm lọt giữa các bờ. kind: young mạ non ngập nước, green lúa xanh, gold lúa chín. */
+export const BUND = 0.16;
+{ const X = [[116.9, 127.3], [128.1, 138.7], [143.3, 154], [154.8, 165.2]], Z = [[-70.6, -59.4], [-58.6, -47.4], [-44.6, -33.4], [-32.6, -21.4]], K = [['', 'gold', 'green', 'young'], ['green', 'young', 'gold', 'green'], ['young', 'green', 'young', 'gold'], ['green', 'gold', 'green', '']];
+  PADDY.plots = X.flatMap((x, i) => Z.flatMap((z, j) => (K[i][j] ? [{ x, z, kind: K[i][j] }] : []))); // hai ô góc là sân nhà nông
+  PADDY.bunds = [...[[116.1, 139.5], [142.5, 166]].flatMap(x => [[-71.4, -70.6], [-59.4, -58.6], [-47.4, -46.75], [-45.25, -44.6], [-33.4, -32.6], [-21.4, -20.6]].map(z => ({ x, z, along: 'x' }))), ...[[116.1, 116.9], [127.3, 128.1], [138.7, 139.5], [142.5, 143.3], [154, 154.8], [165.2, 166]].flatMap(x => [[-71.4, -46.75], [-45.25, -20.6]].map(z => ({ x, z, along: 'z' })))].filter(b => !(b.along === 'x' && b.z[0] < -70 && b.x[0] < 120)); }
+/** Mặt bờ ruộng cao hơn đất bao nhiêu tại (x, z). */
+export const bundTop = (x, z) => (x > 116 && x < 166.1 && z > -71.5 && z < -20.5 && PADDY.bunds.some(b => x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1]) ? BUND : 0);
 /** Thác nước đổ từ sườn đồi rừng xuống vũng rồi theo khe ra sông. */
 /** Hầm đi bộ xuyên đồi rừng: trục theo x, từ lối ven sông (tây) ra cánh đồng (đông); sàn dốc nhẹ từ -0,6 lên 0. lid: cao độ thấp nhất của đất trên nóc hầm. */
 export const TUNNEL = { z: -32, x: [58, 108], half: 1.9, high: 2.95, lid: 3.3, floor: [-0.6, 0] };
 /** Cáp treo: đầu cáp dưới và trên [x, y, z], trụ giữa, khoảng lệch hai đường cáp, sàn hai ga, giây đỗ và giây chạy. */
-export const CABLE = { low: [174, 3.24, -36.4], high: [167, 26.07, 20.4], mast: [170.6, 16.5, -6], gap: 1.55, foot: { x: [170.6, 177.4], z: [-42.6, -37.75], y: 0.18 }, deck: { x: [163.6, 170.4], z: [21.75, 27.3], y: 23.02 }, wait: 12, run: 30 };
+export const CABLE = { low: [174, 3.24, -36.4], high: [167, 26.07, 20.4], mast: [170.6, 16.5, -6], gap: 1.9, foot: { x: [170.6, 177.4], z: [-42.6, -37.75], y: 0.18 }, deck: { x: [163.6, 170.4], z: [21.75, 27.3], y: 23.02 }, wait: 10, run: 26 };
 /** Kênh đá dẫn nước vào ruộng, chia hai đoạn ở lối đi. */
 export const CANAL = { x: [[123.5, 139.2], [142.8, 164.5]], z: -19.6, half: 0.62, level: 0.24 };
 /** Bến thuyền: chỗ thuyền đậu [x, z, hướng], cầu gỗ, biển chỉ. route: đường thuyền tự lái ra biển. */

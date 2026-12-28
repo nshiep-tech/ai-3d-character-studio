@@ -1,6 +1,6 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
 import { DETAILS, GIRTH } from './detailplan.js';
-import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, FALLS, TUNNEL, CABLE, CANAL, DOCKS } from './layout.js';
+import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, BUND, FALLS, TUNNEL, CABLE, CANAL, DOCKS } from './layout.js';
 import { groundHeight, waterLevel, slope as slopeAt } from './terrain.js';
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -106,7 +106,7 @@ function trees() {
 }
 export const TREES = trees().filter(t => !(Math.abs(t.z - TUNNEL.z) < 5 && (t.x > 53 && t.x < 61 || t.x > 104 && t.x < 116)) && !(t.x > 161 && t.z > 14 && t.z < 28) && !(t.x > 168 && t.z > -48 && t.z < 0) && !(Math.abs(t.z - CANAL.z) < 1.5 && t.x > 122));
 // lối mới (hầm, ga cáp treo) thêm sau khi trồng cây để cây khu cũ giữ nguyên chỗ
-for (const r of [{ id: 'tunnel-west', width: 2.4, kind: 'trail', points: [[54.5, -32], [58, -32]] }, { id: 'tunnel-east', width: 2, kind: 'trail', points: [[108, -32], [112.5, -33], [114.6, -38], [116, -46]] }, { id: 'cable-path', width: 1.8, kind: 'trail', points: [[166, -46], [173.5, -45.6], [178, -45.9]] }]) { ROADS.push(r); const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; HULL.push([Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]); }
+for (const r of [{ id: 'tunnel-west', width: 2.4, kind: 'trail', points: [[53.6, -32], [56.7, -32]] }, { id: 'tunnel-east', width: 2, kind: 'trail', points: [[108.1, -32], [111.4, -32.2], [113.2, -33.6], [114.4, -36.2], [115.1, -40], [115.4, -43.4], [116, -46]] }, { id: 'cable-path', width: 1.8, kind: 'trail', points: [[166, -46], [173.5, -45.6], [178, -45.9]] }]) { ROADS.push(r); const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; HULL.push([Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]); }
 /** Khối tán cây, để camera không chui vào lá. */
 export const CROWNS = TREES.map(t => ({ x: t.x, z: t.z, y: groundHeight(t.x, t.z) + 3.5 * t.s, r: 1.9 * t.s }));
 
@@ -177,6 +177,6 @@ export function outdoorColliders() {
   { const T = TUNNEL, [a, b] = T.x, h = T.half; for (const s of [-1, 1]) { const z = v => (s > 0 ? [T.z + h, T.z + v] : [T.z - v, T.z - h]); boxes.push({ x: [a + 1.6, b - 1.6], z: z(h + 0.5), y: [-2, T.high + 0.1] }, { x: [a - 0.6, a + 2], z: z(4.4), y: [-2, T.lid + 1.5] }, { x: [b - 2, b + 0.6], z: z(4.4), y: [-2, T.lid + 1.5] }); } boxes.push({ x: [a + 1.8, b - 1.8], z: [T.z - h, T.z + h], y: [T.high - 0.05, T.high + 0.2] }); for (const x of [a + 1.95, b - 1.95]) boxes.push({ x: [x - 0.12, x + 0.12], z: [T.z - 4.2, T.z + 4.2], y: [T.high, T.lid + 1.5] }); } // hầm: tường, vòm, lan can trên miệng
   { const C = CABLE; for (const x of C.foot.x) boxes.push({ x: [x - 0.08, x + 0.08], z: [C.foot.z[0] + 0.1, C.foot.z[1]], y: [0, 1.2] }); post(C.mast[0], C.mast[2], 1.9, 12); boxes.push({ x: [170.3, 170.5], z: C.deck.z, y: [C.deck.y - 0.5, C.deck.y + 1.1] }); }
   for (const x of CANAL.x) boxes.push({ x: [x[0] - 0.1, x[1] + 0.1], z: [CANAL.z - 0.9, CANAL.z + 0.9], y: [-1, 0.42] });
-  return { boxes, slabs: [{ ...CABLE.foot }, { ...CABLE.deck }, ...DOCKS.flatMap(d => [d.jetty, d.slab].filter(Boolean)), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
+  return { boxes, slabs: [...PADDY.bunds.map(b => ({ x: b.x, z: b.z, y: BUND })), { ...CABLE.foot }, { ...CABLE.deck }, ...DOCKS.flatMap(d => [d.jetty, d.slab].filter(Boolean)), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
 }
 export { shoreline, HEADLAND };

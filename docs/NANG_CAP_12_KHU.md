@@ -82,3 +82,9 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - `life/grown.js`: nét mặt nắn theo tuổi (mắt hẹp, cằm dài, má xệ, mày xuôi), mười kiểu tóc người lớn dựng bằng mã, áo dài tay, váy dài gập theo gối khi ngồi. Không tải thêm mô hình hay ảnh nào.
 - Từ 19 tuổi: không còn mái học sinh, kẹp tóc, nơ, váy kẻ ngắn. Đầu nhỏ hơn, người cao hơn; cụ già lưng còng, bớt còng khi ngồi.
 - Mỗi người lớn đứng gần khoảng 21.000 đến 25.000 tam giác, đứng xa 8.000 đến 10.600.
+
+## Tán cây, cửa hầm, cáp treo và ruộng
+- Tán cây: mỗi cụm lá biết có bao nhiêu lá che phía trên nên lõi và đáy tán chìm vào bóng lam, đỉnh hứng nắng; từng cụm cũng có mặt sáng, mặt tối. Không thêm tam giác.
+- Hầm: lối đất dừng ở thềm đá, không còn leo lên vòm; lòng hầm bắt đầu sau mặt cửa; bỏ cỏ, bụi và vệt đá xám quanh cửa. Lối đất nhiều khúc vẽ thành một dải liền, bo góc.
+- Cáp treo: trụ giữa thon lại ở đoạn cabin đi ngang, hai cáp cách nhau rộng hơn. Lên cabin là chạy sau chừng 2,5 giây; nút ghi nơi đến và số giây còn lại; đứng ở ga lúc cabin đi vắng thì có nút gọi cabin.
+- Ruộng: `PADDY.plots` (mạ non ngập nước, lúa xanh, lúa chín) và `PADDY.bunds` (bờ đất phủ cỏ, cao 0,16 m, đi lại được) trong `layout.js`. Gần là lá thật trên nền lúa đặc, xa là khối lúa lô nhô có mép đứng.
