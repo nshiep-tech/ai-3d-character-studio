@@ -313,7 +313,7 @@ export async function buildScenery(scene, { light = false, say }) {
   await say('Đang vẽ núi và biển xa');
   const vista = buildVista(root, groundColor, crowd);
   let t = 0;
-  return {
+  return { plane: vista.plane,
     root, focus, near: { gates: 0, train: 0 }, rail: { x: -200, dir: 1 }, // rail: đầu tàu ở đâu, chạy hướng nào (theo đồng hồ thật nên máy nào cũng thấy như nhau)
     setTime(k) {
       for (const m of [town.material, town.trainMaterial]) m.emissiveIntensity = k.glow * 1.05; town.storeMaterial.emissiveIntensity = 0.42 + k.glow * 0.45;

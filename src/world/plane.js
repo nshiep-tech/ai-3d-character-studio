@@ -24,8 +24,10 @@ export function buildPlane(root) {
       #include <colorspace_fragment>
     }` })); smoke.frustumCulled = false; smoke.renderOrder = 2; smoke.onBeforeRender = (gl, s, cam) => { U.uPx.value = gl.domElement.height * cam.projectionMatrix.elements[5] * 0.5; }; root.add(smoke);
   let day = true, cur = -1, K = null; const P = (t, o) => o.copy(U.uA.value).addScaledVector(U.uD.value, t * SPEED).setY(U.uA.value.y + U.uD.value.y * t * SPEED + K.wave * Math.sin(t * 0.22 + K.f)), p = new THREE.Vector3(), q = new THREE.Vector3();
-  return { group: g, /** Đang bay ở đâu (cho tiếng động cơ), hoặc null. */ at: null, skip: 0,
+  return { group: g, /** Đang bay ở đâu (cho tiếng động cơ), hoặc null. */ at: null, skip: 0, guest: null,
+    /** Cho máy bay lướt qua đúng lúc: đi thẳng từ a tới b, có mặt ở a sau `lead` giây. Xong lượt này thì trở lại lịch thường. */
+    pass({ a, b, lead = 2 }, now = Date.now() / 1000) { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A).normalize(), t0 = 12; this.guest = { from: now + lead - t0, a: A.addScaledVector(D, -t0 * SPEED), d: D }; cur = NaN; },
     setTime(tm) { day = !tm.night; U.uCol.value.set('#ffffff').lerp(new THREE.Color(tm.low), tm.glow * 0.45); },
-    update() { const now = Date.now() / 1000 + this.skip, n = Math.floor(now / EVERY), t = now - n * EVERY; if (n !== cur) { cur = n; K = track(n); U.uD.value.set(...K.dir).normalize(); U.uA.value.set(-K.s * SPEED * FLY / 2 + 10, K.y, K.z).addScaledVector(new THREE.Vector3(0, 0, 1), -Math.sin(K.tilt) * SPEED * FLY / 2); U.uW.value.set(K.wave, K.f); }
+    update() { const now = Date.now() / 1000 + this.skip, n = Math.floor(now / EVERY), G = this.guest, t = G ? now - this.skip - G.from : now - n * EVERY; if (G && t > FLY + LIFE) { this.guest = null; cur = NaN; return; } if (G) { if (cur !== G) { cur = G; K = { wave: 1.6, f: 0 }; U.uD.value.copy(G.d); U.uA.value.copy(G.a); U.uW.value.set(K.wave, K.f); } } else if (n !== cur) { cur = n; K = track(n); U.uD.value.set(...K.dir).normalize(); U.uA.value.set(-K.s * SPEED * FLY / 2 + 10, K.y, K.z).addScaledVector(new THREE.Vector3(0, 0, 1), -Math.sin(K.tilt) * SPEED * FLY / 2); U.uW.value.set(K.wave, K.f); }
       const fly = day && t < FLY; g.visible = fly; smoke.visible = day && t < FLY + LIFE; U.uT.value = t; this.at = null; if (!fly) return; P(t, p); P(t + 0.4, q); g.position.copy(p); this.at = p; const d = q.sub(p); g.rotation.set(Math.cos(t * 0.22 + K.f) * 0.14, Math.atan2(-d.z, d.x), Math.atan2(d.y, Math.hypot(d.x, d.z)), 'YZX'); } };
 }

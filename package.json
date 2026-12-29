@@ -12,6 +12,7 @@
   "dependencies": {
     "@colyseus/sdk": "0.18.10",
     "@fontsource/be-vietnam-pro": "^5",
+    "@fontsource/mali": "^6.0.1",
     "@fontsource/patrick-hand": "^5",
     "@pixiv/three-vrm-materials-mtoon": "^3.7.0",
     "@pixiv/three-vrm-springbone": "^3.7.0",

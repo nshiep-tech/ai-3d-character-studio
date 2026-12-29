@@ -1,7 +1,7 @@
 // Nhạc theo nơi: mười một bản viết riêng cho thế giới này, máy tự chơi từng nốt nên không tải tệp nào.
 // Người dùng có thể thay bằng bài của mình; tệp chỉ nằm trong trình duyệt của họ (IndexedDB), không gửi đi đâu.
 import { ZONES } from './layout.js';
-const F = ZONES.find(z => z.id === 'flower'), hz = m => 440 * 2 ** ((m - 69) / 12), KEY = 'the-gioi:nhac';
+const F = ZONES.find(z => z.id === 'flower'), hz = m => 440 * 2 ** ((m - 69) / 12), KEY = 'the-gioi:nhac', VOL = { low: .45, mid: 1, high: 1.7 };
 /** Bản nào vang ở chỗ này: mỗi khu một bản, khu nhỏ nằm trong khu lớn thì khu nhỏ được ưu tiên. */
 export function placeOf(x, z, y) {
   if (x > 107 && z > 16 && y > -1.2) return 'deo'; if (x > F.x[0] - 2 && x < F.x[1] + 2 && z > 3 && z < F.z[1] + 1) return 'hoa'; if (x > 100 && z < 16) return 'dong'; if (x > 54 && z < 1) return 'rung'; if (z > 57) return x > 54 ? 'ben' : 'bien'; if (x > 35 && x < 57) return 'song'; if (x > -44 && x < 36 && z > 10 && z < 36) return 'pho'; if (x > -28 && z < -4) return 'truong'; if (x < -51 && z > 4 && z < 42) return 'cong'; return 'nha';
@@ -50,7 +50,9 @@ const LEAD = {
 };
 
 export class Music {
-  constructor(sound) { this.sound = sound; this.own = {}; this.now = null; this.g = {}; try { this.on = localStorage.getItem(KEY) === '1'; } catch { this.on = false; } void this._load(); }
+  constructor(sound) { this.sound = sound; this.own = {}; this.now = null; this.g = {}; try { this.on = localStorage.getItem(KEY) === '1'; } catch { this.on = false; } try { this.vol = localStorage.getItem(KEY + '-to') ?? 'mid'; } catch { /* chế độ riêng tư */ } if (!(this.vol in VOL)) this.vol = 'mid'; void this._load(); }
+  /** Nhạc to nhỏ riêng, không phụ thuộc tiếng môi trường. */
+  setVol(v) { this.vol = v in VOL ? v : 'mid'; try { localStorage.setItem(KEY + '-to', this.vol); } catch { /* chế độ riêng tư */ } }
   toggle() { this.on = !this.on; try { localStorage.setItem(KEY, this.on ? '1' : '0'); } catch { /* chế độ riêng tư */ } return this.on; }
   // ---- kho bài riêng
   _db() { return new Promise((ok, no) => { if (!globalThis.indexedDB) return no(new Error('không có IndexedDB')); const r = indexedDB.open('the-gioi-nhac', 1); r.onupgradeneeded = () => r.result.createObjectStore('bai'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
@@ -96,7 +98,7 @@ export class Music {
   update(dt, x, z, y) {
     this.sound.hush = this.on; const a = this.sound.ac, here = this.on && this.sound.on ? placeOf(x, z, y) : null; if (here !== this.next) { this.next = here; this.held = 0; } else this.held = (this.held ?? 0) + dt; if (!here || !this.now || this.held > 2.5) this.now = here; const k = this.now; // đi sát ranh giới hai khu thì nhạc không nhảy qua nhảy lại
     if (!a || a.state !== 'running') return; const t = a.currentTime;
-    for (const s of Object.keys(SLOTS)) { if (s !== k && !this.g[s]) continue; const g = this._bus(s), want = s === k ? { off: 0, low: .32, mid: .75, high: 1.2 }[this.sound.level] ?? .75 : 0; if (g.want !== want) { g.want = want; g.gain.gain.setTargetAtTime(want * (g.el ? .7 : 1), t, want ? 1.4 : 1.1); g.quiet = 0; } if (!want) { g.quiet += dt; if (g.quiet > 6) { if (g.el && !g.el.paused) g.el.pause(); g.at = 0; } }
+    for (const s of Object.keys(SLOTS)) { if (s !== k && !this.g[s]) continue; const g = this._bus(s), want = s === k ? { off: 0, low: .32, mid: .75, high: 1.2 }[this.sound.level] * VOL[this.vol] : 0; if (g.want !== want) { g.want = want; g.gain.gain.setTargetAtTime(want * (g.el ? .7 : 1), t, want ? 1.4 : 1.1); g.quiet = 0; } if (!want) { g.quiet += dt; if (g.quiet > 6) { if (g.el && !g.el.paused) g.el.pause(); g.at = 0; } }
       if (g.el) { if (want && g.el.paused && !((g.try = (g.try ?? 0) - dt) > 0)) { g.try = 2; g.el.play().catch(() => {}); } continue; } if (g.quiet > 6) continue; if (g.at < t) { g.at = t + .15; if (g.bar % 8) g.bar -= g.bar % 8; } while (g.at < t + .5) { this._bar(s, g, g.at); g.at += PIECES[s].beats * 60 / PIECES[s].bpm; g.bar++; } }
   }
 }
