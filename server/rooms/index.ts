@@ -71,7 +71,7 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
     private onPose(client: Client, v: unknown): void {
       const m = this.bySession.get(client.sessionId); if (!m) return; if (!isPose(v)) return this.bad(m); const now = Date.now(); if (!m.poses.take(now)) return; const p = this.state.players.get(m.userId)!;
       // đi nhanh hơn chạy thì chỉ cho nhích dần, nên không nhảy cóc được mà cũng không bị kẹt
-      const dt = Math.min(1, (now - m.at) / 1000); m.at = now; let dx = v.x - p.x, dz = v.z - p.z; const d = Math.hypot(dx, dz), max = NET.maxSpeed * 100 * dt + 25; if (d > max) { dx *= max / d; dz *= max / d; }
+      const dt = Math.min(1, (now - m.at) / 1000); m.at = now; let dx = v.x - p.x, dz = v.z - p.z; const d = Math.hypot(dx, dz), max = (v.clip === 'SitBike' ? NET.bikeSpeed : NET.maxSpeed) * 100 * dt + 25; if (d > max) { dx *= max / d; dz *= max / d; }
       p.x = Math.round(Math.max(S.x0 * 100, Math.min(S.x1 * 100, p.x + dx))); p.z = Math.round(Math.max(S.z0 * 100, Math.min(S.z1 * 100, p.z + dz))); p.yaw = v.yaw; p.slide = v.slide; p.clip = v.clip; p.clipSeq = v.seq; p.once = v.once; p.speed = v.speed; p.mood = v.mood;
     }
     private audience(m: Member, force: boolean): void {

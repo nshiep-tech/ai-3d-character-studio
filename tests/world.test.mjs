@@ -107,7 +107,7 @@ test('lối đi qua hầm cổng đỏ và giàn tử đằng thông suốt, đ�
 });
 test('âm thanh đổi theo khu và ngày đêm', () => {
   const beach = mixAt(-13, 74), hill = mixAt(84, -33), street = mixAt(-10, 20), night = mixAt(84, -33, true);
-  assert.ok(beach.sea > 0.7 && hill.sea < 0.05 && beach.gulls > 0.7); assert.ok(hill.birds > 0.9 && hill.wind > beach.wind && hill.temple > 0.5); assert.ok(street.town > 0.9 && street.music > 0.9 && hill.town < 0.1);
+  assert.ok(beach.sea > 0.7 && hill.sea < 0.05 && beach.gulls > 0.7); assert.ok(hill.birds > 0.9 && hill.wind > beach.wind && hill.temple > 0.5); assert.ok(street.town > 0.9 && !('music' in street) && hill.town < 0.1);
   assert.ok(night.birds === 0 && night.crickets > 0.9 && hill.crickets === 0); for (const m of [beach, hill, street, night]) for (const v of Object.values(m)) assert.ok(v >= 0 && v <= 1);
 });
 test('sóng biển tắt khi rời bãi, đài ngắm cảnh nghe gió nhiều hơn sóng', () => {

@@ -76,7 +76,7 @@ export class Kit {
   constructor(simple = false) { this.simple = simple; this.p = []; this.n = []; this.uv = []; this.c = []; this.r = { p: [], n: [], uv: [], c: [] }; this.base = new THREE.Matrix4(); }
   /** Đặt gốc tạm: vị trí và góc xoay quanh Y (độ), rồi dựng trong fn. */
   at(x, y, z, rot, fn) { const old = this.base; this.base = old.clone().multiply(new THREE.Matrix4().makeRotationY(rot * Math.PI / 180).setPosition(x, y, z)); fn(this); this.base = old; return this; }
-  tri(a, b, c, name, color, ua, ub, uc, nrm) {
+  tri(a, b, c, name, color, ua = [0, 0], ub = [1, 0], uc = [1, 1], nrm) {
     const v = [a, b, c].map(q => new THREE.Vector3(...q)), n = nrm ? new THREE.Vector3(...nrm) : new THREE.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize(), k = col(color);
     n.transformDirection(this.base); [ua, ub, uc].forEach((u, i) => { v[i].applyMatrix4(this.base); this.p.push(v[i].x, v[i].y, v[i].z); this.n.push(n.x, n.y, n.z); this.uv.push(...uvOf(name, u[0], u[1])); this.c.push(k.r, k.g, k.b); });
   }

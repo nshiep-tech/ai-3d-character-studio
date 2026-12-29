@@ -98,13 +98,6 @@ function buildTunnel(root) {
 }
 
 // ---------------------------------------------------------------- cáp treo
-export function cabinGeometry(color) {
-  const k = new Kit(), w = 1.05, d = 1.25, lerp = (a, b, t) => a + (b - a) * t, side = (y0, y1, i0, i1, c, n = 'plain') => { for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) { const P = (q, y, i) => [q[0] * w * i, y, q[1] * d * i]; k.quad(P(a, y0, i0), P(b, y0, i0), P(b, y1, i1), P(a, y1, i1), n, c); } };
-  k.box(w * 1.76, 0.07, d * 1.76, 0, -0.05, 0, 'plank', '#d9b48e'); side(-0.16, 0.0, 0.7, 0.88, '#e9e2da'); side(0, 0.42, 0.88, 0.98, color); side(0.42, 0.82, 0.98, 1, color); side(0.7, 0.78, 1.006, 1.006, '#fffaf0'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.beam([sx * w * 0.98, 0.8, sz * d * 0.98], [sx * w * 0.9, 2.02, sz * d * 0.9], 0.1, '#fffaf0');
-  for (const s of [-1, 1]) { k.beam([s * w * 0.99, 0.84, -d], [s * w * 0.99, 0.84, d], 0.08, '#fffaf0'); k.beam([-w, 0.84, s * d * 0.99], [w, 0.84, s * d * 0.99], 0.08, '#fffaf0'); k.beam([s * w * 0.95, 0.84, 0], [s * w * 0.9, 2, 0], 0.05, '#fffaf0'); k.box(0.36, 0.06, d * 1.5, s * (w - 0.34), 0.42, 0, 'plank', '#c98f62'); }
-  const roof = (t, i) => side(lerp(2.0, 2.3, t), lerp(2.0, 2.3, t + 0.34), i, i - 0.2, t < 0.1 ? '#fffaf0' : color); roof(0, 1.02); roof(0.34, 0.82); roof(0.68, 0.62); k.box(w * 0.86, 0.06, d * 0.86, 0, 2.3, 0, 'plain', color); k.tube([[0, 2.32, 0], [0, 2.62, 0], [0.24, 2.8, 0], [0.24, 2.98, 0], [0, 3.05, 0]], 0.06, DARK, 7); k.box(0.16, 0.16, 0.8, 0, 2.98, 0, 'plain', DARK); for (const z of [-0.28, 0.28]) k.with(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.06, 3.1, z), q => q.cyl(0.11, 0.11, 0.12, 0, 0, 0, '#cfd3de', 10));
-  return k.geometry();
-}
 const RAIL = '#fffaf0', WOOD = '#b98a6a';
 /** Nhà ga: hệ riêng của ga có +Z là hướng cabin đi ra; sàn nằm ở z âm, lưng ga để trống làm lối vào. */
 function station(k, g, open = []) { const yaw = Math.atan2(g.dir[0], g.dir[1]) * 180 / Math.PI, w = g.half, f = -1.35, b = f - g.depth, y = g.y, H = 4.9, cz = (f + b) / 2, l = g.depth, c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), under = (px, pz) => gh(g.x + px * c + pz * s, g.z - px * s + pz * c);

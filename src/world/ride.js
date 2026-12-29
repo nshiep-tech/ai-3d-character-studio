@@ -1,19 +1,20 @@
-// Xe đạp và thuyền máy nhỏ để đi lại. Mô hình tự dựng, chỉ dùng khi đi một mình (người chơi chung chưa thấy được xe).
+// Xe đạp và thuyền máy nhỏ để đi lại. Mô hình tự dựng, xe đạp dùng được cả khi chơi chung, thuyền và cáp treo thì chỉ khi đi một mình.
 import * as THREE from 'three';
 import { Kit, buildingMaterial } from './kit.js';
-import { R, AXLE, frame, wheel, crank, stand } from './bike.js';
+import { R, AXLE, STYLES, frame, wheel, crank, stand } from './bike.js';
 import { moored } from './fleet.js';
 import { paveLift } from './props.js';
 import { rowboat } from './boats.js';
 import { groundHeight, riverLevel } from './terrain.js';
 import { LEVEL, LAKE, WATER, DOCKS, ROUTE, KENH, kenhGap } from './layout.js';
 import { LINES, cablePoint, cableAt, HANG } from './cable.js';
-import { cabinGeometry } from './crossings.js';
+import { cabinGeometry, cabinGlass, glassMaterial, seatAt } from './cabin.js';
 
 /** Mặt đường thật (đã cộng lớp nhựa, lát đá) để bánh xe tựa đúng lên trên. */
 export const floorTop = (nav, x, z, y) => { const f = nav.floorAt(x, z, y); return Math.abs(f - groundHeight(x, z)) < 0.01 ? f + paveLift(x, z) : f; };
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PAINT = ['#8fd3c4', '#f2857a', '#6fa8dc', '#ffd27a', '#b9a3e3', '#f7f1e6'];
-export const BIKES = [[-24, 55.5, 1.57], [10.5, 11.5, 1.57], [-58, 9.5, 0.6], [66.5, 63.5, 1.57], [74, 13, 0], [-42, -10, 0], [99, 50.2, 1.4], [152, 29.4, 2.4]], SKIFFS = [[63.3, 92.2, 1.57], [-16, 81.5, -1.57]];
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+/** Năm chiếc rải khắp đảo, theo thứ tự trong STYLES: lối ván sau bãi biển, chân đèo, phố thương mại, cổng trường, làng chài. */
+export const BIKES = [[-36.5, 64.4, 1.9], [102.4, 50.4, 1.4], [-25.2, 17.2, 1.57], [19.4, -2.6, 0.5], [63.2, 57.4, 1.57]], SKIFFS = [[63.3, 92.2, 1.57], [-16, 81.5, -1.57]];
 const RV = WATER.river, inRiver = (x, z) => Math.abs(x - RV.center(z)) < RV.half + 0.5 && z > -67 && z < 74, inKenh = (x, z) => x > 50 && kenhGap(x, z) < 3.6;
 /** Mực nước chỗ (x, z): sông, kênh hay biển. */
 export const surface = (x, z) => (inRiver(x, z) ? riverLevel(z) : inKenh(x, z) ? KENH.level : LEVEL.sea);
@@ -24,11 +25,11 @@ function skiff(k) { rowboat(k, false); k.box(0.42, 0.08, 1.1, -0.95, 0.44, 0, 'p
 export class Ride {
   constructor({ scene, nav, actor, me, people, inside }) {
     Object.assign(this, { nav, actor, me, people, inside }); this.on = null; this.v = 0; this.lean = 0; this.turn = 0; this.t = 0; const mat = buildingMaterial(), root = new THREE.Group(); scene.add(root);
-    const mesh = fn => { const k = new Kit(); fn(k); const m = new THREE.Mesh(k.geometry(), mat); m.castShadow = true; return m; }, W = mesh(wheel).geometry, C = mesh(crank).geometry, L = mesh(stand).geometry, body = PAINT.map(c => mesh(k => frame(k, c)).geometry);
-    this.list = [...BIKES.map(([x, z, h], i) => { const g = new THREE.Group(); const f = new THREE.Mesh(body[i % 6], mat), leg = new THREE.Mesh(L, mat); f.castShadow = true; g.add(f, leg); const w = [-AXLE, AXLE].map(a => { const m = new THREE.Mesh(W, mat); m.position.set(0, R, a); g.add(m); return m; }), c = new THREE.Mesh(C, mat); c.position.set(0, 0.3, 0.02); g.add(c); return { kind: 'bike', g, w, c, leg, x, z, h, y: 0 }; }),
+    const mesh = fn => { const k = new Kit(); fn(k); const m = new THREE.Mesh(k.geometry(), mat); m.castShadow = true; return m; }, glass = cabinGlass(), pane = glassMaterial(), C = mesh(crank).geometry, L = mesh(stand).geometry;
+    this.list = [...BIKES.map(([x, z, h], i) => { const S = STYLES[i], W = mesh(k => wheel(k, S)).geometry, g = new THREE.Group(), f = new THREE.Mesh(mesh(k => frame(k, S)).geometry, mat), leg = new THREE.Mesh(L, mat); f.castShadow = true; g.add(f, leg); const w = [-AXLE, AXLE].map(a => { const m = new THREE.Mesh(W, mat); m.position.set(0, R, a); g.add(m); return m; }), c = new THREE.Mesh(C, mat); c.position.set(0, 0.3, 0.02); g.add(c); return { kind: 'bike', id: i, name: S.name, g, w, c, leg, x, z, h, y: 0 }; }),
       ...SKIFFS.map(([x, z, h]) => { const g = new THREE.Group(), m = mesh(skiff); m.rotation.y = -Math.PI / 2; g.add(m); return { kind: 'boat', g, x, z, h, y: LEVEL.sea + 0.05, home: [x, z, h] }; }),
       ...DOCKS.map(d => { const g = new THREE.Group(), m = mesh(skiff); m.rotation.y = -Math.PI / 2; g.add(m); const [x, z, a] = d.boat, h = a * Math.PI / 180; return { kind: 'boat', g, x, z, h, y: surface(x, z) + 0.05, home: [x, z, h], route: true }; }),
-      ...LINES.flatMap((line, i) => [1, -1].map(side => { const g = new THREE.Group(), m = new THREE.Mesh(cabinGeometry([['#e8644d', '#3f9ab0'], ['#e9a53b', '#5a8fd0'], ['#d9608c', '#4fa27a']][i][side > 0 ? 0 : 1]), mat); m.castShadow = true; g.add(m); return { kind: 'lift', line, side, g, x: 0, z: 0, y: 0, h: 0 }; }))];
+      ...LINES.flatMap((line, i) => [1, -1].map(side => { const g = new THREE.Group(), m = new THREE.Mesh(cabinGeometry([[['#e8604c', '#ffd27a'], ['#3f9ab8', '#ffe6b0']], [['#eda23a', '#fff0c4'], ['#4f86d0', '#ffd9e2']], [['#ea7fa4', '#ffe9ef'], ['#58ab86', '#fff0c4']]][i][side > 0 ? 0 : 1]), mat); m.castShadow = true; g.add(m); const w = new THREE.Mesh(glass, pane); w.renderOrder = 4; g.add(w); return { kind: 'lift', line, side, g, x: 0, z: 0, y: 0, h: 0 }; }))];
     const foam = new THREE.BufferGeometry(); foam.setAttribute('position', new THREE.Float32BufferAttribute([0.3, 0, 1.6, 0.75, 0, 1.2, 2.3, 0, -6, 0.75, 0, 1.2, 2.9, 0, -6, 2.3, 0, -6, -0.3, 0, 1.6, -2.3, 0, -6, -0.75, 0, 1.2, -0.75, 0, 1.2, -2.3, 0, -6, -2.9, 0, -6], 3)); this.foam = new THREE.Mesh(foam, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); this.foam.visible = false; root.add(this.foam);
     for (const r of this.list) { if (r.kind === 'bike') { const p = this._spot(r.x, r.z, 6); if (p) [r.x, r.z] = p; } root.add(r.g); this._park(r); }
   }
@@ -36,13 +37,16 @@ export class Ride {
   _spot(x, z, r) { for (let d = 0; d <= r; d += 0.4) for (let i = 0; i < (d ? 16 : 1); i++) { const a = i * Math.PI / 8, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, y = this.nav.floorAt(px, pz, this.on ? this.actor.y + 2.5 : 1e3); if (this.nav.isFree(px, pz, y)) return [px, pz, y]; } return null; }
   _park(r) { r.g.position.set(r.x, r.kind === 'bike' ? floorTop(this.nav, r.x, r.z, r.y || 1e3) : r.y, r.z); r.g.rotation.set(0, r.h, r.kind === 'bike' ? 0.09 : 0, 'YXZ'); if (r.leg) r.leg.visible = true; r.y = r.g.position.y; }
   /** Xe hoặc thuyền ở ngay cạnh. */
-  near() { let b = null, m = 1; for (const r of this.list) { if (r.kind === 'lift') { const d = Math.hypot(r.x - this.actor.x, r.z - this.actor.z) / 4.4; if (r.docked && r.left > 1 && d < m && Math.abs(r.y - this.actor.y) < 1) { m = d; b = r; } continue; } const d = Math.hypot(r.x - this.actor.x, r.z - this.actor.z) / (r.kind === 'bike' ? 1.5 : 4); if (d < m && Math.abs(r.y - this.actor.y) < 3.5) { m = d; b = r; } } return b; }
-  mount(r) { this.on = r; this.idleT = 9; this.way = 0; if (r.kind === 'lift') { this.from = r.u; if (r.left > 2.5) r.line.clk += r.left - 2.5; r.line.go = 1; /* có khách mới chạy */ this.v = 0; this.me.stop(); const g = r.u < 0.5 ? r.line.a : r.line.b; Object.assign(this.actor, { x: r.x, z: r.z, y: r.y, heading: Math.atan2(g.dir[0], g.dir[1]) }); return; } if (r.leg) r.leg.visible = false; this.v = 0; this.me.stop(); Object.assign(this.actor, { x: r.x, z: r.z, y: r.y, heading: r.h }); this.me.perform(r.kind === 'bike' ? 'SitBike' : 'SitBoat', { loop: true, mood: 'joy' }); }
+  near(shared) { let b = null, m = 1; for (const r of this.list) { if (r.guest || shared && r.kind !== 'bike') continue; if (r.kind === 'lift') { const d = Math.hypot(r.x - this.actor.x, r.z - this.actor.z) / 4.4; if (r.docked && r.left > 1 && d < m && Math.abs(r.y - this.actor.y) < 1) { m = d; b = r; } continue; } const d = Math.hypot(r.x - this.actor.x, r.z - this.actor.z) / (r.kind === 'bike' ? 2.2 : 4); if (d < m && Math.abs(r.y - this.actor.y) < 3.5) { m = d; b = r; } } return b; }
+  mount(r) { this.on = r; this.idleT = 9; this.way = 0; if (r.kind === 'lift') { this.from = r.u; if (r.left > 2.5) r.line.clk += r.left - 2.5; r.line.go = 1; /* có khách mới chạy */ this.v = 0; this.me.stop(); this.seat = this._side(r); this.me.perform('SitCabin', { loop: true, mood: 'smile' }); return; } if (r.leg) r.leg.visible = false; this.v = 0; this.me.stop(); Object.assign(this.actor, { x: r.x, z: r.z, y: r.y, heading: r.h }); this.me.perform(r.kind === 'bike' ? 'SitBike' : 'SitBoat', { loop: true, mood: 'joy' }); }
   /** Xuống: xe thì dựng tại chỗ, thuyền thì phải gần bến hoặc bờ. Trả về false nếu chưa xuống được. */
   leave() {
     const r = this.on, A = this.actor; if (!r) return true; if (r.kind === 'lift') { if (!r.docked) return false; const g = r.u > 0.5 ? r.line.b : r.line.a, p = this._spot(r.x - g.dir[0] * 2.6, r.z - g.dir[1] * 2.6, 1.6); if (!p) return false; this.on = null; this.me.stop(); Object.assign(A, { x: p[0], z: p[1], y: p[2], heading: Math.atan2(-g.dir[0], -g.dir[1]) }); return true; } const p = r.kind === 'bike' ? this._spot(r.x + Math.cos(r.h) * 0.6, r.z - Math.sin(r.h) * 0.6, 1.6) : this._spot(r.x, r.z, 4.2); if (!p) return false;
     this.on = null; this.v = 0; this.foam.visible = false; this.me.stop(); this.me.root.rotation.z = 0; Object.assign(A, { x: p[0], z: p[1], y: p[2] }); if (r.kind === 'bike') this._park(r); return true;
   }
+  /** Bạn chơi chung đang đạp chiếc số id: xe chạy theo người ấy; thôi đạp thì xe đứng lại ở đó. */
+  guest(id, who, x, y, z, h, v, dt) { const r = this.list.find(q => q.kind === 'bike' && q.id === id); if (!r || r === this.on) return; r.guest = who; Object.assign(r, { x, z, h, y }); r.g.position.set(x, y, z); r.g.rotation.set(0, h, 0, 'YXZ'); r.leg.visible = false; for (const m of r.w) m.rotation.x += v * dt / R; r.c.rotation.x -= v / 3.2 * 2 * Math.PI * dt; }
+  release(who) { for (const r of this.list) if (r.guest === who) { r.guest = null; this._park(r); } }
   /** Bỏ xe lại khi dịch chuyển đi nơi khác. */
   drop() { const r = this.on; if (!r) return; this.on = null; this.v = 0; this.foam.visible = false; this.me.stop(); this.me.root.rotation.z = 0; if (r.kind === 'bike') this._park(r); }
   _sea(x, z, from) {
@@ -53,7 +57,7 @@ export class Ride {
   }
   /** gx, gz: hướng muốn đi (đơn vị); n: mức ga 0..1; fast: đang giữ chạy. */
   drive(dt, gx, gz, n, fast, look) {
-    if (this.on.kind === 'lift') return this._lift(dt, gx, gz, n, look);
+    if (this.on.kind === 'lift') return this._lift(dt);
     if (this.on.route && this.on.kind === 'boat') { this.idleT = n > 0.12 ? 0 : (this.idleT ?? 9) + dt; if (this.idleT > 2.5) { const w = this._steer(this.on); if (w) { [gx, gz] = w; n = w[2] ?? 1; fast = n === 1; } } }
     const r = this.on, A = this.actor, me = this.me, bike = r.kind === 'bike', top = (bike ? (fast ? 7.5 : 5) : fast ? 10.5 : 6) * Math.min(1, n), want = n > 0.12 ? Math.atan2(gx, gz) : r.h, off = wrap(want - r.h), go = n > 0.12 ? top * Math.max(0.25, Math.cos(off) * 0.8 + 0.2) : 0; this.t += dt;
     this.v += Math.max(-dt * (bike ? 6 : 3), Math.min(dt * (bike ? 3.5 : 2.4), go - this.v)); const rate = (bike ? 2.6 : 1.5) * Math.min(1, this.v / 1.2), w = Math.max(-rate, Math.min(rate, off * 4)); r.h = wrap(r.h + w * dt); this.turn += (w * this.v - this.turn) * (1 - Math.exp(-dt * 6));
@@ -72,7 +76,11 @@ export class Ride {
     while (this.way < P.length && Math.hypot(P[this.way][0] - r.x, P[this.way][1] - r.z) < 6) this.way++; if (this.way < P.length - 1) return this._to(r, ...P[this.way]); const [x, z] = P[P.length - 1], d = Math.hypot(x - r.x, z - r.z); return d < 3 ? null : [...this._to(r, x, z), Math.max(0.2, Math.min(0.9, d / 16))]; // gần cầu tàu thì giảm ga
   }
   _to(r, x, z) { const d = Math.hypot(x - r.x, z - r.z) || 1; return [(x - r.x) / d, (z - r.z) / d]; }
-  _lift(dt, gx, gz, n, look) { const r = this.on, A = this.actor, me = this.me; if (n > 0.12) A.heading += wrap(Math.atan2(gx, gz) - A.heading) * (1 - Math.exp(-dt * 6)); Object.assign(A, { x: r.x, z: r.z, y: r.y }); me.pace = 0; me.y = r.y; me.place(dt, r.x, r.y, r.z, A.heading, 0, look); if (r.docked && Math.abs(r.u - this.from) > 0.5) this.leave(); }
+  /** Ngồi cạnh cửa sổ: bên nhìn ra biển và làng, không quay lưng vào vách núi. */
+  _side(r) { const { a, b } = r.line, yaw = Math.atan2(b.x - a.x, b.z - a.z), k = -Math.sin(yaw) - 0.3 * Math.cos(yaw); return k > 0 ? 1 : -1; }
+  /** Hướng nhìn ra ngoài cửa sổ của người đang ngồi. */
+  get outlook() { return (this.on?.yaw ?? 0) + this.seat * Math.PI / 2; }
+  _lift(dt) { const r = this.on, A = this.actor, me = this.me, [sx, sz, sh] = seatAt(this.seat), c = Math.cos(r.yaw), s = Math.sin(r.yaw), x = r.x + sx * c + sz * s, z = r.z - sx * s + sz * c; Object.assign(A, { x, z, y: r.y, heading: r.yaw + sh }); me.pace = 0; me.y = r.y; me.place(dt, x, r.y, z, A.heading, 0, null); if (r.docked && Math.abs(r.u - this.from) > 0.5) this.leave(); }
   /** Đứng ở ga mà cabin chưa về: số giây còn chờ. */
   wait() { const A = this.actor; for (const l of LINES) for (const [g, end] of [[l.a, 0], [l.b, 1]]) { const d = g.deck; if (A.x < d.x[0] - 0.6 || A.x > d.x[1] + 0.6 || A.z < d.z[0] - 0.6 || A.z > d.z[1] + 0.6 || Math.abs(A.y - g.y) > 1) continue; const two = this.list.filter(r => r.line === l); if (two.some(r => r.docked && Math.abs(r.u - end) < 0.5)) return null; this.line = l; return Math.ceil(Math.min(...two.map(r => r.left)) / (this.rush === l ? 4 : 1)); } return null; }
   /** Cabin này sắp đi tới đâu. */

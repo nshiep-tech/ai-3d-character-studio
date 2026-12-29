@@ -151,3 +151,12 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Người chưa dựng hình đầy đủ vẫn đi trên đúng con đường (`roam`) và được vẽ gộp trong một lượt (`figure.js`, 566 tam giác mỗi người, tới 230 m).
 - `QUIET` trong `presence.js`: năm điểm ngắm cảnh và chỗ xuất hiện, không ai có chỗ đứng trong 8,5 m. `tests/presence.test.mjs` kiểm lại điều này.
 - `life/greet.js`: cách 75 tới 170 giây có một người chạy tới chào to rồi đi.
+
+## Vách đá có khối, thác, cabin mới, năm chiếc xe, nhạc theo chỗ
+
+- `rock.js`: vách chia thành khối bằng ô Voronoi 3D ngay trong shader, mỗi khối một hướng nghiêng riêng và ghi vào pháp tuyến nên đèn chiếu ra mặt sáng, mặt tối; khe sâu tối tím, gờ ngang hứng nắng, rêu bám mặt ngửa. Dùng chung cho vách, đá rời, vách thác, đá suối. Mỗi bên có chất liệu nhân bản riêng: trước đây lấy nhầm chất liệu dùng chung của `toon()` nên đá bị trắng mặt trên.
+- `waterworks.js`: một chất liệu nước cho cả chỗ dựng đứng (sợi nước xé, hở vách phía sau) và chỗ nằm ngang (nước trong, có bọt ven bờ); hai đầu suối mờ dần để hòa vào sông. Chân thác có đĩa bọt sôi.
+- `cabin.js`: cabin bo tròn hai màu, cửa trượt, rèm, đèn, ghế nệm. Lên cabin thì nhân vật ngồi vào ghế, gác tay và cằm lên bậu cửa sổ (`SitCabin` trong `moves.js`), máy quay lùi ra phía ngắm cảnh; xuống thì trả lại tầm nhìn cũ.
+- `bike.js`, `ride.js`: năm xe khác nhau (giỏ hoa, xe đua xanh, xe chở bánh, xe gấu bông, xe chở ván lướt sóng), có dấu xe trên bản đồ, dùng được cả khi chơi chung phòng.
+- `music.js`: nhạc chỉ vang ở ven biển và đường lên đèo, mặc định bật. Bài hát phim có bản quyền nên không kèm; người dùng tự chọn tệp trong Cài đặt, tệp nằm trong trình duyệt của họ.
+- Màn hình tải có dòng ghi công chạy; menu dọc có bộ biểu tượng mới; trang có biểu tượng riêng khi thêm vào màn hình chính.

@@ -1,6 +1,6 @@
 /** Giao thức phòng nhiều người của studio. Rút gọn từ Interactive 3D Campus của cùng tác giả; máy chủ và trang web dùng chung file này. */
 export const PROTOCOL_VERSION = 3;
-export const NET = { maxClients: 6, patchMs: 66, poseMs: 66, interpolationDelayMs: 170, reconnectSeconds: 30, posesPerSecond: 20, poseBurst: 12, maxSpeed: 3.2 } as const;
+export const NET = { maxClients: 6, patchMs: 66, poseMs: 66, interpolationDelayMs: 170, reconnectSeconds: 30, posesPerSecond: 20, poseBurst: 12, maxSpeed: 3.2, bikeSpeed: 8.5 } as const;
 export const VOICE = {
   profiles: { whisper: { ref: 0.8, rolloff: 1.5, fadeFrom: 2, max: 3 }, normal: { ref: 2, rolloff: 1, fadeFrom: 10, max: 15 }, lecture: { ref: 6, rolloff: 0.5, fadeFrom: 30, max: 40 } },
   subscribeMargin: 3, unsubscribeMargin: 7, maxSubscriptions: 8, crossZoneGain: 0.15, minGain: 0.02, simpleModeRange: 8,

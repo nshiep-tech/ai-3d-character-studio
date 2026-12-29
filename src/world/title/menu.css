@@ -69,3 +69,10 @@ body.title #panel { z-index: 9; background: #f3f6ff; }
   #atlas .big { grid-template-columns: 1fr; } #atlas article { display: grid; grid-template-columns: 42% 1fr; grid-template-rows: auto auto 1fr auto; } #atlas article > div { grid-row: 1 / 5; } #atlas article img { height: 100%; aspect-ratio: auto; position: absolute; inset: 0; } #atlas h2 { font-size: 26px; } #atlas h3 { font-size: 16px; } #atlas article p { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { #tui *, #tui { animation: none !important; } }
+
+.du { stroke: none !important; }
+/* Dòng ghi công chạy trong lúc tải: chỉ dịch bằng transform nên vẫn trôi mượt khi máy bận dựng cảnh */
+#by { margin-top: 9px; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); max-width: min(82vw, 560px); }
+#load.poster #by p { display: flex; width: max-content; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.5; animation: by 19s linear infinite; will-change: transform; } #load.poster #by span { flex: none; white-space: pre; } #load.poster #by b { font-size: inherit; font-weight: 700; color: #ffe08a; } #by i { margin: 0 9px; font-style: normal; color: #ff9fcb; }
+@keyframes by { to { transform: translateX(-50%); } } @media (prefers-reduced-motion: reduce) { #load.poster #by p { width: auto; animation: none; justify-content: center; text-align: center; } #load.poster #by span { flex: 1; white-space: normal; } #by span + span { display: none; } }
+@media (max-aspect-ratio: 1/1) { .it > i { width: 36px; height: 36px; } #tui .it:nth-child(n + 3) > i { width: 32px; height: 32px; } #tui .it:nth-child(n + 3) { min-height: 74px; } .rb svg { width: 25px; height: 25px; } .du { filter: drop-shadow(0 1.5px 1.5px rgba(12, 28, 70, .35)); } }
