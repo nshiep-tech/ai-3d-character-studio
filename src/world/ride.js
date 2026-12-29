@@ -14,7 +14,7 @@ import { cabinGeometry, cabinGlass, glassMaterial, seatAt } from './cabin.js';
 export const floorTop = (nav, x, z, y) => { const f = nav.floorAt(x, z, y); return Math.abs(f - groundHeight(x, z)) < 0.01 ? f + paveLift(x, z) : f; };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Năm chiếc rải khắp đảo, theo thứ tự trong STYLES: lối ván sau bãi biển, chân đèo, phố thương mại, cổng trường, làng chài. */
-export const BIKES = [[-36.5, 64.4, 1.9], [102.4, 50.4, 1.4], [-25.2, 17.2, 1.57], [19.4, -2.6, 0.5], [63.2, 57.4, 1.57]], SKIFFS = [[63.3, 92.2, 1.57], [-16, 81.5, -1.57]];
+export const BIKES = [[-36.5, 64.4, 1.9], [102.4, 50.4, 1.4], [-25.2, 17.2, 1.57], [19.4, -2.6, 0.5], [71.5, 67.6, 1.2]], SKIFFS = [[63.3, 92.2, 1.57], [-16, 81.5, -1.57]];
 const RV = WATER.river, inRiver = (x, z) => Math.abs(x - RV.center(z)) < RV.half + 0.5 && z > -67 && z < 74, inKenh = (x, z) => x > 50 && kenhGap(x, z) < 3.6;
 /** Mực nước chỗ (x, z): sông, kênh hay biển. */
 export const surface = (x, z) => (inRiver(x, z) ? riverLevel(z) : inKenh(x, z) ? KENH.level : LEVEL.sea);
