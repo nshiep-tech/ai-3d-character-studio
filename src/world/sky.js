@@ -48,7 +48,9 @@ export class Sky {
     this.box = new THREE.WebGLCubeRenderTarget(LITE ? 512 : SMALL ? 768 : 1024, { depthBuffer: false }); this.cam = new THREE.CubeCamera(1, 2000, this.box);
     this.painter = new THREE.Scene(); this.painter.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, vertexShader: VERT, fragmentShader: FRAG })));
     const S = cloudSheet(LITE ? 1536 : SMALL ? 2048 : 3072); this.sheet = new THREE.DataTexture(S.data, S.w, S.h); Object.assign(this.sheet, { wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); U.uSheet = { value: this.sheet };
-    const show = tail => new THREE.ShaderMaterial({ uniforms: { uBox: { value: this.box.texture } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VERT, fragmentShader: `uniform samplerCube uBox; varying vec3 vDir; void main() { vec3 c = textureCube(uBox, vec3(-vDir.x, vDir.yz)).rgb; gl_FragColor = vec4(c * c, 1.);\n${tail} }` });
+    const show = tail => new THREE.ShaderMaterial({ uniforms: { uBox: { value: this.box.texture }, uTop: U.uTop, uMid: U.uMid, uLow: U.uLow, uSunCol: U.uSunCol, uSun: U.uSun }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VERT, fragmentShader: `uniform samplerCube uBox; uniform vec3 uTop, uMid, uLow, uSunCol, uSun; varying vec3 vDir; void main() { vec3 c = textureCube(uBox, vec3(-vDir.x, vDir.yz)).rgb; c *= c;
+      if (!(c.r + c.g + c.b > .0012)) { vec3 d = normalize(vDir); float y = max(d.y, 0.), s = max(dot(d, normalize(uSun)), 0.); c = mix(mix(uLow, uMid, smoothstep(-.01, .24, y)), uTop, smoothstep(.14, .62, y)) + uSunCol * (pow(s, 900.) * 1.5 + pow(s, 8.) * .1); } // hộp trời trống thì tô thẳng, không bao giờ để đen
+      gl_FragColor = vec4(min(c, 1.), 1.);\n${tail} }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), show('#include <colorspace_fragment>')); this.dome.renderOrder = 0.5; this.dome.frustumCulled = false; scene.add(this.dome); // vẽ sau vật đặc để khỏi tô chỗ bị che
     this.clouds = new Clouds(U, LITE ? 19 : 24, LITE ? 1024 : SMALL ? 1536 : 2048); scene.add(this.clouds.mesh); this.wait = 0;
     const sun = this.sun = new THREE.DirectionalLight(); sun.castShadow = true; const reach = LITE ? 20 : SMALL ? 27 : 34, side = LITE ? 1024 : SMALL ? 2048 : 3072; sun.shadow.intensity = 0.84; this.texel = 2 * reach / side; sun.shadow.mapSize.setScalar(side); sun.shadow.radius = 2; Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 220 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
@@ -61,12 +63,19 @@ export class Sky {
     U.uStar.value = t.star; U.uMoon.value = t.moon ?? 0;
     U.uSun.value.set(...t.dir).normalize(); uSunDir.value.copy(U.uSun.value); uSunK.value = t.night ? 0 : t.dir[1] < 0.3 ? 0.55 : 1; this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
     this.scene.fog.color.set(t.fog); this.renderer.toneMappingExposure = t.exp;
-    this.cam.update(this.renderer, this.painter); this.sheet.dispose(); // tấm mây chỉ nằm trên card trong lúc tô hộp trời
+    this.paint(); if (this.dark()) this.paint();
+  }
+  paint() {
+    this.sheet.needsUpdate = true; this.cam.update(this.renderer, this.painter); this.sheet.dispose(); // tấm mây chỉ nằm trên card trong lúc tô hộp trời
     this.rt?.dispose(); this.rt = this.pm.fromScene(this.env, 0.02, 1, 2000); this.scene.environment = this.rt.texture;
   }
+  /** Hộp trời chỉ tô một lần, mà điện thoại có thể thu lại bộ nhớ của nó lúc nào không hay: soi một điểm ảnh mỗi mặt. */
+  dark(face) { const px = this.px ??= new Uint8Array(4), m = this.box.width >> 1; try { for (const f of face === undefined ? [0, 1, 2, 4, 5] : [face]) { px.fill(0); this.renderer.readRenderTargetPixels(this.box, m, m, 1, 1, px, f); if (px[0] + px[1] + px[2] < 5) return true; } } catch { return false; } return false; }
+  /** Kiểm lại toàn bộ; mất thì tô lại hộp trời và nạp lại mây. Trả về true nếu vừa phải sửa. */
+  check(face) { if (!this.dark(face)) return false; this.mended = (this.mended ?? 0) + 1; if (this.mended > 4) return false; this.paint(); this.clouds.refill(); return true; }
   /** indoor 0..1: trong nhà thì tăng ánh sáng tán xạ vì mái che mất nắng. */
   update(dt, camera, focus, indoor) {
-    this.dome.position.copy(camera.position); this.clouds.mesh.position.copy(camera.position); this.U.uTime.value += dt; if ((this.wait -= dt) <= 0) { this.wait = 0.05; this.clouds.update(Date.now() / 1000 + (this.skip ?? 0)); }
+    this.dome.position.copy(camera.position); this.clouds.mesh.position.copy(camera.position); if (Number.isFinite(dt)) this.U.uTime.value = (this.U.uTime.value + dt) % 7200; if ((this.look = (this.look ?? 5) - dt) <= 0) { this.look = 7; this.check([2, 4, 0, 5, 1][this.turn = ((this.turn ?? 0) + 1) % 5]); } if ((this.wait -= dt) <= 0) { this.wait = 0.05; this.clouds.update(Date.now() / 1000 + (this.skip ?? 0)); }
     { // dời vùng bóng đúng từng điểm ảnh của bản đồ bóng để mép bóng không nhảy khi đi; đẩy tâm về phía trước mặt cho bóng ở chỗ đang nhìn nét hơn
       const S = this.U.uSun.value, T = this.sun.target.position, X = AX.set(S.z, 0, -S.x).normalize(), Y = AY.crossVectors(S, X), q = this.texel; camera.getWorldDirection(T); T.set(focus.x + T.x * 9, focus.y, focus.z + T.z * 9); const a = T.dot(X), b = T.dot(Y), c = T.dot(S);
       T.set(0, 0, 0).addScaledVector(X, Math.round(a / q) * q).addScaledVector(Y, Math.round(b / q) * q).addScaledVector(S, c); this.sun.position.copy(S).multiplyScalar(100).add(T); }

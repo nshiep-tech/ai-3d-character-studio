@@ -126,7 +126,7 @@ const along = (id, start, step, side = 1) => { const q = ROADS.find(r => r.id ==
 const clear = (x, z) => roadGap(x, z) > 0.2 && groundHeight(x, z) > waterLevel(x, z) + 0.3 && !moduleRects.some(q => inRect(x, z, q, 0.6)) && !HOUSES.some(h => inRect(x, z, houseRect(h), 0.3));
 /** Quầy hàng trên vỉa hè: tâm quầy, hướng nhìn ra đường. */
 export const STALLS = [['bread', -20.8, 0], ['greens', -12.2, 0], ['flowers', 5, 0], ['fish', -29.4, 180], ['tea', -12.2, 180], ['food', 5, 180]].map(([id, x, rot]) => ({ id, x, z: rot ? 22.75 : 17.25, rot }));
-export const NET = { x: 9.1, z: [67.4, 72.8] }, ICECREAM = [-5.4, 66.5], EASEL = [75.25, 25.5, 148.7], FIRE = [-17, 72.6], CHESS = [-85.9, 11.95], CASTLE = [-10.7, 75.4];
+export const NET = { x: 9.1, z: [67.4, 72.8] }, ICECREAM = [-5.4, 66.5], EASEL = [75.25, 25.5, 148.7], FIRE = [-17, 72.6], CHESS = [-85.9, 11.95], CASTLE = [-36.5, 75.4];
 /** Đồ đường phố. Xe đỗ: [x, z, rot, màu]; máy bán nước, hòm thư: [x, z, rot]. */
 export const CARS = [[-61.6, -37.2, 90, '#f4f1ea'], [-31.2, -37.4, 90, '#8fc6d8'], [-41.6, -17.5, 0, '#f2c14e'], [-50.4, -50.6, 0, '#e98a7a'], [70, 65.4, 0, '#7fb3a0'], [-26, 4.1, 90, '#a9dbe6'], [90, 4.1, 90, '#f3a7a0'], [119, -19.6, 90, '#f6f4ee'], [62, 4.1, 90, '#8fc6d8']].filter(([x, z]) => roadGap(x, z) > -0.3);
 export const VENDING = [[-49.8, -29.8, 90], [-42.4, 17, 0], [10.2, 24.6, 180], [-33.4, 50.4, 0], [59, 60.8, 0]];

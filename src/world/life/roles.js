@@ -91,11 +91,11 @@ export const STAGE = [
   // ---- bãi biển
   st('exercise', ['dat', 'han', 'kha', 'truc'], DAY, [[6.2, 68.4, 90], [6.2, 71.8, 90], [12, 71.8, -90], [12, 68.4, -90]], { game: 'volley', doing: 'chơi bóng chuyền', say: ['Của mình!', 'Đập đi!', 'Đỡ đẹp!', 'Ăn điểm rồi!'] }),
   st('exercise', ['ti', 'soc', 'bin'], [wk(7, 17.9), ...MORN], around(-17, 74, 2.4, 3), { game: 'tag', r: 4.6, cx: -17, cz: 74, doing: 'chơi đuổi bắt', say: ['Bắt được rồi nhé!', 'Đố cậu đuổi kịp!', 'Ha ha, trượt rồi!'] }),
-  st('rest', ['na', 'hong'], DAY, [[-10.1, 76.1, 200], [-11.7, 75.9, 110]], { loop: ['Dig', 'SitGround'], doing: 'xây lâu đài cát', say: ['Mẹ xem lâu đài của con này!', 'Đắp thêm cái tháp nữa đi.', 'Sóng tới, sóng tới kìa!'] }),
+  st('rest', ['na', 'hong'], DAY, [[-35.9, 76.1, 200], [-37.5, 75.9, 110]], { loop: ['Dig', 'SitGround'], doing: 'xây lâu đài cát', say: ['Mẹ xem lâu đài của con này!', 'Đắp thêm cái tháp nữa đi.', 'Sóng tới, sóng tới kìa!'] }),
   st('rest', ['ngan', 'bach'], DAY, [[2.9, 71.3, 177], [21.6, 71.6, 178]], { loop: 'SitSun', doing: 'nằm ghế tắm nắng', say: ['Nắng đẹp quá...', 'Nằm thêm chút nữa thôi.'] }),
-  st('work', ['tin'], DAY, [[-23.4, 74.6, 0]], { tour: [[-23.4, 74.6, 0], [-14, 77, 0], [-4, 76.4, 0], [4, 74.6, 0]], doing: 'đi tuần cứu hộ', say: ['Mọi người đừng bơi ra xa nhé!', 'Nhớ bôi kem chống nắng nha.'] }),
+  st('work', ['tin'], DAY, [[-23.4, 74.6, 0]], { tour: [[-23.4, 74.6, 0], [-14, 77, 0], [-8, 71.6, 0], [5, 72.6, 0]], doing: 'đi tuần cứu hộ', say: ['Mọi người đừng bơi ra xa nhé!', 'Nhớ bôi kem chống nắng nha.'] }),
   st('work', ['muoi'], DAY, [[-5.6, 65.7, 20]], { list: ['CallOut', 'Serve', 'Present', 'Idle3'], doing: 'bán kem', say: ['Kem dừa mát lạnh đây!', 'Một cây kem chứ bạn nhỏ?'], seller: true }),
-  st('stroll', ['vu', 'chau'], [[7, 12.5]], [[-20, 77.2], [-20, 76.4]], { path: [[-22, 76.4], [-3, 78], [16, 76.2], [-3, 78]], pair: true, doing: 'đi dạo mép nước', say: ['Nước mát ghê!', 'Mình chụp chung tấm hình đi.'] }),
+  st('stroll', ['vu', 'chau'], [[7, 12.5]], [[-20, 77.2], [-20, 76.4]], { path: [[-40, 75.8], [-22, 76.4], [-15, 76.6], [-22, 76.4]], pair: true, doing: 'đi dạo mép nước', say: ['Nước mát ghê!', 'Mình chụp chung tấm hình đi.'] }),
   // tối: đốt lửa trại trên cát
   st('chat', ['dat', 'han', 'kha', 'truc', 'ngan', 'tin'], [[18.2, 23]], around(-17, 72.6, 1.75, 6, 180), { loop: 'SitGround', doing: 'quây quần bên lửa trại', say: ['Kể chuyện ma đi!', 'Khoai chín chưa nhỉ?', 'Nghe tiếng sóng thích thật.'] }),
   // ---- bến cá: ba cầu tàu đều có người câu, có quầy hải sản
@@ -121,11 +121,11 @@ export const STAGE = [
   st('shop', ['mai', 'vy', 'ngoc'], [off(8, 12.6)], visit('flowers', 'tea', 'bread'), { tour: visit('flowers', 'tea', 'bread', 'food'), doing: 'dạo phố ngày nghỉ', say: ['Bộ kia xinh quá kìa!', 'Mua bó hoa tặng mẹ nhé.', 'Lát ra vườn hoa đi.'] }),
   st('chat', ['vy', 'ngoc', 'hieu', 'thu'], [off(12.8, 17.9)], around(86, 28, 1.5, 4, 180), { loop: 'SitGround', doing: 'ngồi ngắm hoa cùng bạn', say: ['Hoa rơi đẹp quá.', 'Chụp chung tấm nào!', 'Giá mà ngày nào cũng nghỉ.'] }),
   st('stroll', ['sau', 'phuong'], [off(14, 17.9)], [[-20, 51.4], [-21, 51.4]], { path: [[-40, 51.4], [28, 51.4], [-10, 51.4]], pair: true, doing: 'đi dạo cùng nhau', say: ['Mình già rồi mà vẫn thích đi thế này.', 'Gió biển hôm nay dễ chịu ghê.'] }),
-  st('view', ['sau'], [wk(8, 16.5)], [[-84, 56.5, 0]], { tour: [[-84, 56.5, 0], [-88, 66, -40], [-83.2, 60, 90]], list: ['Look', 'Think', 'Look2', 'Stretch'], doing: 'trông hải đăng', say: ['Tàu cá về đông đấy.', 'Đèn này tôi lau mỗi sáng.'] }),
+  st('view', ['sau'], [wk(8, 16.5)], [[-84, 56.5, 0]], { tour: [[-84, 56.5, 0], [-88, 58, -40], [-83.2, 60, 90]], list: ['Look', 'Think', 'Look2', 'Stretch'], doing: 'trông hải đăng', say: ['Tàu cá về đông đấy.', 'Đèn này tôi lau mỗi sáng.'] }),
   // ---- chạy bộ, dắt chó, đi làm: có đi ngang đường tàu nên phải chờ tàu qua
   st('exercise', ['khoa', 'yen'], [[5, 11.8], [16.2, 19.6]], [[-20, 51.4], [-21, 51.4]], { path: [[14, 51.4], [14, 63.8], [-16, 63.5], [-44.2, 63.2], [-43.9, 51.4], [-16, 51.4]], run: true, pair: true, jog: true, doing: 'chạy bộ ven biển', say: ['Giữ nhịp thở nhé!', 'Thêm một vòng nữa thôi!'] }),
   st('stroll', ['phuc'], [[5, 11.8], [15.8, 20]], [[-43.9, 22]], { path: [[-43.9, 22], [-43.9, 50], [-44, 63.5], [-20, 64], [14, 63.8], [14, 40], [-20, 20]], doing: 'dắt chó Mực đi dạo', say: ['Mực, đi chậm thôi!', 'Ngoan lắm, đi tiếp nào.'] }),
-  st('stroll', ['my'], [[6, 12], [15.5, 19.6]], [[-40, 20]], { path: [[-40, 20], [8, 20], [14, 9], [-20, 2.3], [-60, 3], [-60, 12]], doing: 'dắt chó Bông đi dạo', say: ['Bông ơi, đừng kéo chị!', 'Bông chào mọi người đi nào.'] }),
+  st('stroll', ['my'], [[6, 12], [15.5, 19.6]], [[-40, 20]], { path: [[-40, 20], [8, 20], [-20, 2.3], [-60, 3], [-60, 12]], doing: 'dắt chó Bông đi dạo', say: ['Bông ơi, đừng kéo chị!', 'Bông chào mọi người đi nào.'] }),
   st('rest', ['lam'], [wk(6, 9.3), wk(16.2, 18.7)], [[24, 61.2, 180]], { list: ['Look', 'Idle2', 'Think', 'Yawn'], doing: 'đợi tàu ở ga', say: ['Tàu sắp tới rồi.', 'Hôm nay họp lúc chín giờ...'] }),
 ];
 export const ALL_SPOTS = [...SPOTS, ...STAGE];

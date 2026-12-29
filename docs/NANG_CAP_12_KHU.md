@@ -142,3 +142,12 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - `worlds.js`: danh sách năm thế giới. Mở một thế giới mới thì đổi `open`. Tranh thẻ trong World Atlas vẽ bằng `tools/ve_tranh.cjs`, riêng thẻ The Island chụp từ thế giới.
 - `progress.js`: chỗ đứng gần nhất, lưu trong trình duyệt, dùng cho Continue Journey.
 - `spots.js`: sáu điểm tới trong Cài đặt và cảnh mở đầu ở bãi biển, có máy bay đỏ bay ngang (`plane.pass`). Thay cho mở đầu trong phòng ngủ.
+
+## Màn hình dọc, bầu trời tự hồi phục, nhịp ra ngoài của dân làng
+
+- Màn hình dọc có tranh riêng `bia-doc.webp` ghép từ chính tranh gốc: giữ nguyên cô gái, bỏ bảng tên vẽ sẵn, nối thêm trời và hoa phía trên. Logo (`logo.webp`), tên người chơi và ba nút tròn nằm trên cùng, các nút chính ở nửa dưới. Màn hình ngang không đổi.
+- Bầu trời tô một lần vào hộp trời. `sky.js` soi lại một điểm ảnh mỗi mặt sau khi tô, khi vào thế giới, khi quay lại thẻ và 7 giây một lần; thấy đen thì tô lại và nạp lại mây. Trong lúc chờ, shader tự tô màu trời theo công thức nên không bao giờ đen. Dải sau thanh trạng thái theo màu trời (`theme-color`).
+- `life/presence.js`: phần dân làng ở ngoài trời theo giờ, mỗi người ra vào qua cửa một căn nhà thật. Vừa vào chỉ có khoảng 1/7 số người, đủ dần trong 5 phút. Bãi biển trống khoảng một phút đầu; nhóm đầu tiên đứng sau thanh chắn, đợi một chuyến tàu qua rồi mới sang. Chơi chung thì chỉ theo giờ.
+- Người chưa dựng hình đầy đủ vẫn đi trên đúng con đường (`roam`) và được vẽ gộp trong một lượt (`figure.js`, 566 tam giác mỗi người, tới 230 m).
+- `QUIET` trong `presence.js`: năm điểm ngắm cảnh và chỗ xuất hiện, không ai có chỗ đứng trong 8,5 m. `tests/presence.test.mjs` kiểm lại điều này.
+- `life/greet.js`: cách 75 tới 170 giây có một người chạy tới chào to rồi đi.

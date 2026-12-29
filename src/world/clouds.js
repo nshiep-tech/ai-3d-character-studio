@@ -82,7 +82,8 @@ export function cloudAt(slot, now) {
 /** Các khối mây thật: mỗi khối một tấm ở rất xa, tự trôi theo cloudAt; cùng cách tô nắng với hộp trời. */
 export class Clouds {
   constructor(U, count, size) {
-    const A = cloudAtlas(size), tex = new THREE.DataTexture(A.data, A.w, A.h); Object.assign(tex, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, needsUpdate: true }); tex.onUpdate = () => { tex.image.data = null; }; // đã lên card thì bỏ bản trong máy
+    const A = cloudAtlas(size), tex = new THREE.DataTexture(A.data, A.w, A.h); Object.assign(tex, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, needsUpdate: true }); const free = tex.onUpdate = () => { tex.image.data = null; tex.onUpdate = null; }; // đã lên card thì bỏ bản trong máy
+    this.refill = () => { tex.dispose(); tex.image.data = cloudAtlas(size).data; tex.onUpdate = free; tex.needsUpdate = true; }; // card làm mất thì vẽ lại từ đầu
     const g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(1, 1); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv); g.instanceCount = count; this.count = count;
     for (const [k, n] of [['pose', 4], ['look', 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(count * n), n).setUsage(THREE.DynamicDrawUsage)); this.g = g;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { ...U, uAtlas: { value: tex } },

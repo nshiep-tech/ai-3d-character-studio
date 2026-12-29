@@ -17,7 +17,7 @@ export function ballMesh(kind, r) {
 const cyl = (a, b, h, y, c) => paintAll(new THREE.CylinderGeometry(a, b, h, 14).translate(0, y + h / 2, 0), c);
 const SHAPES = { cone: () => mergeGeometries([paintAll(new THREE.BoxGeometry(0.36, 0.03, 0.36).translate(0, 0.015, 0), '#ff7a3c'), cyl(0.09, 0.14, 0.2, 0.03, '#ff7a3c'), cyl(0.065, 0.09, 0.12, 0.23, '#ffffff'), cyl(0.02, 0.065, 0.17, 0.35, '#ff7a3c')]), pail: () => mergeGeometries([cyl(0.13, 0.095, 0.22, 0, '#4f9be0'), cyl(0.14, 0.14, 0.03, 0.21, '#ffffff')]), box: () => mergeGeometries([paintAll(new THREE.BoxGeometry(0.42, 0.34, 0.34).translate(0, 0.17, 0), '#d9b07a'), paintAll(new THREE.BoxGeometry(0.424, 0.344, 0.07).translate(0, 0.17, 0), '#f0d9a8')]) };
 export const LOOSE = [['beach', 0.21, -4, 73.4], ['beach', 0.21, 17.4, 71], ['beach', 0.2, -25, 73], ['beach', 0.17, -61, 15.5], ['basket', 0.12, 1.5, -21], ['football', 0.11, -14.5, -28],
-  ['cone', 0.2, -13.2, -19.4], ['cone', 0.2, -10.6, -18.6], ['cone', 0.2, -2.6, -18.6], ['cone', 0.2, 0.4, -19.4], ['pail', 0.15, -13.4, 76.4], ['pail', 0.15, 1.2, 71.6], ['box', 0.24, 96, 70.2], ['box', 0.24, 96.7, 70.5], ['box', 0.24, 84.4, 70.4]];
+  ['cone', 0.2, -13.2, -19.4], ['cone', 0.2, -10.6, -18.6], ['cone', 0.2, -2.6, -18.6], ['cone', 0.2, 0.4, -19.4], ['pail', 0.15, -38.6, 76.2], ['pail', 0.15, 1.2, 71.6], ['box', 0.24, 96, 70.2], ['box', 0.24, 96.7, 70.5], ['box', 0.24, 84.4, 70.4]];
 
 export class Loose {
   constructor(w) { this.w = w; this.items = null; }
