@@ -105,7 +105,7 @@ export const ball = (cx, cy, cz, rx, ry = rx) => r => {
 
 /** Nước sông, hồ: nhìn thẳng xuống thì trong, thấy đáy và cá; nhìn xiên thì soi trời. Mặt gợn là tổng nhiều sóng nhỏ, sóng nào mảnh hơn điểm ảnh thì tự tắt nên không rối hình ở xa.
  *  river: hai bờ cong theo tâm sông, có dòng chảy; oval [x, z, rx, rz]: hồ bầu dục. */
-export function waterMaterial({ deep, shallow, opacity = 0.92, river = null, oval = null }) {
+export function waterMaterial({ deep, shallow, opacity = 0.92, river = null, oval = null, run = false }) {
   const bank = river ? `abs(vW.x - (${river.x.toFixed(2)} + ${river.a.toFixed(2)} * sin(vW.z * ${river.k.toFixed(3)}))) / ${river.half.toFixed(2)}` : oval ? `length((vW.xz - vec2(${oval[0].toFixed(2)}, ${oval[1].toFixed(2)})) / vec2(${oval[2].toFixed(2)}, ${oval[3].toFixed(2)}))` : '.4';
   return new THREE.ShaderMaterial({
     transparent: true, fog: true, depthWrite: false,
@@ -120,7 +120,7 @@ export function waterMaterial({ deep, shallow, opacity = 0.92, river = null, ova
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
       void main() {
-        vec2 q = vW.xz; q.y -= uT * ${river ? '.34' : '0.'}; vec3 E = cameraPosition - vW; float far = length(E), px = far * .0016; vec3 v = E / far; vec2 warp = vec2(n(q * .7 + uT * .08), n(q * .7 + 9. - uT * .07)) - .5;
+        vec2 q = vW.xz; q.y -= uT * ${river || run ? '.34' : '0.'}; vec3 E = cameraPosition - vW; float far = length(E), px = far * .0016; vec3 v = E / far; vec2 warp = vec2(n(q * .7 + uT * .08), n(q * .7 + 9. - uT * .07)) - .5;
         vec2 sl = vec2(0.); float A = .055, k = 1.9; for (int i = 0; i < 7; i++) { float a = float(i) * 2.4 + .6; vec2 d = vec2(cos(a), sin(a)); sl += d * A * k * cos(dot(d, q + warp * 1.6) * k + uT * sqrt(k) * 1.5 + a * 5.) * (1. - smoothstep(.12, .5, px * k)); A *= .62; k *= 1.55; }
         vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float fres = .03 + .97 * pow(1. - clamp(dot(v, N), 0., 1.), 4.2);
         float e = clamp(${bank}, 0., 1.05), deepK = 1. - smoothstep(.45, 1., e);
@@ -130,7 +130,7 @@ export function waterMaterial({ deep, shallow, opacity = 0.92, river = null, ova
         sky = mix(sky, sky * vec3(.55, .68, .55), smoothstep(.42, .0, R.y) * smoothstep(.45, .95, e) * .6); // bóng cây hai bờ
         c = mix(c * uDim, sky * mix(.5, 1., uDim), fres); float s = max(dot(R, normalize(uSun)), 0.); c += uSunCol * (smoothstep(.985, .996, s) * .9 + pow(s, 60.) * .22) * uDim;
         float ed = smoothstep(.93, 1., e + (n(q * 3.) - .5) * .07) * step(.41, e); c = mix(c, vec3(.95, 1., 1.) * mix(.4, 1., uDim), ed * .35 * step(.45, n(q * 5. + uT * .4)));
-        ${river ? 'float st = n(vec2(q.x * 3.2, q.y * .5)) * .6 + n(vec2(q.x * 8., q.y * 1.1)) * .4; c = mix(c, vec3(.95, 1., 1.) * mix(.4, 1., uDim), smoothstep(.80, .9, st) * .22);' : ''}
+        ${river || run ? 'float st = n(vec2(q.x * 3.2, q.y * .5)) * .6 + n(vec2(q.x * 8., q.y * 1.1)) * .4; c = mix(c, vec3(.95, 1., 1.) * mix(.4, 1., uDim), smoothstep(.80, .9, st) * .22);' : ''}
         gl_FragColor = vec4(c, clamp(mix(.2 + .24 * deepK, 1., fres * 1.25 + smoothstep(10., 60., far) * .62), 0., uOpacity + .08));
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -150,7 +150,7 @@ export function seaMaterial(height, rect, level, calm = false) {
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uH: { value: null }, uR: { value: new THREE.Vector4(...rect) }, uLevel: { value: level }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: C('#d9f0ff') }, uSunCol: { value: C('#fff3dd') }, uDim: { value: 1 }, uWave: { value: calm ? 0 : 1 }, uT: { value: 0 } }]),
     vertexShader: `varying vec3 vW; varying float vUp; ${wave}
       #include <fog_pars_vertex>
-      void main() { vec4 w = modelMatrix * vec4(position, 1.); float k = smoothstep(260., 120., abs(w.x)) * smoothstep(84., 105., w.z) * smoothstep(300., 180., w.z), d = depth(w.xz);
+      void main() { vec4 w = modelMatrix * vec4(position, 1.); float k = smoothstep(260., 120., abs(w.x)) * smoothstep(300., 180., abs(w.z)), d = depth(w.xz); k *= smoothstep(1.2, 5., d);
         float f = fract(march(w.xz, d)), roll = smoothstep(.0, .16, f) * smoothstep(.62, .16, f) * smoothstep(.12, .8, d) * smoothstep(4.2, 1.7, d) * smoothstep(300., 200., abs(w.x)) * uWave;
         vUp = roll; w.y += .3 * roll + k * (.17 * sin(w.z * .33 + uT * 1.1 + w.x * .06) + .09 * sin(w.x * .41 - uT * .9 + w.z * .2)); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>

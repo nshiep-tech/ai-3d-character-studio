@@ -1,6 +1,6 @@
 // Vị trí công trình, cây, đèn, cầu, tường rào của chín khu. Thuần dữ liệu, số giả ngẫu nhiên có hạt giống cố định.
 import { DETAILS, GIRTH } from './detailplan.js';
-import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, BUND, FALLS, TUNNEL, CABLE, CANAL, DOCKS, GUTTERS } from './layout.js';
+import { ROADS, PLAZAS, ZONES, MODULES, RESERVED, WATER, HILL, HEADLAND, LIGHTHOUSE, LEVEL, shoreline, toWorldRect, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE, PASS, LOOKOUT, DAISY, PADDY, BUND, FALLS, TUNNEL, LIFTS, DECKS, KENH, kenhGap, brookBridge, CANAL, DOCKS, GUTTERS } from './layout.js';
 import { groundHeight, waterLevel, slope as slopeAt } from './terrain.js';
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -39,7 +39,7 @@ export const WALLS = [
   ...[[-18, -6], [-29.5, -17.5], [-51, -39.5], [-62, -50]].flatMap(([a, b]) => [[-49.2, 1], [-42.8, -1]].flatMap(([x]) => [wall('block', 1.25, x, a + 0.4, x, (a + b) / 2 - 1), wall('block', 1.25, x, (a + b) / 2 + 1, x, b - 0.4)])),
   wall('school', 1.5, -22, -5, 11, -5), wall('school', 1.5, 17, -5, 35.3, -5), wall('school', 1.5, -22, -50, -22, -5), wall('school', 1.5, 35.3, -50, 35.3, -5),
   wall('rail', 1, -60, 61.6, -49, 61.6), wall('rail', 1, -43, 61.6, 11.6, 61.6), wall('rail', 1, 16.4, 61.6, 18.2, 61.6),
-  wall('rail', 1, 39.2, -58, 39.2, -15), wall('rail', 1, 39.2, -13, 39.2, -4), wall('rail', 1, 39.2, 4, 39.2, 34), wall('rail', 1, 53, -38, 53, -4), wall('rail', 1, 53, 4, 53, 34),
+  wall('rail', 1, 39.2, -58, 39.2, -15), wall('rail', 1, 39.2, -13, 39.2, -4), wall('rail', 1, 39.2, 4, 39.2, 34), wall('rail', 1, 53, -38, 53, -12.4), wall('rail', 1, 53, 4, 53, 34),
   // rào hộ lan trắng: mép đường biển phía đường tàu, sau mương nước
   wall('guard', 0.72, -42.6, 56.35, 10.6, 56.35), wall('guard', 0.72, 23, 56.35, 36.4, 56.35), wall('guard', 0.72, 57, 56.35, 63.4, 56.35), wall('guard', 0.72, 68.6, 56.35, 101, 56.35),
   wall('guard', 0.62, -41.4, 5.5, -28.4, 5.5), wall('guard', 0.62, -23.6, 5.5, 8.4, 5.5), wall('guard', 0.62, 19.6, 5.5, 33.6, 5.5),
@@ -48,7 +48,7 @@ export const WALLS = [
 
 export const PAVILIONS = [{ zone: 'park', x: -97, z: 21.5, name: 'Đình bên hồ' }];
 /** Hầm cổng torii dọc hai đoạn đầu đường mòn lên đồi. */
-export const TORII = [[[72, 0], [70, -12], 0.2, 0.9, 10], [[70, -12], [64, -24], 0.12, 0.86, 9]].flatMap(([a, b, t0, t1, n]) => Array.from({ length: n }, (_, i) => { const t = t0 + (t1 - t0) * i / (n - 1); return { zone: 'forest', x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), half: i || a[1] ? 1.5 : 2 }; }));
+export const TORII = [[[72, 0], [72, -12], 0.262, 0.262, 0], [[72, -12], [64, -24], 0.03, 0.9, 12]].flatMap(([a, b, t0, t1, n]) => Array.from({ length: n }, (_, i) => { const t = t0 + (t1 - t0) * i / Math.max(1, n - 1); return { zone: 'forest', x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), half: i || a[1] ? 1.5 : 2 }; }));
 /** Chùa năm tầng trên sườn đồi, đứng cạnh núi Phú Sĩ khi nhìn từ đỉnh. */
 export const PAGODA = { x: 75.6, z: -19.5, half: 3.5, h: 15 };
 /** Dây cờ cá chép qua sông (z), giàn tử đằng, thuyền gỗ trên bãi: [x, z, góc]. */
@@ -59,13 +59,15 @@ export const DOOR = { x: -57, z: 70 };
 
 /** Cầu: sàn (bậc không quá 0,18 m) và lan can. rise > 0 là cầu vòng. */
 function bridge(id, axis, from, to, at, half, base, rise) {
-  const slabs = [], n = rise ? Math.ceil((to - from) / 0.7) : 1, rails = [], len = to - from;
+  const slabs = [], n = rise ? Math.ceil((to - from) / (to - from < 12 ? 0.45 : 0.7)) : 1, rails = [], len = to - from;
   for (let i = 0; i < n; i++) { const a = from + len * i / n, b = from + len * (i + 1) / n, y = base + 0.04 + rise * Math.sin(Math.PI * (i + 0.5) / n); slabs.push(axis === 'z' ? { x: [at - half, at + half], z: [a, b], y } : { x: [a, b], z: [at - half, at + half], y }); }
   for (const s of [-1, 1]) { const c = at + s * (half + 0.1), y = [base - 3, base + rise + 1.1]; rails.push(axis === 'z' ? { x: [c - 0.1, c + 0.1], z: [from + 1, to - 1], y } : { x: [from + 1, to - 1], z: [c - 0.1, c + 0.1], y }); }
   return { id, axis, from, to, at, half, base, rise, slabs, rails };
 }
 export const BRIDGES = [
   bridge('park-bridge', 'z', 13, 30, -72, 1.1, 0, 1.1), bridge('river-bridge', 'x', 37, 55, 0, 3.4, 0, 0.9), bridge('coast-bridge', 'x', 37, 55, 53.5, 2.9, LEVEL.terrace, 0),
+  // ba cầu gỗ cong bắc qua kênh thuyền: lối ven sông, đường mòn lên đồi, đường ra ruộng
+  ...[['kenh-song', 54.5, 1.2], ['kenh-doi', 72, 1.15], ['kenh-ruong', 108, 1.3]].map(([id, x, half]) => bridge(id, 'z', -12.1, -2.95, x, half, 0, 1)),
 ];
 /** Cầu tàu của bến cá, sàn -3,1 m. */
 export const PIERS = [62, 76, 90].map(x => ({ x: [x, x + 2.6], z: [71, 90], y: LEVEL.terrace - 0.1 }));
@@ -107,9 +109,9 @@ function trees() {
   }
   return l.filter(t => !open(t.x, t.z)).concat([['wild', 'broad', 112.6, -20.5, 1.5], ['sky', 'broad', 123.4, 36.6, 1.45], ['wild', 'broad', 146.5, -72.4, 1.4], ['wild', 'maple', 113.4, -33, 1.1], ['sky', 'sakura', 121.6, 26, 1.15]].map(([zone, kind, x, z, s]) => ({ zone, kind, x, z, s }))).filter(t => roadGap(t.x, t.z) > 0.55 && !moduleRects.some(q => inRect(t.x, t.z, q, 0.5)) && !HOUSES.some(h => inRect(t.x, t.z, houseRect(h), 0.5)));
 }
-export const TREES = trees().filter(t => !(Math.abs(t.z - TUNNEL.z) < 5 && (t.x > 53 && t.x < 61 || t.x > 104 && t.x < 116)) && !(t.x > 161 && t.z > 14 && t.z < 28) && !(t.x > 168 && t.z > -48 && t.z < 0) && !(Math.abs(t.z - CANAL.z) < 1.5 && t.x > 122));
+export const TREES = trees().filter(t => !(Math.abs(t.z - TUNNEL.z) < 5 && (t.x > 53 && t.x < 61 || t.x > 104 && t.x < 116)) && !(t.x > 161 && t.z > 14 && t.z < 28) && !(t.x > 168 && t.z > -48 && t.z < 0) && !(Math.abs(t.z - CANAL.z) < 1.5 && t.x > 122) && kenhGap(t.x, t.z) > 4.9 && segDist(t.x, t.z, [141, -17.6], [160, -18]) > 1.6 && segDist(t.x, t.z, [160, -18], [165, -17.4]) > 1.6 && segDist(t.x, t.z, [166, -46], [175, -46]) > 1.7 && segDist(t.x, t.z, [175, -46], [178.6, -44.4]) > 1.7 && segDist(t.x, t.z, [178.6, -44.4], [178.8, -39.5]) > 1.7 && !(Math.abs(t.x - 45) < 11 && t.z < -64) && !DECKS.some(d => inRect(t.x, t.z, d, 2.6)) && !LIFTS.some(l => l.pts.some(([x, , z]) => Math.hypot(t.x - x, t.z - z) < 4)) && !DOCKS.some(d => inRect(t.x, t.z, d.slab, 1.6)) && !(t.x > 150 && t.x < 173 && t.z > -8 && t.z < 20 && slopeAt(t.x, t.z) < 0.4));
 // lối mới (hầm, ga cáp treo) thêm sau khi trồng cây để cây khu cũ giữ nguyên chỗ
-for (const r of [{ id: 'tunnel-west', width: 2.4, kind: 'trail', points: [[53.6, -32], [56.7, -32]] }, { id: 'tunnel-east', width: 2, kind: 'trail', points: [[108.1, -32], [111.4, -32.2], [113.2, -33.6], [114.4, -36.2], [115.1, -40], [115.4, -43.4], [116, -46]] }, { id: 'cable-path', width: 1.8, kind: 'trail', points: [[166, -46], [173.5, -45.6], [178, -45.9]] }]) { ROADS.push(r); const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; HULL.push([Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]); }
+for (const r of [{ id: 'tunnel-west', width: 2.4, kind: 'trail', points: [[53.6, -32], [56.7, -32]] }, { id: 'tunnel-east', width: 2, kind: 'trail', points: [[108.1, -32], [111.4, -32.2], [113.2, -33.6], [114.4, -36.2], [115.1, -40], [115.4, -43.4], [116, -46]] }, { id: 'cable-path', width: 1.8, kind: 'trail', points: [[166, -46], [175, -46], [178.6, -44.4], [178.8, -39.5]] }, { id: 'dock-path', width: 1.6, kind: 'trail', points: [[141, -17.6], [160, -18], [165, -17.4]] }]) { ROADS.push(r); const X = r.points.map(p => p[0]), Z = r.points.map(p => p[1]), w = r.width / 2; HULL.push([Math.min(...X) - w, Math.max(...X) + w, Math.min(...Z) - w, Math.max(...Z) + w]); }
 /** Khối tán cây, để camera không chui vào lá. */
 export const CROWNS = TREES.map(t => ({ x: t.x, z: t.z, y: groundHeight(t.x, t.z) + 3.5 * t.s, r: 1.9 * t.s }));
 
@@ -137,7 +139,7 @@ export const STATUES = [['tri_thuc', -1, -12.4], ['anh_sang', 1, -12.4], ['kham_
 export const SHRINE = { x: 76, z: -53.8, yaw: 180 };
 export const LAMPS = [...along('main-road', 8, 20), ...along('shopping-street', 6, 13, -1), ...along('promenade', 5, 15), ...along('riverside-west', 6, 18, -1), ...along('school-axis', 13, 16, 1), ...along('school-front', 6, 13, -1), ...along('coast-road-east', 6, 16), ...along('park-loop', 7, 15, -1), ...along('garden-ring', 3, 9, -1), ...along('lighthouse-path', 5, 11)].filter(l => clear(l.x, l.z));
 /** Cột điện: các tuyến có dây nối. */
-export const POLE_LINES = [along('res-street', 4, 14, -1), along('sea-street', 6, 14, -1), along('shopping-street', 3, 17, 1), along('coast-road', 6, 17, -1), along('main-road', 14, 22, -1), along('farm-lane', 5, 13).filter(p => p.x > 139 && p.z < -20)].map(l => l.filter(p => clear(p.x, p.z)));
+export const POLE_LINES = [along('res-street', 4, 14, -1), along('sea-street', 6, 14, -1), along('shopping-street', 3, 17, 1), along('coast-road', 6, 17, -1), along('main-road', 14, 22, -1), along('farm-lane', 5, 13).filter(p => p.x > 139 && p.z < -20).map(p => ({ ...p, x: p.x > 141 ? 144 : 138 }))].map(l => l.filter(p => clear(p.x, p.z)));
 
 /** Lan can hiên nhà bên biển, hở ở bậc xuống bãi cát. */
 export const SEA_RAILS = [[[-37.3, -25.2], [75.4, 75.4]], [[-25.2, -25.2], [71.6, 75.4]], [[-25.2, -25.2], [65.6, 70.2]], [[-37.3, -37.3], [73.3, 75.4]]];
@@ -149,7 +151,7 @@ export const BENCHES = [
 ];
 
 /** Đài ngắm cảnh: lan can vòng cung phía biển, quán trà nhỏ, ống nhòm. */
-export const LOOK_RAIL = Array.from({ length: 41 }, (_, i) => { const a = -1.75 + i / 40 * 3.5; return [LOOKOUT.x + Math.sin(a) * 6.7, LOOKOUT.z + Math.cos(a) * 6.7]; }), TEAHOUSE = [160.6, 24.6, -35], SCOPE = [155.2, 34.6];
+export const LOOK_RAIL = Array.from({ length: 41 }, (_, i) => { const a = -1.75 + i / 40 * 3.5; return [LOOKOUT.x + Math.sin(a) * 6.7, LOOKOUT.z + Math.cos(a) * 6.7]; }), TEAHOUSE = [161.2, 31.4, -80], SCOPE = [155.2, 34.6];
 /** Quán nhỏ sơn xanh bên bãi biển (mặt tiền nhìn về phía tây), tường hồng leo trong vườn hoa. */
 export const CAFE = { x: 29.2, z: 68, w: 5.4, d: 4.4 }, ROSES = { x: [56.6, 70.4], z: 19.25, h: 2 };
 /** Nhà nông bên ruộng: [x, z, góc]. */
@@ -176,16 +178,17 @@ export function outdoorColliders() {
   for (let i = 1; i < PASS_RAIL.length; i++) for (const t of [0, 0.34, 0.67]) post(PASS_RAIL[i - 1][0] + (PASS_RAIL[i][0] - PASS_RAIL[i - 1][0]) * t, PASS_RAIL[i - 1][1] + (PASS_RAIL[i][1] - PASS_RAIL[i - 1][1]) * t, 0.14, 0.9); for (const [x, z] of PASS_MIRRORS) post(x, z, 0.08); for (const [x, z] of LOOK_RAIL) post(x, z, 0.22, 1.05); post(TEAHOUSE[0], TEAHOUSE[1], 1.7, 3); post(SCOPE[0], SCOPE[1], 0.16, 1.4);
   { const S = SEA_HOUSE, y = [S.floor - 0.5, S.floor + 0.95]; boxes.push({ ...S.base, y: [-7, S.floor - 0.2] }); for (const [x, z] of SEA_RAILS) boxes.push({ x: [x[0] - 0.05, x[1] + 0.05], z: [z[0] - 0.05, z[1] + 0.05], y }); }
   boxes.push({ x: [CAFE.x - CAFE.d / 2, CAFE.x + CAFE.d / 2], z: [CAFE.z - CAFE.w / 2, CAFE.z + CAFE.w / 2], y: [-6, 1.5] }, { x: ROSES.x, z: [ROSES.z - 0.15, ROSES.z + 0.15], y: [-1, 2] });
-  for (const [x, z] of FARMS) post(x, z, 3.4, 5); for (const s of [-1, 1]) post(FALLS.x + 0.6, FALLS.z + s * 2.6, 1.3, 6); post(FALLS.x + 1.6, FALLS.z, 1.4, 6);
+  for (const [x, z] of FARMS) post(x, z, 3.4, 5); for (const s of [-1, 1]) boxes.push({ x: [brookBridge.x[s < 0 ? 0 : 1] - 0.06, brookBridge.x[s < 0 ? 0 : 1] + 0.06], z: [brookBridge.z[0] + 0.7, brookBridge.z[1] - 0.7], y: [1, 3.9] }); for (const s of [-1, 1]) post(FALLS.x + 0.6, FALLS.z + s * 2.6, 1.3, 6); post(FALLS.x + 1.6, FALLS.z, 1.4, 6);
   post(DOOR.x - 0.7, DOOR.z, 0.12, 2); post(DOOR.x + 0.7, DOOR.z, 0.12, 2);
   for (const s of STALLS) boxes.push({ x: [s.x - 0.85, s.x + 0.85], z: [s.z - 0.28, s.z + 0.28], y: [-1, 1] }); post(NET.x, NET.z[0], 0.05, 2.2); post(NET.x, NET.z[1], 0.05, 2.2); post(ICECREAM[0], ICECREAM[1], 0.45, 1.2); post(EASEL[0], EASEL[1], 0.15, 1.5); for (const x of [87.2, 92.8]) boxes.push({ x: [x - 0.9, x + 0.9], z: [68, 68.6], y: [-4, -2] });
   for (const b of BRIDGES) boxes.push(...b.rails);
   for (const [a, b] of [[57, 62], [64.6, 76], [78.6, 90], [92.6, 104]]) boxes.push({ x: [a, b], z: [72, 72.3], y: [-9, -2.4] }); // gờ mép bến, hở ở lối ra cầu tàu
   { const T = TUNNEL, [a, b] = T.x, h = T.half; for (const s of [-1, 1]) { const z = v => (s > 0 ? [T.z + h, T.z + v] : [T.z - v, T.z - h]); boxes.push({ x: [a + 1.6, b - 1.6], z: z(h + 0.5), y: [-2, T.high + 0.1] }, { x: [a - 0.6, a + 2], z: z(4.4), y: [-2, T.lid + 1.5] }, { x: [b - 2, b + 0.6], z: z(4.4), y: [-2, T.lid + 1.5] }); } boxes.push({ x: [a + 1.8, b - 1.8], z: [T.z - h, T.z + h], y: [T.high - 0.05, T.high + 0.2] }); for (const x of [a + 1.95, b - 1.95]) boxes.push({ x: [x - 0.12, x + 0.12], z: [T.z - 4.2, T.z + 4.2], y: [T.high, T.lid + 1.5] }); } // hầm: tường, vòm, lan can trên miệng
-  { const C = CABLE; for (const x of C.foot.x) boxes.push({ x: [x - 0.08, x + 0.08], z: [C.foot.z[0] + 0.1, C.foot.z[1]], y: [0, 1.2] }); post(C.mast[0], C.mast[2], 1.9, 12); boxes.push({ x: [170.3, 170.5], z: C.deck.z, y: [C.deck.y - 0.5, C.deck.y + 1.1] }); }
+  for (const l of LIFTS) { l.pts.forEach(([x, , z]) => post(x, z, 1.9, 12)); for (const [g, side] of [[l.a, l.id !== 'dong'], [l.b, l.id !== 'doi']]) { const d = g.deck, y = [g.y - 0.5, g.y + 1.1], dx = g.dir[0]; // lan can hai bên và mép trước; lưng ga để trống
+    if (dx) for (const z of d.z) boxes.push({ x: d.x, z: [z - 0.08, z + 0.08], y }); else for (const x of d.x) boxes.push({ x: [x - 0.08, x + 0.08], z: side ? d.z : [d.z[0], d.z[0] + 1.6], y }); } }
   for (const x of CANAL.x) boxes.push({ x: [x[0] - 0.1, x[1] + 0.1], z: [CANAL.z - 0.9, CANAL.z + 0.9], y: [-1, 0.42] });
   for (const s of STATUES) post(s.x, s.z, 0.5, 3);
   for (const g of GUTTERS) boxes.push({ x: [g.x[0] - 0.1, g.x[1] + 0.1], z: [g.z[0] - 0.1, g.z[1] + 0.1], y: [-1, 1.2] });
-  return { boxes, slabs: [...PADDY.bunds.map(b => ({ x: b.x, z: b.z, y: BUND })), { ...CABLE.foot }, { ...CABLE.deck }, ...DOCKS.flatMap(d => [d.jetty, d.slab].filter(Boolean)), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
+  return { boxes, slabs: [...PADDY.bunds.map(b => ({ x: b.x, z: b.z, y: BUND })), ...DECKS.map(d => ({ ...d })), { ...brookBridge }, ...DOCKS.flatMap(d => [d.slab]), ...BRIDGES.flatMap(b => b.slabs), ...PIERS, STATION, ...SEA_HOUSE.decks.map(d => ({ ...d, y: SEA_HOUSE.floor - 0.02 })), ...SEA_HOUSE.steps, ...SEA_HOUSE.beach] };
 }
 export { shoreline, HEADLAND };

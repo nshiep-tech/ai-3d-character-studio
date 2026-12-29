@@ -41,7 +41,7 @@ export class People {
   train(x) { const t = this.rail; if (!t) return false; const d = (x - t.x + 6) * t.dir; return d > -14 && d < 42 && t.x > -78 && t.x < 116; }
   /** Ngày tự trôi: giờ trời theo nhịp sống của làng; chỉ dùng khi chơi một mình. */
   get flow() { return this.auto && this.story ? skyAt((this.town.n % TICKS) / TICKS) : null; }
-  get hour() { const w = this.flow; if (w && w[0] === this.time()) { const [a, d] = HOURS[w[0]]; return a + d * w[1]; } const [a, d] = HOURS[this.time()]; return a + d * (this.town.n ?? 0) % 150 / 150; }
+  get hour() { const w = this.flow; if (w && w[0] === this.time()) { const [a, d] = HOURS[w[0]]; return a + d * w[1]; } const [a, d] = HOURS[this.time()]; return a + d * ((this.town?.n ?? performance.now() / 2000) % 150) / 150; }
   /** Bật hoặc tắt. count: số cư dân. Lần đầu mới tải trọng số và dựng người, từng người một. */
   async set(on, count = this.max) {
     count = Math.max(1, Math.min(LIMIT, Math.round(count) || 10)); this.on = on; this.max = count; try { localStorage.setItem(KEY, JSON.stringify({ on, count, v: 2 })); } catch { /* chế độ riêng tư */ } this.group.visible = on; if (!on) return this.changed?.();

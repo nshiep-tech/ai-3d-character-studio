@@ -1,7 +1,7 @@
 // Loại bề mặt và màu đất tại một điểm. Mặt đất vẽ tay, cỏ, hoa dại và địa hình xa cùng hỏi một chỗ này.
 import * as THREE from 'three';
-import { LAKE, ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, TUNNEL, shoreline, TRACK, SCHOOL_COURT, inGutter } from './layout.js';
-import { rawHeight, slope } from './terrain.js';
+import { LAKE, ZONES, RESERVED, WATER, HILL, HEADLAND, LEVEL, RAIL, MASTER_WORLD_LAYOUT as MW, LOOKOUT, PADDY, TUNNEL, shoreline, TRACK, SCHOOL_COURT, inGutter, kenhGap, DECKS } from './layout.js';
+import { rawHeight, slope, brookAt } from './terrain.js';
 import { inRect, roadGap, moduleRects, HOUSES, houseRect, BUILDINGS, SEASONS } from './props.js';
 
 const area = id => ZONES.find(z => z.id === id), RES = area('residential'), F = area('flower');
@@ -9,8 +9,10 @@ const PAVED = [{ x: [-43.4, 34.4], z: [15.8, 24.2] }, { x: [57, 104], z: [56, 72
 /** Trong đường chạy hình bầu dục, nới thêm pad mét. */
 export const onTrack = (x, z, pad = 0) => Math.hypot(x - TRACK.x, Math.max(0, Math.abs(z - TRACK.z) - (TRACK.rz - TRACK.rx))) < TRACK.rx + pad;
 export function surface(x, z) {
-  const inside = x > -108 && x < MW.bounds.x[1] && z > -74 && z < 98, steep = inside && (z > 44 && x < -58 || x > 107) ? slope(x, z) : 0;
-  if (!inside && z < 34 && rawHeight(x, z) < LAKE.level + 0.55 && Math.abs(x - 46) + Math.abs(z + 74) > 14) return 'shore';
+  const inside = x > -108 && x < MW.bounds.x[1] && z > -74 && z < 98, steep = inside && (z > 44 && x < -58 || x > 107 && kenhGap(x, z) > 4) ? slope(x, z) : 0;
+  if (!inside && z < 60) { const h = rawHeight(x, z), sl = Math.hypot(rawHeight(x + 0.7, z) - rawHeight(x - 0.7, z), rawHeight(x, z + 0.7) - rawHeight(x, z - 0.7)) / 1.4; if (h > LEVEL.sea - 0.6 && sl > 0.85) return 'rock'; if (h < LAKE.level + 1.1) return 'shore'; return sl > 0.62 ? 'forest' : 'grass'; }
+  if (inside && z < -62 && Math.abs(x - 45) < 14 && slope(x, z) > 0.8) return 'rock';
+  if (kenhGap(x, z) < 3.6 && rawHeight(x, z) < -0.5 || x > 48 && x < 66 && Math.abs(z + 46) < 6 && brookAt(x, z)[0] < brookAt(x, z)[2] + 0.5) return 'mud';
   if (steep > 0.95) return Math.abs(z - TUNNEL.z) < 12 && x > 98 && x < 116 ? 'forest' : 'rock';
   if (inRect(x, z, PADDY) && PADDY.plots.some(p => inRect(x, z, p))) return 'paddy';
   if (x > 107 && x < 214 && z > -30) { const h = rawHeight(x, z); if (Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z) < LOOKOUT.r) return 'pave'; return h < LEVEL.sea + 1.6 && z > 60 ? 'sand' : steep > 0.62 ? 'forest' : 'grass'; }
@@ -37,4 +39,4 @@ export function groundColor(x, z, out = new THREE.Color()) {
 }
 /** Chỗ trống mọc được cỏ, hoa. */
 const solid = [...moduleRects, ...BUILDINGS, ...HOUSES.map(houseRect)];
-export const grassy = (x, z, pad = 0.15) => { const s = surface(x, z); return (s === 'grass' || s === 'forest') && roadGap(x, z) > pad && !inGutter(x, z, 0.16 + pad * 0.5) && !solid.some(q => inRect(x, z, q, pad)) && !(inRect(x, z, F) && SEASONS.some(q => inRect(x, z, q, 0.2))); };
+export const grassy = (x, z, pad = 0.15) => { const s = surface(x, z); return (s === 'grass' || s === 'forest') && roadGap(x, z) > pad && !inGutter(x, z, 0.16 + pad * 0.5) && kenhGap(x, z) > 4.15 + pad * 0.5 && !DECKS.some(d => inRect(x, z, d, 0.1)) && !solid.some(q => inRect(x, z, q, pad)) && !(inRect(x, z, F) && SEASONS.some(q => inRect(x, z, q, 0.2))); };

@@ -13,16 +13,16 @@ import { LITE, SMALL } from './quality.js';
 
 /** Cắt mặt đất ở lòng mương: ô lưới nào chạm mương thì bỏ, thay bằng các mảnh nằm ngoài lòng mương. */
 export function trench(g, B) {
-  const p = g.attributes.position, uv = g.attributes.uv, P = [...p.array], U = [...uv.array], N = [...g.attributes.normal.array], W = B.x[1] - B.x[0], D = B.z[1] - B.z[0], cell = v => Math.floor(v / 2 + 1e-6), cut = new Set();
+  const p = g.attributes.position, uv = g.attributes.uv, P = [...p.array], U = [...uv.array], N = [...g.attributes.normal.array], K = g.attributes.color ? [...g.attributes.color.array] : null, W = B.x[1] - B.x[0], D = B.z[1] - B.z[0], cell = v => Math.floor(v / 2 + 1e-6), cut = new Set();
   for (const q of GUTTERS) for (let i = cell(q.x[0]); i <= cell(q.x[1] - 1e-3); i++) for (let j = cell(q.z[0]); j <= cell(q.z[1] - 1e-3); j++) cut.add(i + ',' + j);
   const o = g.index.array, keep = []; for (let i = 0; i < o.length; i += 3) { const x = (p.getX(o[i]) + p.getX(o[i + 1]) + p.getX(o[i + 2])) / 3, z = (p.getZ(o[i]) + p.getZ(o[i + 1]) + p.getZ(o[i + 2])) / 3; if (!cut.has(cell(x) + ',' + cell(z))) keep.push(o[i], o[i + 1], o[i + 2]); }
   for (const c of cut) { const [i, j] = c.split(',').map(Number), xs = [i * 2, i * 2 + 2], zs = [j * 2, j * 2 + 2]; for (const q of GUTTERS) { if (q.x[1] <= i * 2 || q.x[0] >= i * 2 + 2 || q.z[1] <= j * 2 || q.z[0] >= j * 2 + 2) continue; for (const v of q.x) if (v > i * 2 && v < i * 2 + 2) xs.push(v); for (const v of q.z) if (v > j * 2 && v < j * 2 + 2) zs.push(v); } xs.sort((a, b) => a - b); zs.sort((a, b) => a - b);
-    for (let a = 1; a < xs.length; a++) for (let b = 1; b < zs.length; b++) { const [x0, x1, z0, z1] = [xs[a - 1], xs[a], zs[b - 1], zs[b]]; if (inGutter((x0 + x1) / 2, (z0 + z1) / 2)) continue; const k = P.length / 3; for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x1, z0]]) { P.push(x, gh(x, z), z); N.push(0, 1, 0); U.push((x - B.x[0]) / W, 1 - (z - B.z[0]) / D); } keep.push(k, k + 1, k + 2, k, k + 2, k + 3); } }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(keep);
+    for (let a = 1; a < xs.length; a++) for (let b = 1; b < zs.length; b++) { const [x0, x1, z0, z1] = [xs[a - 1], xs[a], zs[b - 1], zs[b]]; if (inGutter((x0 + x1) / 2, (z0 + z1) / 2)) continue; const k = P.length / 3; for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x1, z0]]) { P.push(x, gh(x, z), z); N.push(0, 1, 0); K?.push(1, 1, 1); U.push((x - B.x[0]) / W, 1 - (z - B.z[0]) / D); } keep.push(k, k + 1, k + 2, k, k + 2, k + 3); } }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (K) g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(keep);
 }
 
 export function buildVerge(root, { inst, lush, leaf, blossom, blossoms, plant, stone }) {
-  const r = rng(131), G = GUTTER, k = new Kit(), water = waterMaterial({ deep: '#1f5560', shallow: '#3f8580', opacity: 0.4 }), pos = [], idx = [];
+  const r = rng(131), G = GUTTER, k = new Kit(), water = waterMaterial({ deep: '#1f5560', shallow: '#3f8580', opacity: 0.4, run: true }), pos = [], idx = [];
   for (const g of GUTTERS) { const [x0, x1] = g.x, [z0, z1] = g.z, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, L = G.lip, h = 0.07 - G.bed, S = '#b9b5bf', n = l => Math.max(1, Math.round(l / 1.1));
     for (const s of [-1, 1]) { // gờ đá đẽo từng viên, viên cao viên thấp
       const run = (len, put) => { const m = n(len); for (let i = 0; i < m; i++) put(-len / 2 + (i + 0.5) * len / m, len / m - 0.02, 0.012 * Math.sin(i * 7.3 + s), ['#c3bfc6', '#b3aeba', '#cbc6c8', '#a9a5b2'][(i * 5 + (s > 0)) % 4]); };

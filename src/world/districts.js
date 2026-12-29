@@ -14,7 +14,7 @@ import { pagoda, toriiGate, wisteria, carpRope, carBody } from './scenic.js';
 import { groundHeight as gh } from './terrain.js';
 import { LEVEL, LIGHTHOUSE, RAIL, RESERVED, WATER, moduleById, TRACK, SCHOOL_COURT, STATION, AXIS, SEA_HOUSE } from './layout.js';
 import { HOUSES, WALLS, PAVILIONS, TORII, TOWER, GAZEBO, FOUNTAIN, BRIDGES, PIERS, LAMPS, POLE_LINES, DOOR, CARS, VENDING, MAILBOX, STONE_LANTERNS, SHRINE, SEA_RAILS, BENCHES, PAGODA, CARPS, PERGOLA, ROWBOAT, STATUES } from './props.js';
-import { rng } from './anime.js';
+import { rng, toon } from './anime.js';
 
 // mỗi khu một họ màu mái để nhìn từ xa đã nhận ra khu: dân cư xanh xám, phố ấm, ven biển đất nung
 const ROOF = ['#7b8bb0', '#8494b4', '#717f9c', '#7a98a0', '#8d92ab'], ROOFS = { shopping: ['#b57a62', '#7b8bb0', '#a86a56', '#7a9a92', '#94858c'], seaside: ['#6f88a3', '#b97a60', '#7b93a8', '#6f88a3', '#8a9aa6'] }, WALL = ['#ffffff', '#fbf1e2', '#eef4ff', '#fdeee8', '#f4f4f2'];
@@ -94,7 +94,7 @@ export function buildDistricts(root) {
 
   // ---- công viên: cầu vòng, đình, ghế
   for (const b of BRIDGES) { const k = kit(b.id === 'coast-bridge' ? 'seaside' : 'riverside'); if (b.id === 'river-bridge') stoneBridge(k, b); if (b.id === 'coast-bridge') archBridge(k, b); }
-  for (const b of BRIDGES.filter(q => q.id === 'park-bridge')) { const k = kit(b.id === 'park-bridge' ? 'park' : b.id === 'coast-bridge' ? 'seaside' : 'riverside'), len = b.to - b.from, n = b.rise ? 24 : 9, Y = t => b.base + 0.04 + b.rise * Math.sin(Math.PI * t), P = (t, o, y) => (b.axis === 'z' ? [b.at + o, y, b.from + len * t] : [b.from + len * t, y, b.at + o]), wood = !!b.rise;
+  for (const b of BRIDGES.filter(q => /park|kenh/.test(q.id))) { const k = kit(b.id === 'park-bridge' ? 'park' : 'riverside'), len = b.to - b.from, n = b.rise ? 24 : 9, Y = t => b.base + 0.04 + b.rise * Math.sin(Math.PI * t), P = (t, o, y) => (b.axis === 'z' ? [b.at + o, y, b.from + len * t] : [b.from + len * t, y, b.at + o]), wood = !!b.rise;
     for (let i = 0; i < n; i++) { const a = i / n, c = (i + 1) / n, H = b.half, q = (o0, o1, y0, y1) => k.quad(P(a, o0, Y(a) + y0), P(a, o1, Y(a) + y1), P(c, o1, Y(c) + y1), P(c, o0, Y(c) + y0), wood ? 'plank' : 'plain', wood ? '#e0b48c' : '#9c9eb2'); q(H, -H, 0, 0); q(-H, -H, 0, -0.35); q(H, H, -0.35, 0); q(-H, H, -0.35, -0.35);
       for (const s of [-1, 1]) { const o = s * (H + 0.05); k.beam(P(a, o, Y(a) + 0.95), P(c, o, Y(c) + 0.95), 0.12, wood ? '#e0523f' : '#f4eee6'); k.beam(P(a, o, Y(a) + 0.5), P(c, o, Y(c) + 0.5), 0.07, wood ? '#e0523f' : '#f4eee6'); if (i % (wood ? 2 : 1) === 0) k.beam(P(a, o, Y(a) - 0.3), P(a, o, Y(a) + 1.1), 0.15, wood ? '#c8402f' : '#e6e0e6'); } }
     if (!wood) for (const t of [0.3, 0.7]) { const p = P(t, 0, 0); k.at(p[0], b.base - 4, p[2], 0, q => q.box(1, 3.7, b.half * 1.8, 0, 0, 0, 'block', '#d9d5dd', 2)); } }
@@ -177,7 +177,9 @@ export function buildDistricts(root) {
   for (const h of HOUSES) if (h.kind === 'house') for (let i = 0; i < 3; i++) { const a = h.rot * Math.PI / 180, lx = (h.v > 0.5 ? 1 : -1) * (h.w * 0.24 - 1 + i), lz = h.d / 2 + 0.35; pots.push({ x: h.x + lx * Math.cos(a) + lz * Math.sin(a), z: h.z - lx * Math.sin(a) + lz * Math.cos(a), s: 0.72 }); }
   for (const x of [-32.1, -26.6]) pots.push({ x, z: 66.05, y: SEA_HOUSE.floor, s: 1 });
   butterflies(root);
-  return { vines, pots, material, storeMaterial: storeMat, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
+  // kim đồng hồ tháp trường: quay theo giờ của thế giới
+  const hands = [[0.17, 0.92, 0.07], [0.11, 1.28, 0.1]].map(([w, h, o]) => { const g = new THREE.BoxGeometry(w, h + 0.22, 0.05).translate(0, h / 2 - 0.11, 0), m = new THREE.Mesh(g, toon('#3a3558')); m.position.set(14, 12.7, -60 + 5 + 1.25 + 0.08 + o); root.add(m); return m; });
+  return { hands, vines, pots, material, storeMaterial: storeMat, trainMaterial: cut, lampHead, boats, carps, racemes, train, gates };
 }
 
 /** Vỏ quanh module: tường có khoét lỗ cửa, chân tường ốp gỗ, nẹp cửa. */

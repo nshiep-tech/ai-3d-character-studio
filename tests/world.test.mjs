@@ -4,8 +4,9 @@ import { tiles } from '../src/world/crowd.js';
 import { readFileSync } from 'node:fs';
 import test from 'node:test'; import { mixAt } from '../src/world/ambience.js'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
-import { PASS, LOOKOUT } from '../src/world/layout.js';
-import { groundHeight, waterLevel, barrier, rawHeight } from '../src/world/terrain.js';
+import { PASS, LOOKOUT, LAKE, ROUTE, KENH, FALLS } from '../src/world/layout.js';
+import { groundHeight, waterLevel, barrier, rawHeight, brookAt } from '../src/world/terrain.js';
+import { LINES, cablePoint, cableAt, HANG } from '../src/world/cable.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
 import { HOUSES, houseRect, BUILDINGS, BRIDGES, PIERS, TREES, roadGap, outdoorColliders } from '../src/world/props.js';
 import ITEMS from '../src/world/campus/instances.json' with { type: 'json' };
@@ -90,9 +91,9 @@ test('đi bộ được từ phòng ngủ tới mọi khu; không xuống đư�
   const S = 0.4, [sx, sz] = toWorld(moduleById('bedroom'), 1.17, 2), seen = new Map([['0,0', [sx, sz]]]), q = [[0, 0, sx, sz, moduleById('bedroom').position[1]]];
   while (q.length) { const [i, j, x, z, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`; if (seen.has(k)) continue; const nx = sx + (i + a) * S, nz = sz + (j + b) * S, [px, pz, py] = nav.move(x, z, y, nx - x, nz - z); if (Math.hypot(px - nx, pz - nz) < 0.02 && nav.isFree(nx, nz, py)) { seen.set(k, [nx, nz]); q.push([i + a, j + b, nx, nz, py]); } } }
   const pts = [...seen.values()], reach = ([x, z]) => pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6);
-  const goals = { gaCapTren: [167, 24.5], gaCapDuoi: [174, -40], nha: [-81, -8], hienBien: [-30, 74.4], catTruocNha: [-20.5, 72], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69], chanDeo: [111, 52.4], luaDeo: [149, 69.6], daiNgam: [157, 31], sauNui: [130, -40] };
+  const goals = { gaHaiDang: [-77, 75], gaDoiTay: [76, -37], gaDoiDong: [92, -41], gaDeoTay: [158.5, 23.5], gaDeoDong: [167, 24.5], gaLua: [175, -39.5], benRuong: [165, -16.3], benThuong: [41, -52], benSong: [40.8, -14], bacKenh: [140, -20], nha: [-81, -8], hienBien: [-30, 74.4], catTruocNha: [-20.5, 72], danCu: [-46, -60], congVien: [-92, 20], cauVong: [-72, 21.5], pho: [30, 20], truong: [14, -48], sanTruong: [-7, -27], lopHoc: [24, -60.1], hoiTruong: [-12.5, -55.5], baiDat: [27, -20], ga: [24, 61], ngamBien: [-20, 32.8], duongDong: [104, 30], mieu: [76, -57], boSongTay: [37.5, -50], boSongDong: [54.5, 10], cauSong: [46, 0], vuonHoa: [78, 16], choi: [78, 31], dinhDoi: [84, -34], phoBien: [-30, 53.5], cauBien: [46, 53.5], baiCat: [-20, 74], benCa: [80, 68], cauTau: [63.3, 88], haiDang: [-88, 71], cua: [-57, 69], chanDeo: [111, 52.4], luaDeo: [149, 69.6], daiNgam: [157, 31], sauNui: [130, -40] };
   assert.deepEqual(Object.keys(goals).filter(k => !reach(goals[k])), []);
-  const wet = { ho: [-80, 21], song: [46, -30], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57], chanVach: [150, 84] };
+  const wet = { ho: [-80, 21], song: [46, -30], kenh: [90, -7.5], kenhRuong: [150, -12.6], bien: [0, 95], cang: [70, 82], duoiSong: [46, 57], chanVach: [150, 84] };
   assert.deepEqual(Object.keys(wet).filter(k => reach(wet[k])), []);
 });
 
@@ -100,7 +101,7 @@ test('cầu và cầu tàu: bậc đủ thấp để bước', () => { for (cons
 
 test('lối đi qua hầm cổng đỏ và giàn tử đằng thông suốt, đỉnh đồi nhìn thấy núi Phú Sĩ', () => {
   const { boxes } = outdoorColliders(), hit = (x, z) => boxes.some(b => { const y = groundHeight(x, z); return x > b.x[0] - 0.3 && x < b.x[1] + 0.3 && z > b.z[0] - 0.3 && z < b.z[1] + 0.3 && b.y[1] > y + 0.3 && b.y[0] < y + 1.6; });
-  for (const [a, b] of [[[72, 0], [70, -12]], [[70, -12], [64, -24]], [[84, 21], [101, 21]]]) for (let i = 0; i <= 60; i++) { const x = a[0] + (b[0] - a[0]) * i / 60, z = a[1] + (b[1] - a[1]) * i / 60; assert.ok(!hit(x, z), `${x},${z}`); }
+  for (const [a, b] of [[[72, 0], [72, -12]], [[72, -12], [64, -24]], [[84, 21], [101, 21]]]) for (let i = 0; i <= 60; i++) { const x = a[0] + (b[0] - a[0]) * i / 60, z = a[1] + (b[1] - a[1]) * i / 60; assert.ok(!hit(x, z), `${x},${z}`); }
   const eye = [86, groundHeight(86, -31) + 1.5, -31], peak = [-120, 170, 770];
   for (let i = 1; i < 60; i++) { const t = i / 400, x = eye[0] + (peak[0] - eye[0]) * t, y = eye[1] + (peak[1] - eye[1]) * t, z = eye[2] + (peak[2] - eye[2]) * t; assert.ok(!TREES.some(k => Math.hypot(k.x - x, k.z - z) < 1.9 * k.s && groundHeight(k.x, k.z) + 6 * k.s > y), `cây che núi tại ${x},${z}`); }
 });
@@ -132,4 +133,12 @@ test('độ nét: khựng lúc tải không làm mờ, chậm đều mới hạ,
   const s = new Sharpness(2, 1.4), run = (dt, sec, busy) => { for (let t = 0; t < sec; t += dt) s.frame(dt, busy); };
   run(1 / 60, 10); for (let i = 0; i < 8; i++) { s.frame(0.4); run(1 / 60, 1); } assert.equal(s.ratio, 2); run(1 / 10, 10, true); assert.equal(s.ratio, 2); run(1 / 30, 20); assert.equal(s.ratio, 2);
   run(1 / 15, 60); assert.equal(s.ratio, 1.4); run(1 / 60, 240); assert.ok(s.ratio > 1.9);
+});
+test('đảo: bốn phía là biển sâu; kênh đủ sâu cho thuyền từ bến ruộng ra sông; thác đổ xuống sông', () => {
+  const sea = W.water.sea.level; for (let a = 0; a < 6.28; a += 0.05) { const x = 36 + Math.cos(a) * 205, z = 12 + Math.sin(a) * 165; if (LAKE.isles.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * 1.7)) continue; assert.ok(rawHeight(x, z) < sea - 1.5, `${x},${z} chưa phải biển`); }
+  for (const [x, z] of ROUTE) { if (typeof x === 'number' && z < 0) assert.ok(groundHeight(x, z) < KENH.level - 0.8 && waterLevel(x, z) === KENH.level, `${x},${z}`); }
+  const b = FALLS.brook; for (let i = 1; i < b.length; i++) { assert.ok(b[i][2] < b[i - 1][2]); for (let t = 0; t <= 1; t += 0.1) { const x = b[i - 1][0] + (b[i][0] - b[i - 1][0]) * t, z = b[i - 1][1] + (b[i][1] - b[i - 1][1]) * t; assert.ok(groundHeight(x, z) < brookAt(x, z)[1] + 0.02, `khe suối bị đất lấp tại ${x}: ${groundHeight(x, z)} ${brookAt(x, z)[1]}`); } } assert.ok(b.at(-1)[2] <= waterLevel(46, -45) + 0.05);
+});
+test('cáp treo ba chặng: cabin không chạm đất, đỗ ngang sàn, hai cabin luôn ngược nhau', () => {
+  for (const l of LINES) { for (const side of [-1, 1]) for (let i = 0; i <= 200; i++) { const p = cablePoint(l, i / 200, side), floor = p.y - HANG; assert.ok(floor > groundHeight(p.x, p.z) + (i < 6 || i > 194 ? -0.1 : 0.5), `${l.id} chạm đất ở ${p.x.toFixed(1)},${p.z.toFixed(1)}: ${floor} ${groundHeight(p.x, p.z)}`); } assert.ok(Math.abs(cablePoint(l, 0, 1).y - HANG - l.a.y) < 0.02 && Math.abs(cablePoint(l, 1, 1).y - HANG - l.b.y) < 0.02); for (let t = 0; t < 100; t += 7) assert.ok(Math.abs(cableAt(l, t, 1)[0] + cableAt(l, t, -1)[0] - 1) < 0.01); }
 });

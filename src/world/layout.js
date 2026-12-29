@@ -43,7 +43,7 @@ export const ROADS = [
   road('park-bridge-n', 'trail', 2, [[-72, 10], [-72, 13]]), road('park-bridge-s', 'trail', 2, [[-72, 30], [-72, 33]]), road('park-sea', 'stone', 2, [[-66, 33], [-66, 53.5]]),
   road('garden-gate', 'stone', 2.4, [[78, 0], [78, 16.5]]), road('garden-ring', 'stone', 2, [[78, 16.5], [82.5, 21], [78, 25.5], [73.5, 21], [78, 16.5]]),
   road('garden-west', 'stone', 2, [[54.5, 21], [73.5, 21]]), road('garden-east', 'stone', 2, [[82.5, 21], [102, 21]]), road('garden-south', 'stone', 2, [[78, 25.5], [78, 28.5]]),
-  road('forest-trail', 'trail', 2, [[72, 0], [70, -12], [64, -24], [60, -40], [68, -58], [84, -58], [98, -48], [97, -34], [87, -29], [84, -35]]),
+  road('forest-trail', 'trail', 2, [[72, 0], [72, -12], [64, -24], [60, -40], [68, -58], [84, -58], [98, -48], [97, -34], [87, -29], [84, -35]]),
   road('coast-road', 'asphalt', 5, [[-66, 53.5], [39, 53.5]]), road('coast-road-east', 'asphalt', 5, [[53, 53.5], [104, 53.5]]),
   road('crossing', 'asphalt', 5, [[-46, 53.5], [-46, 63]]), road('crossing-east', 'stone', 4, [[AXIS, 53.5], [AXIS, 63]]),
   road('promenade', 'board', 3, [[-60, 63.5], [35, 63.5]]), road('harbor-road', 'asphalt', 4, [[66, 53.5], [66, 64]]),
@@ -61,37 +61,51 @@ export const DAISY = { path: [[105.6, 3, 0], [109.6, 8, 1.1], [112, 14.4, 2.8], 
 export const PADDY = { lane: 141, x: [116, 166], z: [-71, -21], cell: [11.6, 12] };
 /** Bờ ruộng đắp đất cao hơn mặt ruộng một bậc, đi lại được; thửa ruộng nằm lọt giữa các bờ. kind: young mạ non ngập nước, green lúa xanh, gold lúa chín. */
 export const BUND = 0.16;
-{ const X = [[116.9, 127.3], [128.1, 138.7], [143.3, 154], [154.8, 165.2]], Z = [[-70.6, -59.4], [-58.6, -47.4], [-44.6, -33.4], [-32.6, -21.4]], K = [['', 'gold', 'green', 'young'], ['green', 'young', 'gold', 'green'], ['young', 'green', 'young', 'gold'], ['green', 'gold', 'green', '']];
+{ const X = [[116.9, 126.8], [127.6, 137.6], [144.4, 154], [154.8, 165.2]], Z = [[-70.6, -59.4], [-58.6, -47.4], [-44.6, -33.4], [-32.6, -21.4]], K = [['', 'gold', 'green', 'young'], ['green', 'young', 'gold', 'green'], ['young', 'green', 'young', 'gold'], ['green', 'gold', 'green', '']];
   PADDY.plots = X.flatMap((x, i) => Z.flatMap((z, j) => (K[i][j] ? [{ x, z, kind: K[i][j] }] : []))); // hai ô góc là sân nhà nông
-  PADDY.bunds = [...[[116.1, 139.5], [142.5, 166]].flatMap(x => [[-71.4, -70.6], [-59.4, -58.6], [-47.4, -46.75], [-45.25, -44.6], [-33.4, -32.6], [-21.4, -20.6]].map(z => ({ x, z, along: 'x' }))), ...[[116.1, 116.9], [127.3, 128.1], [138.7, 139.5], [142.5, 143.3], [154, 154.8], [165.2, 166]].flatMap(x => [[-71.4, -46.75], [-45.25, -20.6]].map(z => ({ x, z, along: 'z' })))].filter(b => !(b.along === 'x' && b.z[0] < -70 && b.x[0] < 120)); }
+  PADDY.bunds = [...[[116.1, 138.4], [143.6, 166]].flatMap(x => [[-71.4, -70.6], [-59.4, -58.6], [-47.4, -46.75], [-45.25, -44.6], [-33.4, -32.6], [-21.4, -20.6]].map(z => ({ x, z, along: 'x' }))), ...[[116.1, 116.9], [126.8, 127.6], [137.6, 138.4], [143.6, 144.4], [154, 154.8], [165.2, 166]].flatMap(x => [[-71.4, -46.75], [-45.25, -20.6]].map(z => ({ x, z, along: 'z' })))].filter(b => !(b.along === 'x' && b.z[0] < -70 && b.x[0] < 120)); }
 /** Mặt bờ ruộng cao hơn đất bao nhiêu tại (x, z). */
 export const bundTop = (x, z) => (x > 116 && x < 166.1 && z > -71.5 && z < -20.5 && PADDY.bunds.some(b => x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1]) ? BUND : 0);
-/** Thác nước đổ từ sườn đồi rừng xuống vũng rồi theo khe ra sông. */
 /** Hầm đi bộ xuyên đồi rừng: trục theo x, từ lối ven sông (tây) ra cánh đồng (đông); sàn dốc nhẹ từ -0,6 lên 0. lid: cao độ thấp nhất của đất trên nóc hầm. */
 export const TUNNEL = { z: -32, x: [58, 108], half: 1.9, high: 2.95, lid: 3.3, floor: [-0.6, 0] };
-/** Cáp treo: đầu cáp dưới và trên [x, y, z], trụ giữa, khoảng lệch hai đường cáp, sàn hai ga, giây đỗ và giây chạy. */
-export const CABLE = { low: [174, 3.24, -36.4], high: [167, 26.07, 20.4], mast: [170.6, 16.5, -6], gap: 1.9, foot: { x: [170.6, 177.4], z: [-42.6, -37.75], y: 0.18 }, deck: { x: [163.6, 170.4], z: [21.75, 27.3], y: 23.02 }, wait: 10, run: 26 };
+/** Cáp treo ba chặng nối tiếp: Hải đăng - Đồi rừng - Đèo biển - Đồng lúa. Mỗi ga: tim đầu cáp (x, z), hướng ra dir, cao độ sàn y, nửa bề ngang half, chiều sâu depth.
+ *  Cabin đỗ sát mép trước của sàn; sàn nằm phía sau đầu cáp. pts là các trụ giữa đường [x, cao độ cáp, z]. */
+export const CABLE_GAP = 1.9, CABLE_HANG = 3.06;
+const ga = (name, x, z, dir, y, half = 3.4, depth = 5.3) => { const [dx, dz] = dir, s = [1.35, 1.35 + depth], X = dx ? s.map(v => x - dx * v) : [x - half, x + half], Z = dz ? s.map(v => z - dz * v) : [z - half, z + half]; return { name, x, z, dir, y, half, depth, deck: { x: [Math.min(...X), Math.max(...X)], z: [Math.min(...Z), Math.max(...Z)], y } }; };
+export const LIFTS = [
+  { id: 'bien', a: ga('Hải đăng', -73.4, 75, [1, 0], 5.45), b: ga('Đồi rừng', 72.4, -37, [-1, 0], 16.02), pts: [[-58.6, 15.5, 66.2], [-16.5, 23, 30.6], [36.2, 25, -9.6]], wait: 9, run: 34 },
+  { id: 'doi', a: ga('Đồi rừng', 95.6, -41, [1, 0], 16.02), b: ga('Đèo biển', 158.6, 19.4, [0, -1], 23.02), pts: [[122, 24, -14.6], [149, 26.5, 2]], wait: 8, run: 24 },
+  { id: 'dong', a: ga('Đèo biển', 167, 20.4, [0, -1], 23.02), b: ga('Đồng lúa', 171.2, -39.5, [-1, 0], 0.18), pts: [[162.6, 21, -3], [154.4, 12.5, -33]], wait: 8, run: 24 },
+];
+export const DECKS = LIFTS.flatMap(l => [l.a.deck, l.b.deck]);
+/** Kênh đào chạy thuyền: từ bến ruộng men chân vách đèo, qua ba cây cầu rồi đổ ra sông. half: nửa bề rộng mặt nước. */
+export const KENH = { half: 2.9, level: -1.2, bed: -2.6, path: [[45, -7.5], [112, -7.5], [118, -8], [124, -10], [130, -12], [136, -12.6], [171, -12.6]] };
+export const kenhGap = (x, z) => { if (z > 4 || z < -26 || x < 38) return 1e3; let d = 1e9; const P = KENH.path; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
 /** Kênh đá dẫn nước vào ruộng, chia hai đoạn ở lối đi. */
-export const CANAL = { x: [[123.5, 139.2], [142.8, 164.5]], z: -19.6, half: 0.62, level: 0.24 };
+export const CANAL = { x: [[123.5, 138], [144.2, 164.5]], z: -19.6, half: 0.62, level: 0.24 };
 /** Hành lang ngắm cảnh [x0, x1, z0, z1]: cư dân đi ngang qua được nhưng không đứng tụ lại, để trục trường - cổng torii - núi luôn thoáng. */
 export const VISTAS = [[9.6, 18.4, -5, 58], [10.6, 17.4, -50, -5], [8, 20, 58, 92]];
 export const inVista = (x, z) => VISTAS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
 /** Gò đất thoải trong các khoảng cỏ trống: [x, z, bán kính, cao]. Chân gò luôn về 0 trước mép đường. */
-export const KNOLLS = [[-103, 13, 9, 1.9], [-104, 27.5, 6.6, 1.5], [-66, -67, 9, 2.3], [-52, -70, 7, 1.4], [-37, -70, 8.6, 1.9], [26, -37, 8, 1.7], [61, -69, 7.6, 2], [-67, -15, 6.6, 1.3], [-84, -32, 6.4, 0.9], [-103, -35, 6.2, 1.5], [-104, -20, 5.4, 1.2], [-104, -9, 5, 0.9], [-67, -52, 5.8, 1.4], [-75, -37, 5.2, 1], [62, -9, 5.8, 1.3], [101, -8, 4.8, 1.1], [-54, 11, 4.8, 1], [-54, 19.5, 4.8, 1.35], [-54, 27.5, 4.8, 1], [-27, -58, 4.8, 1], [-18, -9.5, 3.8, 0.7], [5, -45, 3.8, 0.7]];
+export const KNOLLS = [[-103, 13, 9, 1.9], [-104, 27.5, 6.6, 1.5], [-66, -67, 9, 2.3], [-52, -70, 7, 1.4], [-37, -70, 8.6, 1.9], [26, -37, 8, 1.7], [61, -69, 7.6, 2], [-67, -15, 6.6, 1.3], [-84, -32, 6.4, 0.9], [-103, -35, 6.2, 1.5], [-104, -20, 5.4, 1.2], [-104, -9, 5, 0.9], [-67, -52, 5.8, 1.4], [-75, -37, 5.2, 1], [58.5, -19.5, 4.6, 1.1], [100.5, -17.5, 4.4, 1.1], [-54, 11, 4.8, 1], [-54, 19.5, 4.8, 1.35], [-54, 27.5, 4.8, 1], [-27, -58, 4.8, 1], [-18, -9.5, 3.8, 0.7], [5, -45, 3.8, 0.7]];
 /** Mương nước ven đường có cá koi: tim mương `at`, chạy dọc trục `along` từ `from` tới `to`. Chỉ đặt ở nền phẳng cao độ 0. */
 export const GUTTER = { level: -0.17, bed: -0.55, lip: 0.16, half: 0.48 };
 const gut = (along, at, from, to) => ({ along, at, ...(along === 'x' ? { x: [from, to], z: [at - GUTTER.half, at + GUTTER.half] } : { x: [at - GUTTER.half, at + GUTTER.half], z: [from, to] }) });
-export const GUTTERS = [...[-3.35, 3.35].flatMap(s => [gut('z', AXIS + s, 5.6, 15), gut('z', AXIS + s, 25.8, 31.2)]), gut('x', 4.7, -41.4, -28.4), gut('x', 4.7, -23.6, 9), gut('x', 4.7, 19.2, 33.6), gut('z', 76.1, 4.8, 13.6), gut('z', 79.9, 4.8, 13.6)];
+export const GUTTERS = [...[-3.35, 3.35].flatMap(s => [gut('z', AXIS + s, 5.6, 15), gut('z', AXIS + s, 25.8, 31.2)]), gut('x', 4.7, -41.4, -28.4), gut('x', 4.7, -23.6, 9), gut('x', 4.7, 19.2, 33.6), gut('z', 76.1, 4.8, 13.6), gut('z', 79.9, 4.8, 13.6), ...[139.05, 142.95].flatMap(x => [gut('z', x, -70.4, -47.3), gut('z', x, -44.7, x > 141 ? -16.9 : -19.2)])];
 export const inGutter = (x, z, pad = 0) => GUTTERS.some(g => x > g.x[0] - pad && x < g.x[1] + pad && z > g.z[0] - pad && z < g.z[1] + pad);
 /** Bến thuyền: chỗ thuyền đậu [x, z, hướng], cầu gỗ, biển chỉ. route: đường thuyền tự lái ra biển. */
 export const DOCKS = [
-  { id: 'dong', name: 'Bến ruộng', boat: [184.6, -47.2, 180], jetty: { x: [177.6, 183.6], z: [-46.7, -45.1], y: 0.16 }, sign: [177.2, -44.3, 90] },
-  { id: 'bac', name: 'Bến hồ', boat: [-17.6, -76.6, 90] },
+  { id: 'dong', name: 'Bến ruộng', boat: [165, -13.9, -90], slab: { x: [161.6, 168.4], z: [-17.4, -15.2], y: -0.45 }, sign: [160.4, -17.4, 0] },
+  { id: 'bac', name: 'Bến thượng nguồn', boat: [43.6, -52, 0], slab: { x: [39.8, 42.2], z: [-53, -51], y: -0.45 } },
   { id: 'song', name: 'Bến sông', boat: [43.4, -14, 0], slab: { x: [39.6, 42], z: [-15, -13], y: -0.45 } },
 ];
-export const ROUTE = [[186, -58], [187, -80], [172, -86], [120, -87], [70, -87], [50, -84], ['sông', -70], ['sông', 88], [51, 95], [60, 91.5]];
-export const FALLS = { x: 69.4, z: -46, basin: 3.2, top: 9.6 };
-ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[104, 0], [111, -12], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
+/** Tuyến thuyền tự lái: xuôi kênh ra sông, qua đập rồi ra biển, ghé bến cá. */
+export const ROUTE = [[170, -12.6], [136, -12.6], [130, -12], [124, -10], [118, -8], [112, -7.5], [56, -7.5], ['sông', -5], ['sông', 88], [51, 95], [60, 91.5]];
+/** Thác rừng; brook: khe suối [x, z, mặt nước, nửa bề rộng] từ vũng thác chảy xuống sông qua các bậc đá. */
+export const FALLS = { x: 69.4, z: -46, basin: 3.2, top: 9.6, brook: [[65, -46, 3.24, 1.5], [62.6, -45.8, 2.5, 1.15], [60.2, -46.4, 1.5, 1.2], [57.6, -46.2, 0.35, 1.3], [54.8, -45.6, -0.35, 1.5], [52.4, -45.4, -0.8, 1.8], [49.6, -45.2, -1.2, 2.2]] };
+/** Cầu ván qua khe suối trên đường mòn lên đồi. */
+export const brookBridge = { x: [61.3, 64.2], z: [-48.7, -43.6], y: 2.98 };
+ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[104, 0], [108, -2.4], [108, -12.6], [111, -15.4], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
 export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Đồng lúa sau núi', x: [108, 180], z: [-74, -6] }];
 export const PLAZAS = [{ id: 'hall-front', x: [-21, -4], z: [-54, -53.2], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
 /** Bãi đất trống: ô đất dành cho công trình sau này. */
@@ -108,11 +122,12 @@ export const WATER = {
   river: { half: 6, center: z => 46 + 1.5 * Math.sin(z * 0.06), bed: -2.4, level: -1.2 },
   sea: { level: LEVEL.sea },
 };
-/** Hồ lớn ôm phía bắc, tây và đông: chỗ không đi tới là mặt nước chứ không phải nhà dựng tạm. Sông trong phố bắt nguồn từ hồ này.
- *  isles: [x, z, bán kính, cao]; gate: cổng đỏ giữa nước, thẳng trục phố dân cư; fall: thác lớn ở bờ bên kia, cùng trục. */
-export const LAKE = { level: -1.22, bed: -4.4, far: 196, isles: [[-158, 2, 13, 5.5], [-84, -134, 15, 6.5], [20, -118, 9, 3.6], [112, -128, 17, 7], [232, -52, 13, 5.5]], gate: { x: -46, z: -97 }, fall: { x: -40, z: -203, w: 9, h: 27 }, shrine: [-158, 2], jetty: [[-20, -74], [-20, -84]] };
-/** Đường mép nước: bờ cong nhẹ trong khu, hai bên vươn ra ôm lấy vịnh. */
-export const shoreline = x => { const a = Math.max(0, x > 0 ? x - 186 : -x - 118); return 77 + 3.5 * Math.sin(x * 0.05 + 1) + 1.6 * Math.sin(x * 0.13) + Math.min(150, a * a * 0.012); };
+/** Cả bản đồ là một hòn đảo, bốn phía là đại dương ở mực -5 m. isles: đảo nhỏ ngoài khơi [x, z, bán kính, cao]; gate: cổng đỏ giữa biển, thẳng trục phố dân cư. */
+export const LAKE = { level: LEVEL.sea, bed: -11, isles: [[-158, 2, 13, 7], [-84, -134, 13, 6.5], [20, -122, 8, 3.6], [112, -132, 15, 8], [236, -52, 12, 6], [214, 96, 9, 5]], gate: { x: -46, z: -99 }, shrine: [-158, 2] };
+/** Sông bắt đầu từ mạch nước dưới vách đá phía bắc đảo. */
+export const SPRING = { z: -69, top: 5.4 };
+/** Đường mép nước bãi biển phía nam. */
+export const shoreline = x => 77 + 3.5 * Math.sin(x * 0.05 + 1) + 1.6 * Math.sin(x * 0.13);
 export const HILL = { x: 84, z: -38, r: 31, top: 5, height: LEVEL.hill };
 export const HEADLAND = { x: -88, z: 73, r: 24, height: LEVEL.headland };
 export const LIGHTHOUSE = { x: -90, z: 77, base: LEVEL.headland, tower: 14 };

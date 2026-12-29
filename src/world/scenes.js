@@ -40,7 +40,7 @@ export function buildScenes(kit, vines) {
   { // bù nhìn và cọc thửa ruộng
     const k = kit('wild'); for (const [x, z, a] of [[134.5, -33, 40], [150, -57, -30]]) k.at(x, gh(x, z), z, a, q => { q.cyl(0.04, 0.04, 1.9, 0, 0, 0, '#9a7450', 6); q.beam([-0.75, 1.35, 0], [0.75, 1.35, 0], 0.05, '#9a7450'); q.cyl(0.32, 0.2, 0.75, 0, 0.72, 0, '#4f79b8', 10); q.cyl(0.16, 0.16, 0.26, 0, 1.5, 0, '#f4e3c2', 10); q.cyl(0.42, 0.03, 0.24, 0, 1.72, 0, '#e2c078', 14); for (const s of [-1, 1]) q.beam([s * 0.15, 1.36, 0], [s * 0.7, 1.3, 0], 0.17, '#4f79b8'); }); }
 
-  kit('forest').at(62.67, gh(62.67, FALLS.z), FALLS.z, -24, k => { for (let i = 0; i < 9; i++) k.box(1.9, 0.09, 0.32, 0, 0.0, -1.5 + i * 0.37, 'plank', i % 2 ? '#e2c49a' : '#d6b488'); for (const s of [-1, 1]) { for (const z of [-1.6, 0, 1.6]) k.box(0.1, 0.8, 0.1, s * 0.98, 0, z, 'plain', '#9a6a48'); k.box(0.07, 0.07, 3.4, s * 0.98, 0.72, 0, 'plain', '#b98a5c'); } }); // cầu ván qua khe suối
+  kit('forest').at(62.75, 2.9, -46.15, 0, k => { for (let i = 0; i < 14; i++) k.box(2.9, 0.09, 0.33, 0, 0.0, -2.38 + i * 0.366, 'plank', i % 2 ? '#e2c49a' : '#d6b488'); for (const s of [-1, 1]) { k.box(0.2, 0.24, 5, s * 1.2, -0.24, 0, 'plain', '#8a5f42'); for (const z of [-1.7, 0, 1.7]) k.box(0.1, 0.8, 0.1, s * 1.4, 0, z, 'plain', '#9a6a48'); k.box(0.07, 0.07, 3.6, s * 1.4, 0.72, 0, 'plain', '#b98a5c'); } }); // cầu ván qua khe suối
 
   // ---- đồi hoa cúc: hàng rào trắng, thảm dã ngoại
   { const k = kit('sky'), T = DAISY.top, P = i => { const a = -2.35 + i / 11 * 3.1; return [T.x + Math.sin(a) * 4.5, T.z + Math.cos(a) * 4.5]; };

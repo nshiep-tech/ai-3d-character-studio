@@ -113,3 +113,15 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Màn hình chỉ còn bản đồ, nút Cài đặt cạnh bản đồ, cần di chuyển, Chạy, Nhảy và nút hành động theo ngữ cảnh. Mọi chức năng khác và thông tin tác giả nằm trong bảng Cài đặt. Đang bật mic thì có thêm nút đỏ cạnh bản đồ.
 - Ga cáp treo trên: luật vách dốc từng áp cả lên sàn ga nên gần hết sàn không đi được. `barrier` trong `terrain.js` nay bỏ qua sàn ga. Mở lan can phía đài ngắm, lát ván nối sang, thêm khung biển. Bài kiểm `world.test.mjs` có thêm đích ở hai ga.
 - Tượng dựng lại bằng mặt tham số (`statue-form.js`): nếp áo thành rãnh, áo choàng xếp ly, mặt, tóc, bàn tay, đồ cầm. Nặn một pho dưới 0,1 giây, khoảng 33.000 tam giác khi đứng sát, 6.000 đến 8.000 ở xa.
+
+## Đợt đảo giữa biển (đèo, kênh, cáp treo, bản đồ chạm)
+
+- Bối cảnh là một hòn đảo: bỏ các dãy núi vẽ nền, bốn phía là biển, bờ bắc và đông là vách đá (`terrain.js`: `coast`, `pass`, `strata`). Núi Phú Sĩ giữ lại ở xa.
+- Đá, đất và vỏ cây tô bằng công thức trong `rock.js`, `bark.js`, không tải thêm ảnh. Độ tối ở khe, chân vách, dưới tán cây nướng sẵn vào màu đỉnh nên điện thoại cũng có.
+- Kênh mới (`KENH`, `kenh.js`) từ đồng lúa chảy qua đảo rồi vào sông, có ba cầu gỗ và ba bến thuyền. Thác đầu nguồn và suối đồi rừng đổ xuống sông.
+- Ba tuyến cáp treo (`LIFTS`, `cable.js`): Hải đăng, Đồi rừng, Đèo biển, Đồng lúa.
+- Hai mương dọc đường ruộng có cá koi. Đèn đêm là vầng hào quang, không còn tia sáng.
+- Đồng hồ tháp trường quay theo giờ của thế giới (`people.hour`).
+- Giao diện: bỏ mục Đi tới và Hành động; nút ngày đêm cạnh nút Cài đặt; chạm bản đồ nhỏ để mở lớn, chạm một điểm để tới đó (`landing` trong `main.js` tìm chỗ đứng được gần nhất); Bay ngắm (phím F) cho máy quay rời nhân vật.
+- Bản nhẹ (`?nhe=1`) nay cũng có bóng đổ, ô bóng 1024.
+
