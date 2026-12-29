@@ -136,7 +136,7 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 
 ## Màn hình chính và cảnh mở đầu
 
-- Màn hình chính (`src/world/title/`) dùng nguyên tranh người dùng giao: `public/the-gioi/tranh/bia.webp`, nén không mất dữ liệu, 1672 x 941. Không vẽ thêm gì lên tranh; `DRAWN`, `ROUND`, `CARDS` trong `menu.js` là vùng bấm đặt trùng lên nút đã vẽ. Đổi tranh thì đo lại các số này.
+- Màn hình chính (`src/world/title/`) dùng tranh người dùng giao, chỉ sửa chính tả logo thành "Multiverse" theo yêu cầu: `public/the-gioi/tranh/bia.webp`, nén không mất dữ liệu, 1672 x 941. Không vẽ thêm gì lên tranh; `DRAWN`, `ROUND`, `CARDS` trong `menu.js` là vùng bấm đặt trùng lên nút đã vẽ. Đổi tranh thì đo lại các số này.
 - Cửa sổ lệch tỉ lệ thì hiện trọn tranh, hai bên là chính tranh làm mờ. Màn hình dọc có thêm hàng nút lớn dưới tranh.
 - Khi màn hình chính đang mở thì không vẽ 3D. Bỏ qua màn hình chính bằng `?vao=1`; link phòng `?cung` cũng vào thẳng.
 - `worlds.js`: danh sách năm thế giới. Mở một thế giới mới thì đổi `open`. Tranh thẻ trong World Atlas vẽ bằng `tools/ve_tranh.cjs`, riêng thẻ The Island chụp từ thế giới.
