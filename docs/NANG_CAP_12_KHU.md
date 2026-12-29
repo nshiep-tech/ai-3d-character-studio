@@ -125,3 +125,11 @@ Bộ nhớ đồ họa sau một vòng qua các khu: bản đủ 139 MB, bản n
 - Giao diện: bỏ mục Đi tới và Hành động; nút ngày đêm cạnh nút Cài đặt; chạm bản đồ nhỏ để mở lớn, chạm một điểm để tới đó (`landing` trong `main.js` tìm chỗ đứng được gần nhất); Bay ngắm (phím F) cho máy quay rời nhân vật.
 - Bản nhẹ (`?nhe=1`) nay cũng có bóng đổ, ô bóng 1024.
 
+## Đợt sửa đứng hình, cầu, giật hình
+
+- Lên xe đạp hay thuyền bị đứng hình: nhãn nút đọc nhầm tên tuyến cáp treo của xe và thuyền nên mỗi khung hình đều lỗi. Đã sửa ở `main.js`; vòng lặp nay bắt lỗi lẻ nên một lỗi không làm dừng cả thế giới.
+- Cầu: mặt cầu cao hơn bờ kênh quá một bậc chân. Thêm tấm dẫn hai đầu (`props.js`). Kênh còn hai cầu, lên đồi và ra ruộng. Có bài kiểm đi bộ qua mọi cầu hai chiều.
+- Giật hình khi đông cư dân: bộ não từng nghĩ cho cả cộng đồng trong một khung hình. Nay chia nhỏ (`sip` trong `minds.js`), kết quả không đổi.
+- Vách đá chỉ tính thớ đá ở chỗ dốc; kè kênh bỏ phần chìm sâu.
+- Mở đầu trong phòng ngủ, chờ phòng tải xong mới hiện. Âm thanh bật, nhạc tắt. Cabin đỗ ở ga, có khách mới chạy.
+- Đèn thân tối, ánh trắng. Bờ mương ruộng là bờ đất.

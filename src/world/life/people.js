@@ -73,7 +73,7 @@ export class People {
   game(s) { let g = this.games.get(s); if (!g) this.games.set(s, g = gameOf(this, s)); return g; }
   update(dt, camera) {
     if (!this.on || !this.town || !this.paths.build(this.paths.row ? 5 : 8)) return; this.frame++; if (this.frame % 45 === 0) this._fill();
-    const T = performance.now(); if (this.frame % 3 === 0 || this.town.block < 0) do this.town.catchUp(Date.now() / 1000, 1); while (this.town.late > 8 && performance.now() - T < 24); // vừa mở trang thì sống bù nhanh, mỗi khung hình tối đa 24 ms
+    const T = performance.now(); this.town.catchUp(Date.now() / 1000, 1, this.town.late > 1 ? 5 : 1.5); // nghĩ rải đều qua các khung hình; vừa mở trang thì sống bù nhanh hơn, vẫn không quá 5 ms
     this.cost = (this.cost ?? 0) * .98 + (performance.now() - T) * .02;
     const list = this.bodies.filter(b => b.f); for (const b of this.bodies) if (!b.f) b.hide(); for (const b of list) { b.d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z); if (b.here && b.spotNow?.via && b.d > 13) b.d += 60; } list.sort((a, b) => a.d - b.d); this.budget = 1;
     const P = this.player, was = this.was ?? { x: P.x, z: P.z }, k = 1 / Math.max(dt, 1e-3), far = Math.hypot(P.x - was.x, P.z - was.z) > 2, me = { x: P.x, z: P.z, y: P.y, r: 0.26, vx: far ? 0 : (P.x - was.x) * k, vz: far ? 0 : (P.z - was.z) * k, off: P.busy, ride: P.ride }; this.was = { x: P.x, z: P.z }; this.speed = Math.hypot(me.vx, me.vz);

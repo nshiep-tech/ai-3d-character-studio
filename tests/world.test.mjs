@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test'; import { mixAt } from '../src/world/ambience.js'; import assert from 'node:assert/strict';
 import { MASTER_WORLD_LAYOUT as W, toWorld, toWorldRect, moduleById } from '../src/world/layout.js';
 import { PASS, LOOKOUT, LAKE, ROUTE, KENH, FALLS } from '../src/world/layout.js';
-import { groundHeight, waterLevel, barrier, rawHeight, brookAt } from '../src/world/terrain.js';
+import { groundHeight, waterLevel, barrier, underHill, rawHeight, brookAt } from '../src/world/terrain.js';
 import { LINES, cablePoint, cableAt, HANG } from '../src/world/cable.js';
 import { WorldNav, STEP_UP } from '../src/world/nav.js';
 import { HOUSES, houseRect, BUILDINGS, BRIDGES, PIERS, TREES, roadGap, outdoorColliders } from '../src/world/props.js';
@@ -141,4 +141,17 @@ test('đảo: bốn phía là biển sâu; kênh đủ sâu cho thuyền từ b�
 });
 test('cáp treo ba chặng: cabin không chạm đất, đỗ ngang sàn, hai cabin luôn ngược nhau', () => {
   for (const l of LINES) { for (const side of [-1, 1]) for (let i = 0; i <= 200; i++) { const p = cablePoint(l, i / 200, side), floor = p.y - HANG; assert.ok(floor > groundHeight(p.x, p.z) + (i < 6 || i > 194 ? -0.1 : 0.5), `${l.id} chạm đất ở ${p.x.toFixed(1)},${p.z.toFixed(1)}: ${floor} ${groundHeight(p.x, p.z)}`); } assert.ok(Math.abs(cablePoint(l, 0, 1).y - HANG - l.a.y) < 0.02 && Math.abs(cablePoint(l, 1, 1).y - HANG - l.b.y) < 0.02); for (let t = 0; t < 100; t += 7) assert.ok(Math.abs(cableAt(l, t, 1)[0] + cableAt(l, t, -1)[0] - 1) < 0.01); }
+});
+
+test('đi bộ qua được mọi cầu theo cả hai chiều', async () => {
+  const { BRIDGES } = await import('../src/world/props.js'), n = new WorldNav({ bounds: W.bounds, ground: groundHeight, water: barrier, under: underHill }), o = outdoorColliders(); n.setGroup('o', o.boxes, o.slabs);
+  assert.equal(BRIDGES.filter(b => /kenh/.test(b.id)).length, 2);
+  for (const b of BRIDGES) for (const dir of [1, -1]) for (const off of [-0.5, 0, 0.5]) {
+    const X = b.axis === 'x', at = b.at + b.half * off, from = dir > 0 ? b.from - 2 : b.to + 2, end = dir > 0 ? b.to + 1.5 : b.from - 1.5; let x = X ? from : at, z = X ? at : from, y = n.floorAt(x, z, 1e3);
+    for (let i = 0; i < 900; i++) [x, z, y] = n.move(x, z, y, X ? dir * 0.05 : 0, X ? 0 : dir * 0.05); assert.ok(((X ? x : z) - end) * dir >= 0, `${b.id} chiều ${dir} lệch ${off}: kẹt ở ${(X ? x : z).toFixed(1)}`);
+  }
+});
+test('xe hơi đậu trên đất, không đậu dưới nước', async () => { const { CARS } = await import('../src/world/props.js'); for (const [x, z] of CARS) for (const dx of [-1.6, 0, 1.6]) for (const dz of [-0.8, 0.8]) assert.ok(groundHeight(x + dx, z + dz) > waterLevel(x + dx, z + dz) + 0.3, `${x}, ${z}`); });
+test('nhãn nút khi đang đi xe hay thuyền không đọc tuyến cáp treo', async () => {
+  const { readFileSync } = await import('node:fs'), s = readFileSync(new URL('../src/world/main.js', import.meta.url), 'utf8'); assert.match(s, /lift: ride\.on\.kind !== 'lift' \? ''/); assert.match(s, /try \{ step\(dt\); \} catch/);
 });

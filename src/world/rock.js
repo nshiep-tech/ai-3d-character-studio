@@ -9,7 +9,7 @@ export const ROCK = `
   vec3 rockTone(vec3 p, vec3 n) {
     vec2 f = abs(n.x) > abs(n.z) ? vec2(p.z, p.x) : vec2(p.x, p.z); float far = distance(p, cameraPosition), fine = smoothstep(46., 12., far), u = f.x + .35 * f.y;
     float v = p.y * .72 + .55 * rn(p.xz * .16) * 2. + .28 * rn(vec2(u * .5, p.y * .6)), lay = floor(v), fv = fract(v), w = 1.1 + 1.5 * rh(vec2(lay, 3.)), c = u / w + rh(vec2(lay, 7.)) * 9. + .25 * rn(vec2(u, p.y) * .9), col = floor(c), fc = fract(c), id = rh(vec2(col, lay));
-    float seam = min(smoothstep(0., .13, fv) * (.6 + .4 * smoothstep(1., .86, fv)), smoothstep(0., .07, min(fc, 1. - fc)) * .55 + .45), crack = smoothstep(.0, .07, abs(rn(vec2(u * .8, p.y * .35 + 4.)) - .5)), grain = rn(vec2(u * 5., p.y * 7.)) * .5 + rn(vec2(u * 13., p.y * 4.)) * .5;
+    float seam = min(smoothstep(0., .13, fv) * (.6 + .4 * smoothstep(1., .86, fv)), smoothstep(0., .07, min(fc, 1. - fc)) * .55 + .45), crack = smoothstep(.0, .07, abs(rn(vec2(u * .8, p.y * .35 + 4.)) - .5)), grain = fine > 0. ? rn(vec2(u * 5., p.y * 7.)) * .5 + rn(vec2(u * 13., p.y * 4.)) * .5 : .5;
     vec3 a = mix(vec3(.36, .335, .36), vec3(.60, .56, .52), smoothstep(.15, .9, id * .75 + fv * .35)); a = mix(a, vec3(.50, .43, .36), step(.8, rh(vec2(lay, 11.))) * .45); a *= mix(.86, .8 + .42 * grain, fine);
     a *= mix(vec3(.40, .38, .50), vec3(1.), seam) * mix(vec3(.55, .52, .62), vec3(1.), max(crack, .25)); a *= .82 + .3 * rn(p.xz * .11 + p.y * .05);
     float moss = smoothstep(.55, .86, n.y + (rn(p.xz * .9) - .5) * .5); a = mix(a, mix(vec3(.17, .25, .08), vec3(.29, .38, .13), rn(p.xz * 2.7)), moss * .9); return a * (1. - .22 * smoothstep(-3.6, -4.9, p.y)); }
@@ -35,6 +35,6 @@ export function rockMaterial() {
 /** Đất ngoài ranh giới: màu theo đỉnh lưới, chỗ dốc tự thành vách đá. */
 export function landMaterial() {
   const m = toon('#ffffff', { vertexColors: true }); m.customProgramCacheKey = () => 'world-land'; m.onBeforeCompile = s => { cloudShade(s); s.vertexShader = 'varying vec3 vRk, vRn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRk = position; vRn = normal;');
-    s.fragmentShader = 'varying vec3 vRk, vRn;\n' + ROCK + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 n = normalize(vRn); diffuseColor.rgb *= .78 + .4 * rn(vRk.xz * .7) * (.6 + .6 * rn(vRk.xz * 3.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rockTone(vRk, n), smoothstep(.80, .66, n.y + (rn(vRk.xz * .8) - .5) * .12)); }'); };
+    s.fragmentShader = 'varying vec3 vRk, vRn;\n' + ROCK + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 n = normalize(vRn); diffuseColor.rgb *= .78 + .4 * rn(vRk.xz * .7) * (.6 + .6 * rn(vRk.xz * 3.1)); float cl = smoothstep(.80, .66, n.y + (rn(vRk.xz * .8) - .5) * .12); if (cl > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, rockTone(vRk, n), cl); }'); };
   return m;
 }

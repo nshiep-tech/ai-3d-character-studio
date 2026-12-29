@@ -14,6 +14,6 @@ export class Brain {
   /** Điểm của từng chỗ. options: mảng vectơ đặc trưng. */
   score(h, options) {
     const { w, t, H, W, O } = this, I = H + O, A = w['o1.weight'], B = w['o1.bias']; for (let i = 0; i < W; i++) { let s = B[i]; for (let j = 0; j < H; j++) s += A[i * I + j] * h[j]; t.base[i] = s; } // phần trạng thái chỉ tính một lần
-    return options.map(o => { for (let i = 0; i < W; i++) { let s = t.base[i], k = i * I + H; for (let j = 0; j < O; j++) if (o[j]) s += A[k + j] * o[j]; t.a[i] = s > 0 ? s : 0; } mul(w['o2.weight'], t.a, w['o2.bias'], t.b, W, W); for (let i = 0; i < W; i++) if (t.b[i] < 0) t.b[i] = 0; return mul(w['o3.weight'], t.b, w['o3.bias'], t.c, 1, W)[0] - (o[21] < 0 ? 50 : 0); });
+    const M = w['o2.weight'], Q = w['o2.bias'], nz = t.nz ??= new Uint16Array(W); return options.map(o => { let m = 0; for (let i = 0; i < W; i++) { let s = t.base[i], k = i * I + H; for (let j = 0; j < O; j++) if (o[j]) s += A[k + j] * o[j]; if ((t.a[i] = s > 0 ? s : 0)) nz[m++] = i; } for (let i = 0; i < W; i++) { let s = Q[i]; const k = i * W; for (let j = 0; j < m; j++) s += M[k + nz[j]] * t.a[nz[j]]; t.b[i] = s > 0 ? s : 0; } return mul(w['o3.weight'], t.b, w['o3.bias'], t.c, 1, W)[0] - (o[21] < 0 ? 50 : 0); });
   }
 }

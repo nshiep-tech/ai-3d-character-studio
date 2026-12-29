@@ -38,12 +38,12 @@ export const ROADS = [
   road('classroom-path', 'stone', 1.8, [[20.1, -54.6], [20.1, -51.5]]), road('lot-path', 'stone', 2, [[14, -20], [18.6, -20]]),
   road('sea-street', 'asphalt', 5, [[-46, 0], [-46, 53.5]]), road('shopping-street', 'asphalt', 4.6, [[-46, 20], [37.5, 20]]),
   road('sea-steps', 'stone', 5, [[AXIS, 0], [AXIS, 53.5]]), road('view-walk', 'stone', 2.4, [[-43.5, 32.8], [37.5, 32.8]]),
-  road('riverside-west', 'stone', 2.2, [[37.5, -60], [37.5, 53.5]]), road('riverside-east', 'stone', 2.2, [[54.5, -40], [54.5, 53.5]]),
+  road('riverside-west', 'stone', 2.2, [[37.5, -60], [37.5, 53.5]]), road('riverside-north', 'stone', 2.2, [[54.5, -40], [54.5, -14.6], [57, -13], [72, -13]]), road('riverside-east', 'stone', 2.2, [[54.5, 0], [54.5, 53.5]]),
   road('park-gate', 'stone', 2.4, [[-60, 0], [-60, 10]]), road('park-loop', 'trail', 2.2, [[-60, 10], [-60, 33], [-92, 33], [-92, 10], [-60, 10]]),
   road('park-bridge-n', 'trail', 2, [[-72, 10], [-72, 13]]), road('park-bridge-s', 'trail', 2, [[-72, 30], [-72, 33]]), road('park-sea', 'stone', 2, [[-66, 33], [-66, 53.5]]),
   road('garden-gate', 'stone', 2.4, [[78, 0], [78, 16.5]]), road('garden-ring', 'stone', 2, [[78, 16.5], [82.5, 21], [78, 25.5], [73.5, 21], [78, 16.5]]),
   road('garden-west', 'stone', 2, [[54.5, 21], [73.5, 21]]), road('garden-east', 'stone', 2, [[82.5, 21], [102, 21]]), road('garden-south', 'stone', 2, [[78, 25.5], [78, 28.5]]),
-  road('forest-trail', 'trail', 2, [[72, 0], [72, -12], [64, -24], [60, -40], [68, -58], [84, -58], [98, -48], [97, -34], [87, -29], [84, -35]]),
+  road('forest-trail', 'trail', 2, [[72, -2.9], [72, -12], [64, -24], [60, -40], [68, -58], [84, -58], [98, -48], [97, -34], [87, -29], [84, -35]]),
   road('coast-road', 'asphalt', 5, [[-66, 53.5], [39, 53.5]]), road('coast-road-east', 'asphalt', 5, [[53, 53.5], [104, 53.5]]),
   road('crossing', 'asphalt', 5, [[-46, 53.5], [-46, 63]]), road('crossing-east', 'stone', 4, [[AXIS, 53.5], [AXIS, 63]]),
   road('promenade', 'board', 3, [[-60, 63.5], [35, 63.5]]), road('harbor-road', 'asphalt', 4, [[66, 53.5], [66, 64]]),
@@ -105,7 +105,7 @@ export const ROUTE = [[170, -12.6], [136, -12.6], [130, -12], [124, -10], [118, 
 export const FALLS = { x: 69.4, z: -46, basin: 3.2, top: 9.6, brook: [[65, -46, 3.24, 1.5], [62.6, -45.8, 2.5, 1.15], [60.2, -46.4, 1.5, 1.2], [57.6, -46.2, 0.35, 1.3], [54.8, -45.6, -0.35, 1.5], [52.4, -45.4, -0.8, 1.8], [49.6, -45.2, -1.2, 2.2]] };
 /** Cầu ván qua khe suối trên đường mòn lên đồi. */
 export const brookBridge = { x: [61.3, 64.2], z: [-48.7, -43.6], y: 2.98 };
-ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[104, 0], [108, -2.4], [108, -12.6], [111, -15.4], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
+ROADS.push(road('daisy-path', 'trail', 1.5, DAISY.path.map(([x, z]) => [x, z])), road('farm-lane', 'trail', 2.4, [[106.3, -1], [108, -3.2], [108, -12.6], [111, -15.4], [122, -17.5], [141, -17.5], [141, -73]]), road('farm-cross', 'trail', 1.4, [[116, -46], [166, -46]]));
 export const SCENIC = [{ id: 'sky-road', name: 'Đường đèo biển', x: [108, 180], z: [-6, 98] }, { id: 'wild', name: 'Đồng lúa sau núi', x: [108, 180], z: [-74, -6] }];
 export const PLAZAS = [{ id: 'hall-front', x: [-21, -4], z: [-54, -53.2], y: 0 }, { id: 'quay', x: [57, 104], z: [62, 72], y: -3 }];
 /** Bãi đất trống: ô đất dành cho công trình sau này. */

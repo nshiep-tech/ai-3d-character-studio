@@ -31,7 +31,7 @@ export class Community {
   /** Ngày thứ mấy của làng (từ 0). Chơi chung thì mỗi lượt nửa giờ là một ngày, máy nào cũng tính ra như nhau. */
   get date() { return this.story ? this.story.day - 1 : this.block; }
   get off() { return isOff(this.date); }
-  begin(block) {
+  begin(block) { this.job = null;
     this.at = null;     this.block = block; this.n = 0; const r = this.r = mulberry(block * 7919 + 17), N = this.folk.length;
     this.rel = Array.from({ length: N }, () => new Float32Array(N)); for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) if (r() < .3) this.rel[i][j] = this.rel[j][i] = r() * .5;
     for (const f of this.folk) { f.taste = Array.from({ length: A }, () => clamp((r() + r() + r() - 1.5) * 2, -2, 2) * .5); { const h = ACT[f.habit === 'swim' ? 'exercise' : f.habit]; if (h !== undefined) f.taste[h] = 1; } f.like = ACTS.map((a, k) => dot(f.pers, a[3]) * .5 + f.taste[k]); f.vit = VITAL[f.age ?? 'adult']; f.need = NEEDS.map(() => r() * .7); f.h = new Float32Array(this.brain.H); f.fam = new Float32Array(this.spots.length); f.trace = new Float32Array(A); f.cur = this.reach[f.i][Math.floor(r() * this.reach[f.i].length)]; { const k = this.post(f, this.hourOf()); if (k >= 0) f.cur = k; } f.slot = 0; f.cool = 0; const s = this.spots[f.cur]; f.x = s.x; f.z = s.z; f.there = 1; f.el = 0; f.mood = 0; f.log = []; f.met = 0; this._wish(f); }
@@ -39,7 +39,7 @@ export class Community {
   }
   _wish(f) { const p = f.pers, w = ACTS.map((a, k) => Math.exp(dot(p, a[3]) * .9 + f.taste[k] * 1.2 + (k === ACT[f.habit === 'swim' ? 'exercise' : f.habit] ? 1.2 : 0))); let u = this.r() * w.reduce((a, b) => a + b); f.goal = w.findIndex(v => (u -= v) <= 0); if (f.goal < 0) f.goal = 0; f.due = 30 + Math.floor(this.r() * 40); }
   /** Chạy tới thời điểm now (giây). Trả về số nhịp đã chạy; mỗi lần gọi chạy tối đa `max` nhịp để không khựng. */
-  catchUp(now, max = 6) { const st = this.story; if (st && this.block < 0) { this.begin(st.s.seed); st.attach(this); } const b = st ? this.block : Math.floor(now / BLOCK); if (b !== this.block) this.begin(b); const want = st ? st.want(now) : Math.floor((now - b * BLOCK) / TICK); let k = 0; while (this.n < want && k < max) { this.tick(); k++; } this.late = want - this.n; return k; }
+  catchUp(now, max = 6, ms = 0) { const st = this.story; if (st && this.block < 0) { this.begin(st.s.seed); st.attach(this); } const b = st ? this.block : Math.floor(now / BLOCK); if (b !== this.block) this.begin(b); const want = st ? st.want(now) : Math.floor((now - b * BLOCK) / TICK); let k = 0; if (ms && this.n < want) k = this.sip(ms) ? 1 : 0; else while (this.n < want && k < max) { this.tick(); k++; } this.late = want - this.n; return k; }
   crowd(k, f) { let n = 0, pal = 0; for (const g of this.at?.[k] ?? this.folk) if (g !== f && g.cur === k) { n++; pal += this.rel[f.i][g.i]; } return [n, pal]; }
   sense(f, hour) {
     const ang = hour * Math.PI / 12, no = this.brain.abl, P = no.includes('personality') ? 0 : 1, M = no.includes('memory') ? 0 : 1, C = no.includes('social') ? 0 : 1, [here] = this.crowd(f.cur, f);
@@ -49,8 +49,11 @@ export class Community {
   }
   /** Ai đang ở hoặc đang tới từng chỗ: đông người vẫn tính nhanh. */
   _index() { this.at = this.spots.map(() => []); for (const f of this.folk) this.at[f.cur].push(f); }
-  tick() {
-    const hour = this.hourOf(), F = this.folk; this._index(); const go = F.map(f => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); if (this.story) for (let i = 0; i < y.length; i++) y[i] += this.story.bias(f, this.reach[f.i][i], hour); { const l = LEAN[this.off ? 'off' : 'work']; for (let i = 0; i < y.length; i++) y[i] += l[ACTS[this.ax[this.reach[f.i][i]]][0]] ?? 0; } let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; const k = this.post(f, hour); return k >= 0 ? k : this.reach[f.i][b]; });
+  tick() { this.job ??= this._tick(); while (!this.job.next().done); this.job = null; }
+  /** Chạy dần: mỗi khung hình chỉ nghĩ hộ vài người trong `ms` mili giây, để 100 cư dân cũng không làm khựng hình. Trả về true khi xong một nhịp. */
+  sip(ms = 2) { this.job ??= this._tick(); const end = performance.now() + ms; do { if (this.job.next().done) { this.job = null; return true; } } while (performance.now() < end); return false; }
+  *_tick() {
+    const hour = this.hourOf(), F = this.folk; this._index(); const go = []; for (const f of F) { go.push((() => { const [S, O] = this.sense(f, hour); f.h = this.brain.state(S, f.h); const y = this.brain.score(f.h, O); if (this.story) for (let i = 0; i < y.length; i++) y[i] += this.story.bias(f, this.reach[f.i][i], hour); { const l = LEAN[this.off ? 'off' : 'work']; for (let i = 0; i < y.length; i++) y[i] += l[ACTS[this.ax[this.reach[f.i][i]]][0]] ?? 0; } let b = 0; for (let i = 1; i < y.length; i++) if (y[i] > y[b]) b = i; const k = this.post(f, hour); return k >= 0 ? k : this.reach[f.i][b]; })()); yield; }
     F.forEach((f, i) => { if (go[i] !== f.cur) { f.el = 0; f.there = 0; f.cur = go[i]; } const s = this.spots[f.cur], d = Math.hypot(s.x - f.x, s.z - f.z), u = d > PACE ? PACE / d : 1; f.x += (s.x - f.x) * u; f.z += (s.z - f.z) * u; f.there = d <= PACE ? 1 : 0; }); this._index();
     for (const f of F) {
       const s = this.spots[f.cur], a = this.ax[f.cur], D = ACTS[a], [n] = this.crowd(f.cur, f), pals = this.at[f.cur].filter(g => g !== f && g.there && f.there), chat = a === ACT.chat, comp = Math.min(1.5, pals.reduce((q, g) => q + .4 + this.rel[f.i][g.i], 0));
@@ -60,6 +63,7 @@ export class Community {
       for (let i = 0; i < f.fam.length; i++) f.fam[i] *= .992; if (f.there) f.fam[f.cur] = Math.max(f.fam[f.cur], Math.min(1, f.el / 4)); for (let i = 0; i < A; i++) f.trace[i] *= .975; f.trace[a] = Math.min(1, f.trace[a] + .12 * on);
       if (f.el === 1 && f.log[0]?.[1] !== f.cur) { f.log.unshift([this.n, f.cur]); f.log.length = Math.min(6, f.log.length); } f.due--; if (a === f.goal && on > .5 && f.el >= 2) { f.won = (f.won ?? 0) + 1; this._wish(f); this.story?.invite(f); } else if (f.due <= 0) this._wish(f);
     }
+    yield;
     for (const f of F) for (let j = 0; j < f.i; j++) { const g = F[j]; let r = this.rel[f.i][j] * .998; if (f.company.includes(j)) { const d = f.pers.reduce((q, v, i) => q + (v - g.pers[i]) ** 2, 0); r += (this.ax[f.cur] === ACT.chat ? .045 * (1.6 * Math.exp(-d * .45) + .15) : .004 * TALKY[this.ax[f.cur]] * (1.6 * Math.exp(-d * .45) + .15)) + (r < .25 ? .003 : 0); } this.rel[f.i][j] = this.rel[j][f.i] = Math.min(1, r); } // gặp mặt thành quen, trò chuyện thành bạn, xa nhau thì nhạt
     this.n++; this._slots(); this.story?.after();
   }

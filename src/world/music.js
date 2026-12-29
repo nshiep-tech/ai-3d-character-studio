@@ -50,7 +50,7 @@ const LEAD = {
 };
 
 export class Music {
-  constructor(sound) { this.sound = sound; this.own = {}; this.now = null; this.g = {}; try { this.on = localStorage.getItem(KEY) !== '0'; } catch { this.on = true; } void this._load(); }
+  constructor(sound) { this.sound = sound; this.own = {}; this.now = null; this.g = {}; try { this.on = localStorage.getItem(KEY) === '1'; } catch { this.on = false; } void this._load(); }
   toggle() { this.on = !this.on; try { localStorage.setItem(KEY, this.on ? '1' : '0'); } catch { /* chế độ riêng tư */ } return this.on; }
   // ---- kho bài riêng
   _db() { return new Promise((ok, no) => { if (!globalThis.indexedDB) return no(new Error('không có IndexedDB')); const r = indexedDB.open('the-gioi-nhac', 1); r.onupgradeneeded = () => r.result.createObjectStore('bai'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }

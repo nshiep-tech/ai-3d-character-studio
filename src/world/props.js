@@ -66,9 +66,10 @@ function bridge(id, axis, from, to, at, half, base, rise) {
 }
 export const BRIDGES = [
   bridge('park-bridge', 'z', 13, 30, -72, 1.1, 0, 1.1), bridge('river-bridge', 'x', 37, 55, 0, 3.4, 0, 0.9), bridge('coast-bridge', 'x', 37, 55, 53.5, 2.9, LEVEL.terrace, 0),
-  // ba cầu gỗ cong bắc qua kênh thuyền: lối ven sông, đường mòn lên đồi, đường ra ruộng
-  ...[['kenh-song', 54.5, 1.2], ['kenh-doi', 72, 1.15], ['kenh-ruong', 108, 1.3]].map(([id, x, half]) => bridge(id, 'z', -12.1, -2.95, x, half, 0, 1)),
+  // chỉ hai cầu gỗ cong bắc qua kênh thuyền: lối lên đồi và đường ra ruộng
+  bridge('kenh-doi', 'z', -12.1, -2.95, 72, 1.15, 0, 0.9), bridge('kenh-ruong', 'z', -12.1, -2.95, 108, 1.5, 0, 0.9),
 ];
+for (const b of BRIDGES) if (/kenh/.test(b.id)) for (const z of [[b.to - 0.2, b.to + 0.9], [b.from - 0.9, b.from + 0.2]]) b.slabs.push({ x: [b.at - b.half, b.at + b.half], z, y: 0.04 }); // tấm dẫn hai đầu, vì bờ kênh thấp hơn mặt cầu
 /** Cầu tàu của bến cá, sàn -3,1 m. */
 export const PIERS = [62, 76, 90].map(x => ({ x: [x, x + 2.6], z: [71, 90], y: LEVEL.terrace - 0.1 }));
 
@@ -127,7 +128,7 @@ const clear = (x, z) => roadGap(x, z) > 0.2 && groundHeight(x, z) > waterLevel(x
 export const STALLS = [['bread', -20.8, 0], ['greens', -12.2, 0], ['flowers', 5, 0], ['fish', -29.4, 180], ['tea', -12.2, 180], ['food', 5, 180]].map(([id, x, rot]) => ({ id, x, z: rot ? 22.75 : 17.25, rot }));
 export const NET = { x: 9.1, z: [67.4, 72.8] }, ICECREAM = [-5.4, 66.5], EASEL = [75.25, 25.5, 148.7], FIRE = [-17, 72.6], CHESS = [-85.9, 11.95], CASTLE = [-10.7, 75.4];
 /** Đồ đường phố. Xe đỗ: [x, z, rot, màu]; máy bán nước, hòm thư: [x, z, rot]. */
-export const CARS = [[-61.6, -37.2, 90, '#f4f1ea'], [-31.2, -37.4, 90, '#8fc6d8'], [-41.6, -17.5, 0, '#f2c14e'], [-50.4, -50.6, 0, '#e98a7a'], [70, 65.4, 0, '#7fb3a0'], [-26, 4.1, 90, '#a9dbe6'], [90, -4.1, -90, '#f3a7a0'], [136, -15.3, 90, '#f6f4ee'], [51.6, -4.6, 0, '#8fc6d8']].filter(([x, z]) => roadGap(x, z) > -0.3);
+export const CARS = [[-61.6, -37.2, 90, '#f4f1ea'], [-31.2, -37.4, 90, '#8fc6d8'], [-41.6, -17.5, 0, '#f2c14e'], [-50.4, -50.6, 0, '#e98a7a'], [70, 65.4, 0, '#7fb3a0'], [-26, 4.1, 90, '#a9dbe6'], [90, 4.1, 90, '#f3a7a0'], [119, -19.6, 90, '#f6f4ee'], [62, 4.1, 90, '#8fc6d8']].filter(([x, z]) => roadGap(x, z) > -0.3);
 export const VENDING = [[-49.8, -29.8, 90], [-42.4, 17, 0], [10.2, 24.6, 180], [-33.4, 50.4, 0], [59, 60.8, 0]];
 export const MAILBOX = [[-42.6, -31.4], [17.6, 24.6]];
 /** Đèn đá: công viên và lối lên đồi. */
