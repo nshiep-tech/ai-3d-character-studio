@@ -15,7 +15,7 @@ services:
       - { key: HOST, value: 0.0.0.0 }
       - { key: TRUST_PROXY, value: "1" }
       - { key: SESSIONS_PER_MINUTE, value: "30" }
-      - { key: ALLOWED_ORIGINS, value: https://nshiep-tech.github.io }
+      - { key: ALLOWED_ORIGINS, value: "https://nshiep-tech.github.io,https://ai-3d-character-studio.nshtech.workers.dev" }
       - { key: SESSION_SECRET, generateValue: true }
       - { key: ACCESS_CODE, sync: false }
       - { key: HOST_CODE, sync: false }
