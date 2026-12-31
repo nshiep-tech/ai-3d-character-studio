@@ -31,3 +31,11 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Dáng nghiêng (`tools/heroine/nghieng.py`): tranh mẫu vẽ góc nghiêng khác hình học của góc trước, nên mặt, tròng mắt, tai, hoa và lọn trước tai có biến hình riêng, `Heroine.turn(camera)` trộn vào theo góc máy quay (46 đến 70 độ). Tóc bên nhìn ngang là lớp `bangp`, `bangt` lấy nét từ hình nghiêng của Turnaround, đổi chỗ với lớp mái trước ở khoảng 66 độ trong 0,18 giây. Trang nào dùng nhân vật phải gọi `turn(camera)` trước khi vẽ.
 - Còn lệch: nhìn chếch 38 độ mắt phía xa bị khuất một phần; lọn buông trước vai mảnh hơn mẫu; má và cằm chưa mềm bằng; miệng cười chưa có vệt răng; gió mạnh có sợi tóc vắt ngang cổ.
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
+
+## Trong thế giới
+
+- `the-gioi.html` dùng nữ chính làm nhân vật mặc định (`who: 'chinh'`); mỗi máy được chuyển một lần, sau đó giữ người đã chọn ở mục Nhân vật. Không tải được thì dùng Linh.
+- `src/world/avatar.js`: mỗi nhân vật giữ các "thân hình" (`kits`), đổi tại chỗ bằng `_swap`. `HeroineBody` (`src/heroine/heroine.js`) là phần chung với phòng xem: màu, váy, gió, dáng nghiêng. `turn(camera)` gọi trước mỗi lần vẽ.
+- Màu tóc trong thế giới giảm sắc tím vì nắng ở đó xanh hơn phòng xem.
+- Ngồi ghế và cabin: `Skirt.seat` giữ gấu váy trên mặt ghế; đi xe: `Skirt.carry` dời váy theo xe.
+- Mã `chinh` không nằm trong `WEAR.who` nên trang studio và bản cũ thấy mã này thì hiện Linh.

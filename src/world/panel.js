@@ -1,5 +1,5 @@
 // Bảng nút của thế giới: Biểu cảm, Góc nhìn, Nhân vật, Cư dân, Cài đặt. Đi tới nơi khác thì chọn trong danh sách ở đầu trang Cài đặt hoặc chạm thẳng vào bản đồ.
-import { CAST } from '../ui/Together.js';
+import { CAST, faceOf } from '../ui/Together.js';
 import { WEAR, COLORS, SHIRTS, SKIRTS } from '../character/Wardrobe.js';
 import { HABITS, HOMES } from './life/cast.js';
 import { TRAIT_NAMES } from './life/minds.js';
@@ -28,7 +28,7 @@ export class Panel {
   constructor(on, { times, lite }) {
     this.on = on; this.open = null; const B = (k, v, l) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="false">${l}</button>`, G = (k, a) => `<div class="g">${a.map(([v, l]) => B(k, v, l)).join('')}</div>`;
     const SW = (k, n, a) => `<div class="sw"><span>${n}</span>${a.map(([c, l]) => `<button type="button" data-k="${k}" data-v="${c}" aria-label="${n} ${l}" title="${l}" aria-pressed="false" style="background:${c}"></button>`).join('')}</div>`, S = (id, h) => `<section data-s="${id}" hidden>${h}</section>`;
-    const face = n => ({ Ngọc: 'ngoc', Hân: 'han' }[n] ?? n.toLowerCase());
+    const face = faceOf;
     $('pages').innerHTML = S('face', `<div class="mv f3">${FACES.map(([v, l, i]) => `<button type="button" data-k="face" data-v="${v}" aria-pressed="false"><i aria-hidden="true">${i}</i>${l}</button>`).join('')}</div><p class="hint">Nét mặt giữ nguyên cho tới khi bạn chọn nét khác. Đổi góc nhìn sang Chính diện để thấy rõ.</p>`)
       + S('view', `<h3>Máy quay</h3>${G('view', VIEWS)}<h3>Khoảng cách</h3>${G('dist', [['2.4', 'Gần'], ['4.5', 'Vừa'], ['8', 'Xa'], ['14', 'Rất xa']])}<h3>Thời điểm trong ngày</h3>${G('time', [...Object.entries(times).map(([k, t]) => [k, t.name]), ['auto', 'Tự trôi theo ngày']])}<p class="hint">Tự trôi: sáng, trưa, chiều, tối nối nhau theo ngày của làng, khoảng 29 phút một ngày. Dùng khi chơi một mình.</p>`)
       + S('char', `<h3>Chọn nhân vật</h3><div class="cast">${CAST.map(([n]) => `<button type="button" data-k="cast" data-v="${n}" aria-pressed="false"><img src="./textures/nguoi/${face(n)}.webp" alt="" width="96" height="120" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="hint" id="wearhint" aria-live="polite"></p><div class="fit"><h3>Kiểu tóc</h3>${G('hair', WEAR.hair)}${SW('hairC', 'Màu tóc', COLORS.hairC)}<h3>Áo</h3>${G('top', WEAR.top)}${SW('shirt', 'Sơ mi', SHIRTS)}${SW('topC', 'Áo len', COLORS.topC)}${G('bow', WEAR.bow)}<h3>Váy</h3>${G('bottom', WEAR.bottom)}${SW('skirt', 'Màu', SKIRTS)}<h3>Kính</h3>${G('glasses', WEAR.glasses)}${SW('frameC', 'Gọng', COLORS.frameC)}</div>`)
@@ -56,7 +56,7 @@ export class Panel {
   /** Hiện đúng bộ đồ đang mặc. Ngọc và Hân có bộ riêng nên ẩn phần thay từng món. */
   wearing(w) {
     for (const k of FIT) this.press(k, w[k]); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh');
-    { const n = CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? { ngoc: 'Ngọc', han: 'Hân' }[w.who] ?? 'Linh'; $('face').src = `./textures/nguoi/${{ Ngọc: 'ngoc', Hân: 'han' }[n] ?? n.toLowerCase()}.webp`; }
+    { const n = CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? nameOf(w.who); $('face').src = `./textures/nguoi/${faceOf(n)}.webp`; }
     this.hint(w.who === 'linh' ? 'Đổi tóc, áo, váy, kính ở bên dưới.' : `${nameOf(w.who)} mặc bộ riêng: ${PEOPLE[w.who]?.note ?? ''}.`);
   }
   /** Mẫu tạo người: tên, tuổi, giới, dáng vẻ, nơi ở, thói quen, tính cách. */

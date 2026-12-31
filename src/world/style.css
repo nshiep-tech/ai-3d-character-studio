@@ -90,7 +90,7 @@ body.talking :is(#stick, #run, #jump, #help) { display: none !important; } body:
   #quest { left: 8px; transform: none; top: calc(66px + var(--st)); max-width: calc(100vw - 210px); font-size: 13px; } #log { left: 8px; top: calc(146px + var(--st)); width: calc(100vw - 16px); }
   #stick { left: 14px; width: 124px; height: 124px; } #run, #jump { right: 12px; width: 74px; height: 74px; font-size: 13px; } #run svg, #jump svg { width: 27px; height: 27px; } #jump { bottom: calc(var(--base) + 82px); }
   #act { max-width: calc(100vw - 250px); min-width: 120px; padding: 6px 12px; font-size: 14.5px; line-height: 1.2; white-space: normal; } body.together #act { max-width: calc(100vw - 24px); }
-  #panel { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(8px + var(--sb)); max-height: 46vh; } #panel.home { max-height: 76vh; } #pages .g button { min-height: 44px; } .sw button { width: 40px; min-height: 40px; } .cast { grid-template-columns: repeat(6, 92px); overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; }
+  #panel { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(8px + var(--sb)); max-height: 46vh; } #panel.home { max-height: 76vh; } #pages .g button { min-height: 44px; } .sw button { width: 40px; min-height: 40px; } .cast { grid-template-columns: repeat(7, 92px); overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; }
   body.sheet :is(#stick, #run, #jump, #act, #chat, #help, #where) { display: none !important; }
   #talk { padding: 4px 8px 8px; } #ktext { font-size: 15px; margin: 0 0 6px; } #kask { gap: 5px; } #kask button { font-size: 13px; padding: 2px 3px; }
 }

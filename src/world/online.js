@@ -10,9 +10,9 @@ export class WorldOnline extends Online {
   /** app: { ch: { place, unstick }, actor, me, nav, scene, url, space, getWear, getLayout, onLayout, ui } */
   constructor(app) { super(app); this.far = 0; }
   _drop(id) { const g = this.people.get(id); this.people.delete(id); this.a.ride?.release(id); g?.body?.dispose(); this.a.ui.tag(id, null); }
-  async _add(id) {
+  async _add(id, wear = '') {
     const g = { body: null, wear: null, y: null }; this.people.set(id, g);
-    try { const b = await Avatar.make(this.a.url); if (this.people.get(id) !== g) return b.dispose(); b.root.name = 'guest'; g.body = b; this.group.add(b.root); }
+    try { const b = await Avatar.make(this.a.url, /(^|;)who=chinh(;|$)/.test(wear) ? 'chinh' : 'linh'); if (this.people.get(id) !== g) return b.dispose(); b.root.name = 'guest'; g.body = b; this.group.add(b.root); }
     catch (e) { console.warn('Không dựng được nhân vật khách', e); this.people.delete(id); }
   }
   /** Đi tới địa điểm khác: báo máy chủ để người kia thấy ngay, không phải trượt dần qua phố. */
@@ -21,7 +21,7 @@ export class WorldOnline extends Online {
   update(dt, camera) {
     if (!this.active) return; const { actor, me, nav, ui } = this.a, alive = new Set(), seen = this.net.others(dt);
     for (const s of seen) {
-      alive.add(s.id); const g = this.people.get(s.id); if (!g) { void this._add(s.id); continue; } if (!g.body) continue;
+      alive.add(s.id); const g = this.people.get(s.id); if (!g) { void this._add(s.id, s.p.wear); continue; } if (!g.body) continue;
       const p = s.p, d = Math.hypot(s.x - actor.x, s.z - actor.z), lv = this.voice?.level(s.id) ?? 0;
       if (g.wear !== p.wear) { g.wear = p.wear; void g.body.wear(p.wear); }
       const jumped = g.x === undefined || Math.hypot(s.x - g.x, s.z - g.z) > 2; g.x = s.x; g.z = s.z;

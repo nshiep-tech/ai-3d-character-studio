@@ -11,9 +11,9 @@ const C = v => new THREE.Color(v), U = v => ({ value: C(v) });
 const SHADE = { face: '#ffe3dd', body: '#ffd9d1', eyewhite: '#dcd8e6', mouth: '#d8a3a3', iris: '#ffffff', eyehi: '#ffffff', eyeline: '#3a2028', lash: '#3a2028', brow: '#4a4358', tops: '#a7abc6', bow: '#a7abc6', skirt: '#8f93b4', shoes: '#8d7a80', clip: '#8a93b8' };
 const FLAT = /iris|eyehi|eyewhite|eyeline|lash|brow|mouth/, CUT = /eyeline|lash|brow|iris|eyehi/;
 /** Nạp nhân vật anime. Cùng giao diện với loadCharacter để phần điều khiển dùng chung. */
-let source = null;
+const sources = {}; // mỗi tệp mô hình một bản gốc
 export async function loadAnime(url, onProgress, lite = null) { // lite: { hair, simple(geometry, tên) }: bản nhẹ cho cư dân
-  source ??= fetchBytes(url, onProgress).then(b => new GLTFLoader().parseAsync(b, '')).catch(e => { source = null; throw e; }); const src = await source, g = { scene: clone(src.scene), animations: [...src.animations] }, root = g.scene, // giữ bản gốc: mỗi người là một bản sao dùng chung lưới và ảnh
+  const src = await (sources[url] ??= fetchBytes(url, onProgress).then(b => new GLTFLoader().parseAsync(b, '')).catch(e => { delete sources[url]; throw e; })), g = { scene: clone(src.scene), animations: [...src.animations] }, root = g.scene, // giữ bản gốc: mỗi người là một bản sao dùng chung lưới và ảnh
     bones = {}, morphs = [], sets = {}, aux = {}; root.name = 'character';
   const outfit = { cShirt: U('#fafaff'), cSkirt: U('#3b3e4c'), }, tint = { hair: U('#2b2a3a'), top: U('#2f3950'), shoe: U('#ffffff'), bow: U('#3b3e4c'), vest: { value: 1 } }, meshes = [];
   root.traverse(o => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, '')] = o; if (o.isMesh) meshes.push(o); });

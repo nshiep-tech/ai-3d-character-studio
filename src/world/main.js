@@ -56,7 +56,7 @@ export async function start(title) {
   // ---- nhân vật đang chọn ở studio
   const stand = (x, z, y) => (Math.abs(y - groundHeight(x, z)) < 0.01 ? y + paveLift(x, z) : y);
   await say('Đang tải nhân vật');
-  const me = await Avatar.make(url), asset = me.asset; if (!(await me.wear(savedWear()))) await me.wear({}); scene.add(me.root);
+  const had = savedWear(), me = await Avatar.make(url, had.who).catch(e => { console.error(e); had.who = 'linh'; return Avatar.make(url); }); if (!(await me.wear(had))) await me.wear({}); scene.add(me.root);
 
   // ---- camera
   let yaw = 0, pitch = 0.22, dist = 4.5, first = false, tamCu = 0; // tamCu: tầm máy quay trước khi vào cabin
@@ -201,7 +201,7 @@ export async function start(title) {
   };
 
   // ---- vòng lặp
-  const depth = SMALL || new URLSearchParams(location.search).get('sau') === '0' ? null : new Depth(gl), draw = () => { if (depth) depth.render(scene, camera); else gl.render(scene, camera); };
+  const depth = SMALL || new URLSearchParams(location.search).get('sau') === '0' ? null : new Depth(gl), draw = () => { me.turn(camera); if (net?.active) for (const g of net.people.values()) g.body?.turn(camera); if (depth) depth.render(scene, camera); else gl.render(scene, camera); };
   const clock = new THREE.Clock(); let walkTo = null, settle = null, sitting = null, fps = 60, beat = 0, tick = 0, indoor = 0, pace = 0; const go2 = new THREE.Vector2();
   goSit = s => { me.stop(); settle = null; walkTo = { x: s.x + Math.sin(s.h) * SEAT.reach, z: s.z + Math.cos(s.h) * SEAT.reach, h: s.h, t: 0, seat: s }; };
   const named = new Set(), tagAt = new THREE.Vector3(), tags = () => { // bảng tên cư dân ở gần
@@ -262,7 +262,7 @@ export async function start(title) {
       d = Math.max(0.05, Math.min(d, max)); camera.position.copy(focus).addScaledVector(f, -d);
     } else camera.position.copy(focus).y += 0.05;
     camera.lookAt(eye.copy(camera.position).add(f));
-    asset.root.visible = d > 0.55;
+    me.root.visible = d > 0.55;
 
     camera.updateMatrixWorld(); net?.update(dt, camera); actor.busy = me.seated || !!walkTo; actor.ride = !!ride.on; people.update(dt, camera); cats.update(Math.min(dt, .1), camera, actor, ride.on ? 3 : pace); tags();
     modules.update(dt, actor.x, actor.z, { camera }, () => sky.t);

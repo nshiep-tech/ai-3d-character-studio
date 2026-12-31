@@ -15,6 +15,7 @@ export class Skirt {
   update(dt) {
     const B = this.bones, M = B.Pelvis.matrixWorld, n = this.p.length, K = this.K; for (let j = 0; j < n; j++) this.w[j].copy(this.r[j]).applyMatrix4(M);
     const at = (b, v) => v.setFromMatrixPosition(b.matrixWorld), [lt, lc, lf, rt, rc, rf] = this.t; at(B.L_Thigh, lt); at(B.L_Calf, lc); at(B.L_Foot, lf); at(B.R_Thigh, rt); at(B.R_Calf, rc); at(B.R_Foot, rf);
+    const seat = this.seat ? Math.min(lt.y, rt.y) - 0.1 : -1e9, fx = lc.x + rc.x - lt.x - rt.x, fz = lc.z + rc.z - lt.z - rt.z, ff = fx * fx + fz * fz + 1e-6, hx = (lt.x + rt.x) / 2, hz = (lt.z + rt.z) / 2; // mặt ghế, từ lưng tới sát khoeo chân
     const cap = [[lt, lc, 0.094, 0.066], [rt, rc, 0.094, 0.066], [lc, lf, 0.066, 0.045], [rc, rf, 0.066, 0.045]];
     if (this.first || this.p[0].distanceTo(this.w[0]) > 0.6) { for (let j = 0; j < n; j++) { this.p[j].copy(this.w[j]); this.o[j].copy(this.w[j]); } }
     const steps = this.first ? 40 : clamp(Math.round(dt * 90), 1, 4), h = this.first ? 1 / 60 : dt / steps; this.first = false; const d = this.t[6], e = this.e ??= V(), c0 = this.c0 ??= at(B.Pelvis, V()).clone(), top0 = this.top0 ??= this.w.map(q => q.clone());
@@ -24,7 +25,7 @@ export class Skirt {
       for (let it = 0; it < 3; it++) {
         for (let k = 0; k < K; k++) for (let i = 2; i < ROWS; i++) { const j = k * ROWS + i, a = this.p[j - 1], b = this.p[j]; d.copy(b).sub(a); const L = d.length() || 1e-6; b.addScaledVector(d, this.seg[j] * clamp(L / this.seg[j], 0.9, 1.03) / L - 1); }
         for (let k = 0; k < K; k++) for (let i = 2; i < ROWS; i++) { const j = k * ROWS + i, a = this.p[j], b = this.p[(j + ROWS) % n]; d.copy(b).sub(a); const L = d.length() || 1e-6, m = clamp(L, this.gap[j] * 0.55, this.gap[j] * 1.22); if (m !== L) { d.multiplyScalar((1 - m / L) * 0.5); a.add(d); b.sub(d); } }
-        for (let j = 0; j < n; j++) { const i = j % ROWS; if (i < 2) continue; const p = this.p[j]; for (const [a, b, r0, r1] of cap) { d.copy(b).sub(a); const u = clamp(e.copy(p).sub(a).dot(d) / d.lengthSq(), 0, 1), R = r0 + (r1 - r0) * u + 0.014 * Math.min(1, i / 4); e.copy(a).addScaledVector(d, u); d.copy(p).sub(e); const L = d.length() || 1e-6; if (L < R) p.addScaledVector(d, R / L - 1); } if (p.y < this.floor + 0.012) { p.y = this.floor + 0.012; this.o[j].lerp(p, 0.5); } }
+        for (let j = 0; j < n; j++) { const i = j % ROWS; if (i < 2) continue; const p = this.p[j]; for (const [a, b, r0, r1] of cap) { d.copy(b).sub(a); const u = clamp(e.copy(p).sub(a).dot(d) / d.lengthSq(), 0, 1), R = r0 + (r1 - r0) * u + 0.014 * Math.min(1, i / 4); e.copy(a).addScaledVector(d, u); d.copy(p).sub(e); const L = d.length() || 1e-6; if (L < R) p.addScaledVector(d, R / L - 1); } if (p.y < seat && ((p.x - hx) * fx + (p.z - hz) * fz) * 2 / ff < 0.9) { p.y = seat; this.o[j].lerp(p, 0.5); } if (p.y < this.floor + 0.012) { p.y = this.floor + 0.012; this.o[j].lerp(p, 0.5); } }
       }
     }
     for (let j = 0; j < n; j++) top0[j].copy(this.w[j]); this._skin(M);
@@ -37,5 +38,7 @@ export class Skirt {
     if (this.flip === undefined) { const o = 6 * COLS * 3 + Math.floor(COLS / 2) * 3; this.flip = N[o + 2] < 0 ? -1 : 1; } if (this.flip < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i];
     this.pos.needsUpdate = this.nor.needsUpdate = true;
   }
+  /** Dời cả váy theo xe hoặc cabin, để vận tốc của xe không giật váy về sau. */
+  carry(d) { for (const l of [this.p, this.o, this.top0]) for (const q of l ?? []) q.add(d); }
   reset() { this.first = true; }
 }

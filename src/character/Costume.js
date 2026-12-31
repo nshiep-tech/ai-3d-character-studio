@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MToonMaterial } from '@pixiv/three-vrm-materials-mtoon';
 /** Nhân vật có hình riêng, dùng chung bộ xương với Linh nên diễn được mọi động tác. Mã, tên, tệp, tỉ lệ người so với Linh. */
 export const PEOPLE = { ngoc: { name: 'Ngọc', file: 'models/ngoc.glb', size: 0.97, note: 'kính tròn, hai bím tóc, áo len xanh ngọc' },
+  // mô hình riêng, không khoác lên khung của Linh: world/avatar.js tự nạp
+  chinh: { name: 'Nữ chính', file: 'models/nu-chinh.glb', size: 1, note: 'tóc đen dài, đồng phục hè, nơ đỏ' },
   // từ dự án Digital Human (kho xlths); vai rộng hơn khung chung 2,2 cm mỗi bên
   han: { name: 'Hân', file: 'models/han.glb', size: 1, real: true, shoulder: 0.022, note: 'tóc búi, áo thun tím, quần tập xám, giày thể thao' } };
 export const nameOf = who => PEOPLE[who]?.name ?? 'Linh';
