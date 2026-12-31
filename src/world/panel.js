@@ -54,7 +54,7 @@ export class Panel {
   }
   /** Tô sáng lựa chọn đang dùng; v là null thì bỏ hết. */
   press(k, v) { for (const b of document.querySelectorAll(`#panel [data-k="${k}"]`)) b.setAttribute('aria-pressed', v !== null && b.dataset.v === String(v)); }
-  /** Hiện đúng bộ đồ đang mặc. Ngọc và Hân có bộ riêng nên ẩn phần thay từng món. */
+  /** Hiện đúng bộ đồ đang mặc. Ngọc và nữ chính có bộ riêng nên ẩn phần thay từng món. */
   wearing(w) {
     for (const k of FIT) this.press(k, w[k]); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh'); for (const b of document.querySelectorAll('#panel [data-k="act"]')) b.hidden = w.who === 'chinh' && NO_SKIRT.test(b.dataset.v);
     { const n = CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? nameOf(w.who); $('face').src = `./textures/nguoi/${faceOf(n)}.webp`; }

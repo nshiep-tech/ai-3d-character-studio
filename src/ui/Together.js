@@ -2,12 +2,12 @@ const $ = id => document.getElementById(id), el = (t, a = {}, ...k) => { const e
 /** Các mẫu nhân vật để chọn nhanh; vào rồi vẫn đổi được trong mục Nhân vật. */
 export const CAST = [
   ['Nữ chính', { who: 'chinh' }],
-  ['Ngọc', { who: 'ngoc' }], ['Hân', { who: 'han' }],
+  ['Ngọc', { who: 'ngoc' }],
   ['Linh', { who: 'linh', hair: 'long', top: 'vest', bottom: 'skirt', glasses: 'none', bow: 'on', hairC: '#2e2c42', topC: '#2f3950', shirt: '#fafaff', skirt: '#3b3e4c' }], ['Mai', { who: 'linh', hair: 'bob', top: 'vest', bottom: 'skirt', glasses: 'round', bow: 'on', hairC: '#d98fa6', topC: '#d8cbb6', shirt: '#fafaff', skirt: '#5a1f2b' }],
   ['Vy', { who: 'linh', hair: 'pony', top: 'vest', bottom: 'skirt', glasses: 'none', bow: 'on', hairC: '#b98a5e', topC: '#7a3038', shirt: '#fbeee0', skirt: '#3c3d45' }], ['An', { who: 'linh', hair: 'bob', top: 'shirt', bottom: 'longskirt', glasses: 'square', bow: 'off', hairC: '#6b4636', topC: '#5d7460', shirt: '#d6e4f7', skirt: '#1f4036' }],
 ];
 /** Tên tệp ảnh nhỏ của từng mẫu. */
-export const faceOf = n => ({ 'Nữ chính': 'chinh', Ngọc: 'ngoc', Hân: 'han' }[n] ?? n.toLowerCase());
+export const faceOf = n => ({ 'Nữ chính': 'chinh', Ngọc: 'ngoc' }[n] ?? n.toLowerCase());
 /** Màn hình vào phòng nhiều người, danh sách người, bảng tên trên đầu và tin nhắn. on: { enter, leave, mute, host, keep, place: { text, query } } */
 export class Together {
   constructor(on) {

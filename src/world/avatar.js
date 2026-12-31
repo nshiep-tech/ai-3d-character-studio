@@ -15,14 +15,14 @@ const SPEED = Object.assign(GYM_SPEED, { Walk: 1.214, Run: 2.269 }), GAIT = /^(W
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), Q0 = new THREE.Quaternion();
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v ?? '') ? v : d);
 /** Bộ đồ đang dùng ở studio, để sang thế giới vẫn là nhân vật ấy. */
-export const savedWear = () => { let w = {}; try { w = JSON.parse(localStorage.getItem('a3cs-wear-anime')) ?? {}; if (!localStorage.getItem('a3cs-nu-chinh')) { localStorage.setItem('a3cs-nu-chinh', '1'); w.who = 'chinh'; } } catch { w.who ??= 'chinh'; } return w; }; // lần đầu sau khi có nữ chính thì ai cũng gặp nữ chính, sau đó giữ lựa chọn
+export const savedWear = () => { let w = {}; try { w = JSON.parse(localStorage.getItem('a3cs-wear-anime')) ?? {}; if (!localStorage.getItem('a3cs-nu-chinh')) { localStorage.setItem('a3cs-nu-chinh', '1'); w.who = 'chinh'; } if (w.who === 'han') w.who = 'chinh'; /* Hân đã bỏ */ } catch { w.who ??= 'chinh'; } return w; }; // lần đầu sau khi có nữ chính thì ai cũng gặp nữ chính, sau đó giữ lựa chọn
 export const saveWear = w => { try { localStorage.setItem('a3cs-wear-anime', JSON.stringify(w)); } catch { /* chế độ riêng tư */ } };
 
 /** Quầng tối mềm dưới chân: chỗ bàn chân chạm đất, mờ dần ra ngoài; nhấc người lên khỏi đất thì nhạt đi. */
 const PATCH = new THREE.CircleGeometry(0.46, 24).rotateX(-Math.PI / 2); PATCH.userData.shared = true; let patchM = null;
 const patchMat = () => (patchM ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: 'varying vec2 vP; void main() { vP = position.xz / .46; vec4 p = modelMatrix * vec4(position, 1.); p.y += .012; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec2 vP; void main() { float d = length(vP * vec2(1., 1.15)); gl_FragColor = vec4(.10, .10, .24, .36 * pow(max(0., 1. - d), 1.5)); }' }));
 const QS = new THREE.Quaternion(); // độ còng lưng, ngồi xuống thì bớt
-/** Mỗi thân hình một tệp mô hình và một bộ xương; Ngọc, Hân khoác lên khung của Linh. */
+/** Mỗi thân hình một tệp mô hình và một bộ xương; Ngọc khoác lên khung của Linh. */
 const BODY = { linh: 'models/anime.glb', chinh: 'models/nu-chinh.glb' }, MINE = { ...FACES, neutral: {}, serious: FACES.angry }, KIT = ['who', 'asset', 'root', 'bones', 'morphs', 'hair', 'bells', 'patch', 'anim', 'ward', 'face', 'her', 'moods', 'cam'];
 export class Avatar {
   static async make(url, who = 'linh') { return new Avatar(await loadAnime(url(BODY[who] ?? BODY.linh), () => {}), url, BODY[who] ? who : 'linh'); }

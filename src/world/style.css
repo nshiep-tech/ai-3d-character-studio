@@ -91,7 +91,7 @@ body.talking :is(#stick, #run, #jump, #deed, #help) { display: none !important; 
   #quest { left: 8px; transform: none; top: calc(66px + var(--st)); max-width: calc(100vw - 210px); font-size: 13px; } #log { left: 8px; top: calc(146px + var(--st)); width: calc(100vw - 16px); }
   #stick { left: 14px; width: 124px; height: 124px; } #run, #jump, #deed { right: 12px; width: 74px; height: 74px; font-size: 13px; } #run svg, #jump svg, #deed svg { width: 27px; height: 27px; } #jump { bottom: calc(var(--base) + 82px); } #deed { bottom: calc(var(--base) + 164px); font-size: 12px; }
   #act { max-width: calc(100vw - 250px); min-width: 120px; padding: 6px 12px; font-size: 14.5px; line-height: 1.2; white-space: normal; } body.together #act { max-width: calc(100vw - 24px); }
-  #panel { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(8px + var(--sb)); max-height: 46vh; } #panel.home { max-height: 76vh; } #pages .g button { min-height: 44px; } .sw button { width: 40px; min-height: 40px; } .cast { grid-template-columns: repeat(7, 92px); overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; }
+  #panel { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(8px + var(--sb)); max-height: 46vh; } #panel.home { max-height: 76vh; } #pages .g button { min-height: 44px; } .sw button { width: 40px; min-height: 40px; } .cast { grid-template-columns: repeat(6, 92px); overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; }
   body.sheet :is(#stick, #run, #jump, #deed, #act, #chat, #help, #where) { display: none !important; }
   #talk { padding: 4px 8px 8px; } #ktext { font-size: 15px; margin: 0 0 6px; } #kask { gap: 5px; } #kask button { font-size: 13px; padding: 2px 3px; }
 }
@@ -104,3 +104,18 @@ body.talking :is(#stick, #run, #jump, #deed, #help) { display: none !important; 
   #stick { bottom: calc(12px + var(--sb)); width: 122px; height: 122px; } #run, #jump, #deed { width: 70px; height: 70px; font-size: 12.5px; } #run { bottom: calc(12px + var(--sb)); } #jump { bottom: calc(88px + var(--sb)); } #deed { bottom: calc(12px + var(--sb)); right: calc(92px + var(--sr)); font-size: 11.5px; }
   #panel { width: 360px; } #menu > * { min-height: 56px; } body.sheet :is(#mini, #where, #run, #jump, #deed, #gear, #sky) { display: none !important; } #log, #quest { top: calc(68px + var(--st)); }
 }
+
+/* hàng nút dưới đáy, giữa cần điều khiển và nút Chạy: Cài đặt, Hành động, Thời gian. --dk cỡ nút, --dx tâm hàng, --dy độ cao */
+:root { --dk: 54px; --dg: 14px; --dx: 50vw; --dy: calc(var(--base) + 8px); }
+body.together:not(.nochat) { --dy: calc(var(--base) + 74px); }
+:is(#gear, #deed, #sky), body:has(#mini.off) :is(#gear, #sky) { position: fixed; z-index: 3; top: auto; right: auto; bottom: var(--dy) !important; left: calc(var(--dx) - var(--dk) / 2); width: var(--dk); height: var(--dk); min-height: 0; padding: 0; background: var(--pill); color: var(--deep); font-size: 0; }
+#gear, body:has(#mini.off) #gear { left: calc(var(--dx) - var(--dk) * 1.5 - var(--dg)); } #sky, body:has(#mini.off) #sky { left: calc(var(--dx) + var(--dk) / 2 + var(--dg)); }
+:is(#gear, #deed, #sky) svg { width: calc(var(--dk) * .54) !important; height: calc(var(--dk) * .54) !important; } #deed { place-items: center; } #deed[aria-expanded="true"] { background: #dce8ff; }
+:is(#gear, #deed, #sky)::before { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; color: #fff; text-shadow: 0 0 3px #14264f, 0 1px 3px #14264f, 0 0 6px #14264f; } #gear::before { content: 'Cài đặt'; } #deed::before { content: 'Hành động'; } #sky::before { content: 'Thời gian'; }
+#act, body.together:not(.nochat) #act { bottom: calc(var(--dy) + var(--dk) + 14px); left: var(--dx); } #miclive { top: calc(10px + var(--st)); }
+body.talking :is(#gear, #sky) { display: none !important; }
+@media (max-width: 700px) {
+  :root { --dg: 8px; --dx: calc(50vw + 26px); --dk: min(52px, calc((100vw - 244px) / 3)); } body.sheet :is(#gear, #sky) { display: none !important; } :is(#gear, #deed, #sky)::before { font-size: 10.5px; }
+}
+@media (max-width: 384px) { :root { --dx: calc(50vw + 24px); --dk: calc((100vw - 220px) / 3); } #stick { width: 112px; height: 112px; } #run, #jump { width: 66px; height: 66px; } }
+@media (max-height: 520px) and (orientation: landscape) { :root { --dk: 50px; --dx: 50vw; } body.together:not(.nochat) #where { right: calc(96px + var(--sr)); } }
