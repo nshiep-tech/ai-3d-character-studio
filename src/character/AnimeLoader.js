@@ -38,7 +38,7 @@ function toon(n, map, { outfit, tint, aux, lite }) {
   // nhuộm màu ngay trong shader: áo len, sơ mi, váy kẻ, nơ, giày
   const paint = {
     tops: ['uniform sampler2D mTop; uniform vec3 cTop; uniform vec3 cShirt; uniform float kVest;', '{ float k = texture2D(mTop, UVX).r; vec3 g = diffuseColor.rgb; float l = g.r; diffuseColor.rgb = mix(g * cShirt, mix(cShirt * clamp(.70 + l * .95, 0., 1.04), cTop * (l * 3.4 + .12), kVest), k); }', { mTop: { value: aux.topmask }, cTop: tint.top, cShirt: outfit.cShirt, kVest: tint.vest }],
-    skirt: ['uniform vec3 cSkirt; uniform float kPlaid;', '{ vec4 k = texture2D(map, UVX); diffuseColor.rgb = mix(cSkirt * (k.r * 1.9 + .18), vec3(.70, .68, .72), k.g * kPlaid); }', { cSkirt: outfit.cSkirt, kPlaid: tint.plaid ??= { value: lite?.plainSkirt ? .05 : .62 } }],
+    skirt: ['uniform vec3 cSkirt; uniform vec3 cLine; uniform float kPlaid;', '{ vec4 k = texture2D(map, UVX); diffuseColor.rgb = mix(cSkirt * (k.r * 1.9 + .18), cLine, k.g * kPlaid); }', { cSkirt: outfit.cSkirt, cLine: tint.line ??= { value: new THREE.Color().setRGB(0.7, 0.68, 0.72) }, kPlaid: tint.plaid ??= { value: lite?.plainSkirt ? .05 : .62 } }],
     bow: ['uniform vec3 cSkirt;', '{ float l = diffuseColor.r; diffuseColor.rgb = cSkirt * (l * 1.35 + .10); }', { cSkirt: tint.bow }],
     shoes: ['uniform vec3 cShoe;', 'diffuseColor.rgb *= cShoe;', { cShoe: tint.shoe }],
     brow: lite?.brow && ['uniform vec3 cBrow;', 'diffuseColor.rgb = cBrow;', { cBrow: tint.brow ??= U('#444') }],

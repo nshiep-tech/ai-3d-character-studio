@@ -1,0 +1,14 @@
+:root { color-scheme: light; --ink: #1d2c55; --line: #c9d3f0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: #e6ebfb; color: var(--ink); font: 15px/1.4 'Be Vietnam Pro', system-ui, sans-serif; overflow: hidden; }
+header { padding: calc(8px + env(safe-area-inset-top)) 16px 6px; text-align: center; }
+h1 { margin: 0; font-size: 18px; } header p { margin: 2px 0 0; font-size: 12px; color: #4c5b86; }
+canvas { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; cursor: grab; }
+#note { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 10px 16px; border-radius: 12px; margin: 0; } #note[hidden] { display: none; }
+nav { background: #fff; border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 6px; }
+nav div { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; background: #f5f7ff; color: var(--ink); font: inherit; cursor: pointer; }
+button[aria-pressed=true] { background: #2f4a9a; border-color: #2f4a9a; color: #fff; } button:focus-visible { outline: 3px solid #f06aa8; outline-offset: 1px; }
+@media (min-width: 900px) { nav div { justify-content: center; } }
+@media (max-height: 480px) { header p { display: none; } nav { grid-auto-flow: column; overflow-x: auto; } button { min-height: 40px; } }
