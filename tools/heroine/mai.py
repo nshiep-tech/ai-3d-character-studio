@@ -24,14 +24,14 @@ def nghieng(k):
     im=np.array(Image.open(HERE+'/mau/toc-nghieng.png').convert('RGB')); w=np.linspace(0,1,26)[:,None,None]; im=im.copy(); im[26:52,50:70]=im[23:26,50:70].mean(0)*(1-w)+im[26:52,42:44].mean(1,keepdims=True)*w*.5+im[23:26,50:70].mean(0)*w*.5; c=im.astype(int); l=c@[3,6,1]/10; Y=np.arange(210)[:,None]; X=np.arange(140)[None]
     hr=(l<112)&~((c[...,2]-c[...,0]>17)&(Y>85))&(c[...,0]-c[...,2]<26)&(Y<165)&(X<np.where(Y<24,74,np.where(Y<51,69,51))); hr=cv2.morphologyEx(hr.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,lb,st,_=cv2.connectedComponentsWithStats(hr); hr=lb==1+st[1:,4].argmax(); o=[]
     for f in (np.min,np.max): q=np.array([f(np.where(r)[0]) if r.any() else np.nan for r in hr]); g=np.isfinite(q); o.append(nd.gaussian_filter1d(nd.median_filter(np.interp(np.arange(210),np.where(g)[0],q[g]),15),7))
-    hr=nd.binary_erosion(hr); ix=nd.distance_transform_edt(~hr,return_distances=False,return_indices=True); g=im[ix[0],ix[1]]; b=cv2.GaussianBlur(g,(0,0),4); d=nd.distance_transform_edt(~hr)[...,None]; return sac(np.where(d>1.5,b,g).astype(np.uint8),k,22,.62),o[0]+2,o[1]-1.5
+    hr=nd.binary_erosion(hr); ix=nd.distance_transform_edt(~hr,return_distances=False,return_indices=True); g=im[ix[0],ix[1]]; b=cv2.GaussianBlur(g,(0,0),4)*.2+np.array([50,41,64])*.8; d=nd.distance_transform_edt(~hr)[...,None]; return sac(np.where(d>1.5,b,g).astype(np.uint8),k,22,.62),o[0]+2,o[1]-1.5
 def atlas(k=7):
     """Tấm màu cho tóc dài: nửa trái là hình sau của ảnh mẫu, nửa phải là dải lọn (hair.paint) cùng tông cho hai bên và mặt trong."""
     import hair as H; im=np.array(Image.open(HERE+'/mau/toc-sau.png').convert('RGB')); c=im.astype(int); l=c@[3,6,1]/10; Y=np.arange(len(c))[:,None]; X_=np.arange(140)[None]; hr=(l<112)&~((c[...,2]-c[...,0]>17)&(Y>140))&(c[...,0]-c[...,2]<26)&(Y<168)
     hr=cv2.morphologyEx(hr.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,lb,st,_=cv2.connectedComponentsWithStats(hr); hr=lb==1+st[1:,4].argmax()
     hw=np.array([max(3,min(71-np.where(r[:72])[0].min(),np.where(r[71:])[0].max())) if r[:72].any() and r[71:].any() else np.nan for r in hr]); g=np.isfinite(hw); hw=np.interp(np.arange(210),np.where(g)[0],hw[g]); EX[:]=[nd.gaussian_filter1d(nd.median_filter(hw,21),13)-1]
     hr=nd.binary_erosion(hr); ix=nd.distance_transform_edt(~hr,return_distances=False,return_indices=True); g=im[ix[0],ix[1]]; b=cv2.GaussianBlur(g,(0,0),5); d=nd.distance_transform_edt(~hr)[...,None]; g=np.where(d>1.5,b,g).astype(np.uint8); A=sac(g,k,22,.62)
-    p,h=H.paint(1960,1470); B=cv2.resize(p.astype(np.float32)/255*np.array([80,64,98],np.float32)+h*.16,(980,1470),interpolation=cv2.INTER_AREA); G,l_,r_=nghieng(k); EX.extend([l_,r_]); return np.concatenate([A,G,np.clip(B,0,255)],1)
+    p,h=H.paint(1960,1470); B=cv2.resize(p.astype(np.float32)/255*np.array([80,64,98],np.float32)+h*.16,(980,1470),interpolation=cv2.INTER_AREA); G,l_,r_=nghieng(k); G=np.maximum(G,[36,28,48]); EX.extend([l_,r_]); return np.concatenate([A,G,np.clip(B,0,255)],1)
 def rot(q):
     y,x,r=YAW,q[0],q[1]; c,s=np.cos,np.sin; return np.array([[c(r),-s(r),0],[s(r),c(r),0],[0,0,1]])@np.array([[1,0,0],[0,c(x),-s(x)],[0,s(x),c(x)]])@np.array([[c(y),0,s(y)],[0,1,0],[-s(y),0,c(y)]])
 def flat(q,P): v=(P-[0,1.53,0])@rot(q).T; return np.stack([q[3]+q[2]*v[...,0],q[4]-q[2]*v[...,1]],-1)
