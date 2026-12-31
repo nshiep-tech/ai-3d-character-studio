@@ -18,7 +18,7 @@ for n,pts in hair.chains():
     pr='Bip01 Head'; r=[]
     for k,p in enumerate(pts): r.append(bone(f'{n}_{k}',p,pr)); pr=f'{n}_{k}'
     bone(n+'_end',pts[-1]+[0,-.06,0],pr); HX.append(r)
-BAG=np.array([-.150,1.003,-.122]); bone('Bag','0' and [-.12,1.34,-.03],'Bip01 Spine2'); bone('Bag_1',BAG+[0,.10,0],'Bag'); bone('Bag_end',BAG-[0,.12,0],'Bag_1')
+BAG=np.array([-.140,1.004,-.088]); bone('Bag','0' and [-.12,1.34,-.03],'Bip01 Spine2'); bone('Bag_1',BAG+[0,.10,0],'Bag'); bone('Bag_end',BAG-[0,.12,0],'Bag_1')
 parts={(d['name'],d['mat']):d for d in (g.part(i) for i in range(len(g.j['meshes']))) if d['I'] is not None}
 orig=g.j['skins'][0]['joints']
 def up(pt): # chỉ số khớp cũ sang mới; xương bị bỏ thì theo xương cha
@@ -37,17 +37,23 @@ def rgb(h): return np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
 # ---------------- mặt: mắt to và cao hơn, cằm ngắn và mềm hơn; biến hình đi theo cùng phép nắn
 EYE=np.array([.0415,1.477])
 fp=parts[('face','face')]['P']; q=(np.abs(fp[:,0])<.008)&(fp[:,1]>1.40)&(fp[:,1]<1.47); NOSE=fp[q][fp[q][:,2].argmax(),1]; print('chóp mũi',NOSE)
+# số đo từ lưới 1 cm trên ảnh mẫu (tính từ cằm): miệng 2,9; mũi 5,0; mắt 8,2; đỉnh tóc 24,6; đầu nhỏ lại 7%
+CROWN,CHIN=1.655,1.390
+def head(Q):
+    R=Q.copy(); R[:,0]*=.915; R[:,1]=CROWN+(Q[:,1]-CROWN)*.935; R[:,2]=.01+(Q[:,2]-.01)*.94; c=CROWN+(CHIN-CROWN)*.935; h=R[:,1]-c; dy=np.interp(h,[-.01,0,.019,.042,.060,.079,.105,.135],[0,.0,.0100,.0150,.0130,.0125,.0100,0]); g_=ss(.040,.066,h); f=ss(.0,.05,Q[:,2])*(g_+(1-g_)*ss(.048,.024,np.abs(R[:,0]))*ss(.050,.085,Q[:,2])); a_=np.abs(R[:,0]); R[:,0]=np.sign(R[:,0])*np.where(a_>.076,.076+(a_-.076)*.72,a_); R[:,1]+=dy*f; h=R[:,1]-c; R[:,0]*=1+(.05*np.exp(-((h-.006)/.008)**2)-.07*np.exp(-((h-.024)/.014)**2))*ss(.0,.05,Q[:,2]); return R
 def warp(P):
     Q=P.copy(); s=np.sign(P[:,0]); x=np.abs(P[:,0]); y=P[:,1]; d=np.hypot((x-EYE[0])/.040,(y-EYE[1])/.034); k=1-ss(.62,1.5,d); front=ss(.02,.05,P[:,2])
-    k=k*front; Q[:,1]=y+k*((y-EYE[1])*.25+.0048); x2=x+k*((x-EYE[0])*.15+.0016)
-    c=ss(1.445,1.385,y)*front; Q[:,1]+=c*.0100; x2=x2*(1+.085*ss(1.45,1.41,y)*ss(1.383,1.40,y)*front); Q[:,0]=s*x2; Q[:,2]-=(.0030*np.exp(-(P[:,0]/.011)**2-((y-NOSE)/.013)**2)+.0042*np.exp(-(P[:,0]/.026)**2-((y-NOSE+.024)/.011)**2))*front; return Q
+    k=k*front; Q[:,1]=y+k*(y-EYE[1])*.20; x2=x+k*(.0045+(x-EYE[0])*.10)
+    c=ss(1.445,1.385,y)*front; Q[:,1]+=c*.0100; x2=x2*(1+.085*ss(1.45,1.41,y)*ss(1.383,1.40,y)*front); Q[:,0]=s*x2; Q[:,2]-=(.0030*np.exp(-(P[:,0]/.011)**2-((y-NOSE)/.013)**2)+.0042*np.exp(-(P[:,0]/.026)**2-((y-NOSE+.024)/.011)**2))*front; return head(Q)
 for k in ('face','eyewhite','mouth','iris','eyehi','eyeline','lash','brow'):
     d=up(parts[(k,k)]); P=warp(d['P']); M={n:warp(d['P']+v)-P for n,v in d['M'].items()}
     if k in ('iris','eyehi'):
-        for s_ in (P[:,0]>0,P[:,0]<0): c_=(P[s_].max(0)+P[s_].min(0))/2; P[s_]=c_+(P[s_]-c_)*[1.13,1.05,1]
+        for s_ in (P[:,0]>0,P[:,0]<0): c_=(P[s_].max(0)+P[s_].min(0))/2; P[s_]=c_+(P[s_]-c_)*[1.10,1.20,1]
+    if k=='mouth': t_=d['T']; w_=(t_[:,0]<.36)&(t_[:,1]<.5); P[w_&(t_[:,1]<.25),1]-=.0030; lo_=w_&(t_[:,1]>.25); P[lo_]=[0,1.4405,.052]+(P[lo_]-[0,1.443,.067])*.35 # răng trên lộ một vệt khi cười, răng dưới khuất như ảnh mẫu
     put(k,k,P,d['N'],d['T'],d['I'],d['J'],d['W'],M)
 # ---------------- thân
-B=up(parts[('body','body')]); y_=B['P'][:,1]; x_=np.abs(B['P'][:,0]); q=np.exp(-((y_-1.225)/.045)**2)*ss(.13,.09,x_)*ss(.055,.085,B['P'][:,2]); B['P'][:,2]-=q*(B['P'][:,2]-.070)*.42; y_,x_=B['P'][:,1],np.abs(B['P'][:,0]); sx=np.interp(y_,[.80,.95,1.03,1.118,1.19,1.25,1.31],[1,.95,.86,.775,.80,.86,1]); sz=np.interp(y_,[.88,1.03,1.118,1.2,1.27],[1,.93,.88,.93,1]); tor=ss(.16,.12,x_)*(y_<1.32); B['P'][:,0]*=1+(sx-1)*tor; B['P'][:,2]*=1+(sz-1)*tor; x_=np.abs(B['P'][:,0]); hid=(y_>1.135)&(y_<np.where(x_<.075,1.295,1.33))&(x_<.185); put('body','body',B['P'],B['N'],B['T'],B['I'][~hid[B['I']].all(1)],B['J'],B['W']); sh=up(parts[('shoes','shoes')]); put('shoes','shoes',sh['P'],sh['N'],sh['T'],sh['I'],sh['J'],sh['W'])
+B=up(parts[('body','body')]); P0=B['P'].copy(); q=ss(1.345,1.385,P0[:,1])*ss(.07,.05,np.abs(P0[:,0])); P1=P0.copy(); P1[:,1]+=.016*q; P1[:,0]*=1-.15*q; P1[:,2]=.005+(P1[:,2]-.005)*(1-.12*q); hb=(ss(1.385,1.42,P0[:,1])*(np.abs(P0[:,0])<.16))[:,None]; B['P']=P1*(1-hb)+head(P0)*hb # cổ mảnh hơn; phần đầu trong lưới thân co cùng mặt
+y_=B['P'][:,1]; x_=np.abs(B['P'][:,0]); q=np.exp(-((y_-1.225)/.045)**2)*ss(.13,.09,x_)*ss(.055,.085,B['P'][:,2]); B['P'][:,2]-=q*(B['P'][:,2]-.070)*.42; y_,x_=B['P'][:,1],np.abs(B['P'][:,0]); sx=np.interp(y_,[.80,.95,1.03,1.118,1.19,1.25,1.31],[1,.95,.86,.775,.80,.86,1]); sz=np.interp(y_,[.88,1.03,1.118,1.2,1.27],[1,.93,.88,.93,1]); tor=ss(.16,.12,x_)*(y_<1.32); B['P'][:,0]*=1+(sx-1)*tor; B['P'][:,2]*=1+(sz-1)*tor; x_=np.abs(B['P'][:,0]); hid=(y_>1.135)&(y_<np.where(x_<.075,1.295,1.33))&(x_<.185); put('body','body',B['P'],B['N'],B['T'],B['I'][~hid[B['I']].all(1)],B['J'],B['W']); sh=up(parts[('shoes','shoes')]); put('shoes','shoes',sh['P'],sh['N'],sh['T'],sh['I'],sh['J'],sh['W'])
 W_=np.zeros((len(B['P']),len(nodes))); 
 for k in range(4): np.add.at(W_,(np.arange(len(W_)),B['J'][:,k]),B['W'][:,k])
 btree=cKDTree(B['P'])
@@ -69,13 +75,13 @@ for j in range(G[1]):
 sd=nd.distance_transform_edt(~occ)*vx-nd.distance_transform_edt(occ)*vx; sd=nd.gaussian_filter(sd,3.2)
 X,Y,Z=np.meshgrid(*[lo[k]+np.arange(G[k])*vx for k in range(3)],indexing='ij'); ax=np.abs(X); arm=ss(.115,.165,ax)
 fold=.0016*np.sin(np.arctan2(X,Z)*9+Y*40)*ss(1.22,1.13,Y)
-off=.0085+.0065*np.exp(-((Y-1.165)/.028)**2)-.006*ss(1.145,WAIST-.004,Y)+fold; off=off*(1-arm)+arm*(.010+.017*ss(.13,.24,ax)); under=ss(.02,-.02,Y-1.27)*arm*.006
+off=.0085+.0065*np.exp(-((Y-1.165)/.028)**2)-.006*ss(1.145,WAIST-.004,Y)+fold; off=off*(1-arm)+arm*(.009+.011*ss(.13,.24,ax)); under=ss(.02,-.02,Y-1.27)*arm*.006
 F=sd-off-under
-F=np.maximum(F,(ax-.243)); F=np.maximum(F,WAIST-.009-Y); neck=np.hypot(X/.062,(Z+.004)/.062); F=np.maximum(F,-(np.minimum(1.6,neck)-1)*-.05 if False else F); F=np.maximum(F,.0-(np.sqrt((X/1.0)**2+((Z-.008))**2+((Y-1.385)*1.15)**2)-.066)) # cổ khoét tròn
+F=np.maximum(F,(ax-.226)); F=np.maximum(F,WAIST-.009-Y); neck=np.hypot(X/.062,(Z+.004)/.062); F=np.maximum(F,-(np.minimum(1.6,neck)-1)*-.05 if False else F); F=np.maximum(F,.0-(np.sqrt((X/1.0)**2+((Z-.008))**2+((Y-1.385)*1.15)**2)-.066)) # cổ khoét tròn
 V,Fc,_,_=marching_cubes(F,0); V=V*vx+lo; Fc=Fc[:,::-1]; V=V.astype(np.float32)
 # bỏ mặt phẳng bịt ở tay áo, eo, cổ
 c=V[Fc].mean(1); nn=np.cross(V[Fc][:,1]-V[Fc][:,0],V[Fc][:,2]-V[Fc][:,0]); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-12
-out_=(c*[0,0,0]); cap=(np.abs(c[:,0])>.2405)&(np.abs(nn[:,0])>.8)|(c[:,1]<WAIST-.0065)&(np.abs(nn[:,1])>.8)|(np.sqrt(c[:,0]**2+(c[:,2]-.008)**2+((c[:,1]-1.385)*1.15)**2)<.0672); Fc=Fc[~cap]
+out_=(c*[0,0,0]); cap=(np.abs(c[:,0])>.2235)&(np.abs(nn[:,0])>.8)|(c[:,1]<WAIST-.0065)&(np.abs(nn[:,1])>.8)|(np.sqrt(c[:,0]**2+(c[:,2]-.008)**2+((c[:,1]-1.385)*1.15)**2)<.0672); Fc=Fc[~cap]
 u,iv=np.unique(Fc,return_inverse=True); V=V[u]; Fc=iv.reshape(-1,3); V,Fc=fs.simplify(V,Fc.astype(np.int32),target_count=5200); V=V.astype(float); Fc=Fc.astype(int); N=normals(V,Fc)
 if (N*(V-[0,1.25,0])).sum(1).mean()<0: Fc=Fc[:,::-1]; N=-N
 J,W=skin(V)
@@ -91,7 +97,7 @@ ln=(176,176,212); so=(222,221,242)
 for x in (-.011,.011): dr.line([px(x,1.33),px(x,1.05)],fill=ln,width=3)
 for y in np.arange(1.285,1.11,-.036): cx,cy=px(0,y); dr.ellipse([cx-6,cy-6,cx+6,cy+6],fill=(236,236,250),outline=(140,142,186),width=2)
 for fr in (True,False):
-    for s in (-1,1): dr.line([px(s*.226,1.40,fr),px(s*.226,1.15,fr)],fill=ln,width=3)
+    for s in (-1,1): dr.line([px(s*.210,1.40,fr),px(s*.210,1.15,fr)],fill=ln,width=3)
 soft=Image.new('L',im.size,0); d2=ImageDraw.Draw(soft); r=np.random.default_rng(3)
 for fr in (True,False):
     for k in range(26):
@@ -111,7 +117,7 @@ def quadgrid(A): # A: (n,m,3) -> lưới
     n,m=A.shape[:2]; a=(np.arange(n-1)[:,None]*m+np.arange(m-1)[None]).ravel(); return A.reshape(-1,3),np.concatenate([np.stack([a,a+1,a+m],-1),np.stack([a+1,a+m+1,a+m],-1)])
 col=[]
 nk=37; th=np.linspace(-1,1,nk)*(np.pi-.16) # 0 ở gáy, hai đầu ở trước cổ
-for h,(r,y,dz) in enumerate(((.044,1.384,.0),(.048,1.391,.0),(.0550,1.379,.002),(.064,1.360,.004),(.071,1.341,.006))):
+for h,(r,y,dz) in enumerate(((.041,1.386,.0),(.045,1.394,.0),(.0520,1.382,.002),(.058,1.366,.004),(.0625,1.350,.006))):
     f=np.abs(th)/np.pi; tip=ss(.62,.97,f); rr=r+(.004+.009*tip)*(h/4)**1.5; yy=y-.030*f**2-.022*tip*(h/4)**1.3-(.004*np.sin(f*6)); col.append(np.stack([np.sin(th)*rr*(1.03),yy,-np.cos(th)*rr*1.0-.004+dz+.012*f],-1))
 CP,CI=quadgrid(np.array(col)); CN=normals(CP,CI)
 if (CN*(CP-[0,1.36,0]))[:, [0,2]].sum()<0: CI=CI[:,::-1]; CN=-CN
@@ -139,11 +145,13 @@ put('skirt','skirt',KP,KN,UV.reshape(-1,2),KI,J,W4)
 SW,SH=2048,1024; yy,xx=np.mgrid[0:SH,0:SW]; ph=(xx/SW*PL)%1; L=.44+.17*np.where(ph<.8,(ph/.8)**1.5,0)-.34*np.exp(-((ph-.87)/.055)**2)-.05*np.exp(-((ph-.03)/.03)**2)-.05*np.exp(-(yy/SH)/.05); G_=np.zeros((SH,SW))
 def stripe(d,wd,am): return am*np.clip(wd-np.abs(d)+.5,0,1)
 for k in (.18,.52,.84):
-    for dd,am in ((-9,.85),(9,.85),(26,.35)): G_=np.maximum(G_,stripe(yy-k*SH-dd,2.0,am))
-for dd,am in ((-9,.8),(7,.8)): G_=np.maximum(G_,stripe((((xx/SW*PL/2)%1)-.42)*SW/PL*2-dd,1.8,am))
+    for dd,am in ((-9,.85),(9,.85),(26,.35)): G_=np.maximum(G_,stripe(yy-k*SH-dd,2.6,am))
+for dd,am in ((-9,.8),(7,.8)): G_=np.maximum(G_,stripe((((xx/SW*PL/2)%1)-.42)*SW/PL*2-dd,2.3,am))
+for k in (.18,.52,.84): G_=np.maximum(G_,.13*(np.abs(yy-k*SH)<30))
+G_=np.maximum(G_,.10*(np.abs((((xx/SW*PL/2)%1)-.42)*SW/PL*2)<26))
 tex['skirt']=(Image.fromarray(np.clip(np.stack([L*255,G_*255,L*0],-1),0,255).astype(np.uint8)),(2048,1024),93)
 # ---------------- phụ kiện: thắt lưng, túi, quai, mèo, hoa; một bảng màu chung
-PAL=[('belt','#181f3e'),('bag','#212549'),('bagD','#161d3a'),('edge','#3d4a7c'),('white','#fbf3fa'),('pink','#f7a9b4'),('ink','#241c28'),('gold','#f2a93b'),('metal','#d8c9a0'),('petal','#fdfbff'),('petalD','#d9d3ee'),('bagL','#272b55')]
+PAL=[('belt','#181f3e'),('bag','#212549'),('bagD','#161d3a'),('edge','#3d4a7c'),('white','#fbeaf0'),('pink','#f7a9b4'),('ink','#241c28'),('gold','#f2a93b'),('metal','#d8c9a0'),('petal','#fdfbff'),('petalD','#d9d3ee'),('bagL','#30366a')]
 pim=Image.new('RGB',(len(PAL)*16,16)); 
 for k,(n,c) in enumerate(PAL): ImageDraw.Draw(pim).rectangle([k*16,0,k*16+15,15],fill=c)
 tex['gear']=(pim,pim.size,100); PU={n:[(k+.5)/len(PAL),.5] for k,(n,_) in enumerate(PAL)}; gear=[]
@@ -168,11 +176,11 @@ P,I=quadgrid(np.array(bw)); N=normals(P,I)
 if (N*(P*[1,0,1])).sum()<0: I=I[:,::-1]; N=-N
 rigid(P,I,'belt','Bip01 Spine',N); P,I=rbox(np.array([0,WAIST,gf+.0185]),[.013,.0105,.003],.002,3); rigid(P,I,'edge','Bip01 Spine')
 # túi đeo vai phải, nằm sau hông
-def bagp(P): Q=P.copy(); r=.10; c,s_=np.cos(r),np.sin(r); d=P-BAG; Q[:,0]=BAG[0]+d[:,0]*c+d[:,2]*s_; Q[:,2]=BAG[2]-d[:,0]*s_+d[:,2]*c; return Q
-h=np.array([.036,.096,.102]); X0=-h[0]
-for c,hh,e,cl in (([0,0,0],h,.016,'bag'),([X0*.25-.012,.034,0],[.030,.060,.105],.012,'bagL')): P,I=rbox(BAG+c,hh,e); rigid(bagp(P),I,cl,'Bag_1')
-for zz in (-.052,.052): P,I=rbox(BAG+[X0-.0010,-.030,zz],[.0030,.064,.0075],.002,3); rigid(bagp(P),I,'bagL','Bag_1'); P,I=rbox(BAG+[X0*1.0-.0110,.044,zz],[.0030,.046,.0075],.002,3); rigid(bagp(P),I,'bagL','Bag_1')
-P,I=rbox(BAG+[X0-.0075,-.024,0],[.0030,.0022,.103],.0015,3); rigid(bagp(P),I,'bagD','Bag_1')
+def bagp(P): Q=P.copy(); r=.10; c,s_=np.cos(r),np.sin(r); d=P-BAG; d=np.stack([d[:,0]+d[:,1]*.24-.004,d[:,1],d[:,2]*(1-d[:,1]*1.1)],-1); Q[:,0]=BAG[0]+d[:,0]*c+d[:,2]*s_; Q[:,2]=BAG[2]-d[:,0]*s_+d[:,2]*c; return Q
+h=np.array([.029,.096,.100]); X0=-h[0]
+for c,hh,e,cl in (([0,0,0],h,.016,'bag'),([X0*.25-.0065,.052,0],[.026,.043,.1025],.010,'bagL')): P,I=rbox(BAG+c,hh,e); rigid(bagp(P),I,cl,'Bag_1')
+for zz in (-.052,.052): P,I=rbox(BAG+[X0-.0010,-.030,zz],[.0030,.064,.0075],.002,3); rigid(bagp(P),I,'bagL','Bag_1'); P,I=rbox(BAG+[X0*1.0-.0055,.052,zz],[.0030,.038,.0075],.002,3); rigid(bagp(P),I,'bagL','Bag_1')
+P,I=rbox(BAG+[X0-.0040,.008,0],[.0030,.0022,.100],.0015,3); rigid(bagp(P),I,'bagD','Bag_1')
 # quai: từ hai đầu túi vòng qua vai phải
 def sp(pts,n=30):
     from scipy.interpolate import CubicSpline; pts=np.array(pts,float); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; return CubicSpline(t,pts)(np.linspace(0,t[-1],n))
@@ -184,20 +192,20 @@ d,i=st.query(path); OO=shirt[1][i]; P,I=tube(path,.0068,.26,OO); u=(P[:,1]-1.10)
 for k in range(4): np.add.at(W5,(np.arange(len(P)),sJ[:,k]),sW[:,k]*(1-w1))
 W5[:,idx['Bip01 R UpperArm']]*=.25; W5[:,idx['Bag_1']]+=w1; J,W=top4(W5); gear.append((P,normals(P,I),np.tile([PU['bagD']],(len(P),1)),I,J,W))
 for zz in (-.052,.052): # hai quai xách
-    t_=np.linspace(0,np.pi,15); P,I=tube(np.stack([BAG[0]+(.010 if zz>0 else -.010)-.020*np.sin(t_)*(1 if zz<0 else -.2),BAG[1]+.092+.040*np.sin(t_)**.8,BAG[2]+.048*np.cos(t_)],-1),.0042,.8); rigid(bagp(P),I,'bagD','Bag_1')
+    t_=np.linspace(0,np.pi,15); P,I=tube(np.stack([BAG[0]+(.010 if zz>0 else -.010)-.020*np.sin(t_)*(1 if zz<0 else -.2),BAG[1]+.088+.020*np.sin(t_)**.8,BAG[2]+.048*np.cos(t_)],-1),.0042,.8); rigid(bagp(P),I,'bagD','Bag_1')
 # móc mèo
-K=BAG+[X0-.022,.006,.060]; e=lambda c,r,col,b='Bag_1',**k: rigid(*(lambda q:(bagp(q[0]) if b=='Bag_1' else q[0],q[1]))(ellipsoid(np.array(c),r,**k)),col,b)
+K=BAG+[X0-.022,.034,.022]; e=lambda c,r,col,b='Bag_1',**k: rigid(*(lambda q:(bagp(q[0]) if b=='Bag_1' else q[0],q[1]))(ellipsoid(np.array(c),r,**k)),col,b)
 e(K,[.0095,.0245,.0285],'white')
 for s_ in (-1,1):
     P,I,_=ellipsoid(np.zeros(3),[.0045,.0125,.0095]); k=np.clip(P[:,1]/.0125,0,1); P[:,[0,2]]*=(1-.75*k)[:,None]; P[:,2]+=s_*k*.004; rigid(bagp(P+K+[0,.0215,s_*.0165]),I,'white','Bag_1')
     P=np.array([[-.0046,.0310,s_*.0198],[-.0072,.0205,s_*.0218],[-.0072,.0215,s_*.0130]])+K; rigid(bagp(P),np.array([[0,1,2],[0,2,1]]),'pink','Bag_1')
     e(K+[-.0088,.002,s_*.0098],[.0018,.0036,.0026],'ink',n=9,m=7); e(K+[-.0076,-.006,s_*.0180],[.0018,.0018,.0036],'pink',n=9,m=7)
-e(K+[-.0099,-.0045,0],[.0012,.0013,.0020],'ink',n=8,m=6); P,I=tube([K+[0,.022,0],K+[.003,.045,.004],K+[.004,.066,0],K+[.016,.086,0]],.0016); rigid(bagp(P),I,'metal','Bag_1')
+e(K+[-.0099,-.0045,0],[.0012,.0013,.0020],'ink',n=8,m=6); P,I=tube([K+[0,.022,0],K+[.003,.045,.004],K+[.004,.058,0],K+[.014,.066,0]],.0016); rigid(bagp(P),I,'metal','Bag_1')
 # hoa cài tóc bên phải
-fc=hair.scalp(-78*hair.D,72*hair.D,.0175); n0=fc-hair.C; n0/=np.linalg.norm(n0); n0=n0*[1,.45,1]+[0,0,.32]; n0/=np.linalg.norm(n0); u0=np.cross([0,1,0],n0); u0/=np.linalg.norm(u0); v0=np.cross(n0,u0)
+fc=hair.scalp(-68*hair.D,72*hair.D,.0130); n0=fc-hair.C; n0/=np.linalg.norm(n0); n0=n0*[1,.45,1]+[0,0,.32]; n0/=np.linalg.norm(n0); u0=np.cross([0,1,0],n0); u0/=np.linalg.norm(u0); v0=np.cross(n0,u0)
 for k in range(5):
-    q=k*2*np.pi/5+.12; d=u0*np.sin(q)+v0*np.cos(q); s_=np.cross(n0,d); r=np.linspace(0,1,9); wd=.0078*np.sqrt(np.maximum(0,1-((r-.60)/np.where(r>.60,.40,.66))**2))**np.where(r>.6,1,1.25); A=[]
-    for t,wv in zip(r,wd): c=fc+d*(.0035+.0215*t)+n0*(.0045*np.sin(t*2.2)); nt=0; A.append([c-s_*wv,c-s_*wv*.5+n0*.0012,c-d*nt*2+n0*-.0004,c+s_*wv*.5+n0*.0012,c+s_*wv])
+    q=k*2*np.pi/5+.12; d=u0*np.sin(q)+v0*np.cos(q); s_=np.cross(n0,d); r=np.linspace(0,1,9); wd=.0060*np.sqrt(np.maximum(0,1-((r-.60)/np.where(r>.60,.40,.66))**2))**np.where(r>.6,1,1.25); A=[]
+    for t,wv in zip(r,wd): c=fc+d*(.0028+.0162*t)+n0*(.0045*np.sin(t*2.2)); nt=0; A.append([c-s_*wv,c-s_*wv*.5+n0*.0012,c-d*nt*2+n0*-.0004,c+s_*wv*.5+n0*.0012,c+s_*wv])
     P,I=quadgrid(np.array(A)); P=np.r_[P,P-n0*.0030]; m=len(P)//2; N=normals(P[:m],I)
     if (N@n0).mean()<0: I=I[:,::-1]; N=-N
     rigid(P,np.r_[I,I[:,::-1]+m],'petal','Bip01 Head',np.r_[N,-N])
@@ -229,6 +237,8 @@ for t in tri[((y[tri]>.66).any(1)&(y[tri]<.85).any(1)&(xs[tri]<.25).all(1))|((y[
     bc=np.linalg.solve(M_,np.stack([gx_-q[0,0],gy_-q[0,1]]).reshape(2,-1)); e_=1.5/np.sqrt(abs(np.linalg.det(M_))); ins=(bc[0]>-e_)&(bc[1]>-e_)&(bc.sum(0)<1+e_); yy_=y[t[0]]+bc[0]*(y[t[1]]-y[t[0]])+bc[1]*(y[t[2]]-y[t[0]]); yy_=yy_[ins]; u_,v_=gx_.ravel()[ins],gy_.ravel()[ins]; k=np.where(yy_<1,ss(.715,.765,yy_),ss(1.345,1.375,yy_)*.9)[:,None]; base=np.clip(255-(255-np.array(SKF[:3]))*[.38,.50,.30],0,255); lit=a[v_,u_,:3].sum(-1)>560; a[v_,u_,:3]=np.where(lit[:,None],base*(1-k)+np.array([247,206,204])*k,a[v_,u_,:3])
 tex['body']=(Image.fromarray(a.astype(np.uint8)),(1024,1024),90)
 f=np.array(g.image('face').resize((1024,1024))).astype(float); f[...,:3]=np.clip(255-(255-f[...,:3])*np.array([.30,.78,.62]),0,255); yy,xx=np.mgrid[0:1024,0:1024]; ear=((yy<155)&((xx<240)|(xx>784)))[...,None]; f0=np.array(g.image('face').resize((1024,1024))).astype(float)[...,:3]; f[...,:3]=np.where(ear,np.clip(255-(255-f0)*[.35,.85,.62],0,255),f[...,:3])
+fm=next(o for o in out if o['name']=='face'); from scipy.interpolate import griddata
+q_=(fm['P'][:,2]>.02)&(np.abs(fm['P'][:,0])<.085); yh=griddata(fm['T'][q_]*1024,fm['P'][q_,1],(xx,yy),fill_value=0); k=nd.gaussian_filter(.62*ss(1.503,1.545,yh),6)[...,None]; f[...,:3]=f[...,:3]*(1-k)+np.array([246,205,202])*k # bóng mái đổ xuống trán
 for cx in (320,700): k=.42*np.exp(-(((xx-cx)/72)**2+((yy-672)/34)**2))[...,None]; f[...,:3]=f[...,:3]*(1-k)+np.array([255,176,176])*k
 tex['face']=(Image.fromarray(f.astype(np.uint8)),(1024,1024),93)
 Q=4; W0,H0=1024,512; im=Image.new('RGBA',(W0*2,H0*2),(0,0,0,0)); hiim=Image.new('RGBA',(W0*2,H0*2),(0,0,0,0)); ir=np.array(g.image('iris'))[...,3]>128
@@ -241,9 +251,9 @@ for hf in (0,1):
 a=np.array(im); m=a[...,3]==0; a[m,:3]=[60,24,70]; tex['iris']=(Image.fromarray(a),(1024,512),95); tex['eyehi']=(hiim.filter(ImageFilter.GaussianBlur(2)),(1024,512),92)
 a=np.array(g.image('eyewhite')).astype(float); a[...,:3]=np.clip(a[...,:3]*[.98,.98,1.03]+3,0,255); tex['eyewhite']=(Image.fromarray(a.astype(np.uint8)),(512,256),90)
 def thick(k,n): a=np.array(g.image(k)).copy(); al=nd.grey_dilation(a[...,3],size=(n,1)); a[...,:3]=255; a[...,3]=nd.gaussian_filter(al.astype(float),.6); return Image.fromarray(a)
-tex['eyeline']=(thick('eyeline',7),(1024,256),92); tex['lash']=(thick('lash',1),(1024,256),92)
+tex['eyeline']=(thick('eyeline',3),(1024,256),92); tex['lash']=(thick('lash',1),(1024,256),92)
 for k,s in (('mouth',(256,256)),('brow',(1024,256)),('shoes',(512,512)),('bow',(256,256))): tex[k]=(g.image(k),s,92)
-m_=np.array(tex['mouth'][0]).astype(float); r_=(m_[...,0]>m_[...,1]*1.5)[...,None]; m_[...,:3]=np.where(r_,m_[...,:3]*.45+np.array([244,150,150])*.55,m_[...,:3]); th_=(m_[...,:3].min(-1)>185)[...,None]; m_[...,:3]=np.where(th_,np.array([176,74,84]),m_[...,:3]); tex['mouth']=(Image.fromarray(m_.astype(np.uint8)),(256,256),92)
+m_=np.array(tex['mouth'][0]).astype(float); r_=(m_[...,0]>m_[...,1]*1.5)[...,None]; m_[...,:3]=np.where(r_,np.array([228,118,120])+0*m_[...,:3],m_[...,:3]); th_=(m_[...,:3].min(-1)>185)[...,None]; m_[...,:3]=np.where(th_,np.array([250,240,242]),m_[...,:3]); tex['mouth']=(Image.fromarray(m_.astype(np.uint8)),(256,256),92)
 # ---------------- ghi GLB
 BB=bytearray(); BV=[]; AC=[]
 def view(b,st=None):
