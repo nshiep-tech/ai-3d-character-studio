@@ -17,6 +17,9 @@ export function addHeroineMoves(asset) {
   // ---- vẫy tay trái ngang vai, tay phải buông, mỉm cười
   const wave = q => pose(() => { both(0.05, ank, 0); rot(B.Spine2, 0, 0, -0.03); rot(B.Head, 0, 0.04, -0.06); const a = wp(B.L_UpperArm); arm('L', a.clone().add(V(0.17 + q * 0.05, 0.10, 0.17)), V(0.5, -1, -0.3), V(q * 0.45, 1, 0.05), V(0, 0.05, -1)); fingers('L', [4, 4, 6, 9], 8); low('R'); });
   clip('HWave', [[0, wave(-0.35)], [0.32, wave(0.75)], [0.64, wave(-0.35)]], 0);
+  // ---- hai ngón chữ V cạnh má trái, và tay trái chống cằm, theo hàng Expressions
+  clip('HPeace', [[0, pose(() => { both(0.06, ank, 0); low('R'); rot(B.Head, 0, 0.03, -0.08); const h = wp(B.Head); arm('L', h.clone().add(V(0.135, -0.045, 0.095)), V(0.7, -1, -0.1), V(-0.10, 1, 0.06), V(0, 0.02, -1)); fingers('L', [2, 2, 82, 84], -14, [38, 34, 30]); })]], 0.006);
+  clip('HShy', [[0, pose(() => { both(0.05, ank, 0); low('R'); rot(B.Head, 0.06, -0.05, -0.05); const h = wp(B.Head); arm('L', h.clone().add(V(0.050, -0.092, 0.112)), V(0.7, -1, -0.1), V(-0.45, 0.85, 0.1), V(0.75, 0.1, -0.7)); fingers('L', [58, 64, 70, 74], 2, [16, 14, 12]); })]], 0.006);
   // ---- chụp ảnh: hai tay nâng máy ngang mắt, mũi chân hơi chụm
   clip('HPhoto', [[0, pose(() => { leg('L', V(0.085, ank, 0.02), V(-0.02, 0.2, 1), V(-0.16, down.y, 1)); leg('R', V(-0.085, ank, 0), V(0.02, 0.2, 1), V(0.16, down.y, 1)); rot(B.Head, 0.05); const h = wp(B.Head); for (const [s, k] of [['L', 1], ['R', -1]]) { arm(s, h.clone().add(V(k * 0.088, 0.012, 0.150)), V(k * 0.8, -1, 0), V(-k * 0.25, 0.85, 0.35), V(k * 0.8, 0.1, -0.35)); fingers(s, [38, 42, 46, 50], 4, [4, 6, 8]); } })]], 0.004);
 }

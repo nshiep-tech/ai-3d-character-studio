@@ -6,9 +6,13 @@ Chuẩn duy nhất là ảnh mẫu người dùng cung cấp ngày 31/12/2026. C
 - Đóng gói phòng xem thành một tệp: `node tools/heroine/goi.mjs <tệp ra>`.
 - Nền kỹ thuật: khung xương, mặt, tay chân, nơ, giày từ mẫu VRoid (CC0) và động tác trong `anime.glb`; mặt đã nắn lại, mắt vẽ lại. Tóc, sơ mi, cổ áo, váy, thắt lưng, túi, móc mèo, hoa do `build.py` và `hair.py` sinh ra.
 - Váy là vải mô phỏng (`src/heroine/skirt.js`), va chạm với đùi, bắp chân và mặt đất.
-- Dáng riêng: `src/heroine/moves.js` (nhảy, ngồi, vẫy tay, chụp ảnh).
+- Dáng riêng: `src/heroine/moves.js` (nhảy, ngồi, vẫy tay, chụp ảnh, chữ V, chống cằm).
 
 ## Khác ảnh mẫu
 - Ngồi: ảnh mẫu ôm gối; bản này ngồi quỳ, váy phủ đùi, để không lộ dưới váy.
 - Túi: chữ ghi ba lô, mặt trước vẽ hai quai, mặt bên và mặt sau vẽ túi đeo một vai. Làm theo mặt bên và mặt sau.
-- Chưa có: hai ngón chữ V khi híp mắt, tay chống cằm khi ngại, tóc bay mạnh khi đi, chạy.
+- Tóc: chữ ghi thẳng, ảnh vẽ thẳng ở trên và gợn nhẹ từ vai xuống. Làm theo ảnh.
+- Dáng chạy: tóc bay như ảnh, nhưng chân sau chưa co cao bằng.
+
+## Nguồn từ ảnh mẫu
+`tools/heroine/mau/mong-mat.png` cắt từ ô Details, dùng thẳng làm ảnh mống mắt.

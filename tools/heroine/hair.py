@@ -1,64 +1,73 @@
-# Tóc dài gợn sóng của nhân vật chính: từng lọn dựng theo đường cong, bám hộp sọ rồi buông tới eo.
+# Tóc nhân vật chính theo ảnh mẫu: xoáy trên đỉnh, mái so le hở hai chân mày, lọn ôm má, vành tai lộ, tóc dài gợn nhẹ tới eo.
 import numpy as np
 R=np.random.default_rng(11); D=np.pi/180
-C=np.array([0,1.535,-.008])
+C=np.array([0,1.535,-.008]); TILT=15*D; VLEN=.78   # VLEN: mét tóc trên một chiều cao ảnh
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def scalp(f,t,k=0):
-    """Điểm trên lớp tóc: f góc quanh đầu (0 trước, dương là bên trái nhân vật), t góc từ đỉnh, k độ dày thêm."""
-    f=np.asarray(f,float); t=np.asarray(t,float); c=np.where(np.cos(f)>0,.116,.132)
-    return C+np.stack([(.112+k)*np.sin(t)*np.sin(f),(.110+k*.9)*np.cos(t),(c+k)*np.sin(t)*np.cos(f)],-1)
+    """Điểm trên lớp tóc theo toạ độ xoáy: f góc quanh xoáy (0 trước, dương bên trái nhân vật), t góc từ xoáy, k độ dày thêm."""
+    f,t=np.broadcast_arrays(np.asarray(f,float),np.asarray(t,float)); x,y,z=np.sin(t)*np.sin(f),np.cos(t),np.sin(t)*np.cos(f); y,z=y*np.cos(TILT)-z*np.sin(TILT),z*np.cos(TILT)+y*np.sin(TILT)
+    c=.124+.008*np.tanh(-z*4); return C+np.stack([(.113+k)*x,(.1185+k*.9)*y,(c+k)*z],-1)
 def smooth(P,n=2):
     for _ in range(n): Q=P.copy(); Q[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]; P=Q
     return P
-def lock(P,O,w,th,part,u0,ou):
-    """Một lọn: đường giữa P, hướng ra ngoài O, nửa bề rộng w, độ dày th; mặt cắt hình thoi dẹt có sống giữa."""
-    n=len(P); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; O=O-(O*T).sum(1,keepdims=True)*T; O/=np.linalg.norm(O,axis=1,keepdims=True)+1e-9; B=np.cross(T,O)
-    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; s/=s[-1]; w=w[:,None]; th=th[:,None]
-    sg=np.minimum(w*w*4.2,w*.4); ring=[P-B*w-O*sg,P-B*w*.5+O*(th*.8-sg*.25),P+O*th,P+B*w*.5+O*(th*.8-sg*.25),P+B*w-O*sg,P-O*(th*.5+sg*.3)]; nr=[-B*.45+O,-B*.2+O,O,B*.2+O,B*.45+O,-O]; us=[0,.25,.5,.75,1,.5]
-    k=len(ring); V=np.stack(ring,1).reshape(-1,3); N=np.stack(nr,1).reshape(-1,3); N/=np.linalg.norm(N,axis=1,keepdims=True); U=np.stack([np.stack([np.full(n,u0+x*ou),s],-1) for x in us],1).reshape(-1,2)
-    a=np.arange(n-1)[:,None]*k+np.arange(k)[None]; b=np.arange(n-1)[:,None]*k+(np.arange(k)+1)%k; I=np.concatenate([np.stack([a,b,a+k],-1).reshape(-1,3),np.stack([b,b+k,a+k],-1).reshape(-1,3)])
-    return V,N,U,I
+def resample(P,n):
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; q=np.linspace(0,s[-1],n); return np.stack([np.interp(q,s,P[:,i]) for i in range(3)],-1),q
+def lock(P,O,w,th,col,s,bend=.18):
+    """Một lọn: đường giữa P, hướng ngoài O, nửa rộng w, dày th. Pháp tuyến gần như của cả khối tóc để mặt tóc liền, nét chia lọn nằm ở ảnh và viền."""
+    n=len(P); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; O=O-(O*T).sum(1,keepdims=True)*T; O/=np.linalg.norm(O,axis=1,keepdims=True)+1e-9; B=np.cross(T,O); w=w[:,None]; th=th[:,None]
+    sg=np.minimum(w*w*4.4,w*.4); xs=np.array([-1,-.55,0,.55,1]); ring=[P+B*w*x+O*(th*(1-x*x)-sg*x*x) for x in xs]+[P-O*(th*.4+sg*.3)]; nr=[B*x*bend+O for x in xs]+[-O]; us=list((xs+1)/2)+[.5]
+    k=len(ring); V=np.stack(ring,1).reshape(-1,3); N=np.stack(nr,1).reshape(-1,3); N/=np.linalg.norm(N,axis=1,keepdims=True); U=np.stack([np.stack([np.full(n,(col+.01+x*.98)*.125),np.minimum(s/VLEN,.995)],-1) for x in us],1).reshape(-1,2)
+    a=np.arange(n-1)[:,None]*k+np.arange(k)[None]; b=np.arange(n-1)[:,None]*k+(np.arange(k)+1)%k; return V,N,U,np.concatenate([np.stack([a,b,a+k],-1).reshape(-1,3),np.stack([b,b+k,a+k],-1).reshape(-1,3)])
+def out(P,c=(0,1.52,-.012)): O=P-np.stack([np.full(len(P),c[0]),np.minimum(P[:,1],c[1]),np.full(len(P),c[2])],-1); return O/(np.linalg.norm(O,axis=1,keepdims=True)+1e-9)
 def build():
-    L=[]
-    def add(P,O,w,th,bang,col): L.append(lock(P,O,w,th,bang,(.5 if bang else 0)+col*.125,.125))
-    prof=lambda n,a=.18,p=1.4: np.minimum(1,ss(-.12,a,np.linspace(0,1,n))*.9+.1)*(1-np.linspace(0,1,n)**p*.97)
-    # --- mảng tóc sau và hai bên, ba lớp
-    def back(f0,t0,yend,k,w,wave,ph,thin=False,flick=.02):
-        n=26 if not thin else 40; sg=np.sign(np.sin(f0)) or 1; a=abs((f0+np.pi)%(2*np.pi)-np.pi); t1=92*D; m=9; t=np.linspace(t0,t1,m); a0=a; fs=lambda x: sg*(a0+(max(a0,106*D)-a0)*ss(60*D,92*D,x)) if not thin else f0; P=[scalp(fs(x),x,k) for x in t]; a=abs(fs(t1)) if not thin else a; y0=P[-1][1]
-        u=np.linspace(0,1,n-m+1)[1:]; a1=max(a,118*D) if not thin else a; aa=a+(a1-a)*ss(0,.35,u); ys=y0+(yend-y0)*u
-        rx=.112+k+.108*ss(.10,.80,u)-.022*ss(.8,1,u)+.012*np.sin(u*6+ph); rz=.132+k+.022*ss(0,.5,u)+.032*ss(.4,1,u); 
-        q=wave*ss(.10,.75,u)*np.sin(u*(10 if not thin else 8)+ph); tx,tz=np.cos(aa)*sg,-np.sin(aa)
-        X=rx*np.sin(aa)*sg+q*tx+flick*sg*np.sin(aa)*ss(.8,1,u); Z=C[2]+rz*np.cos(aa)+q*tz-flick*.6*ss(.82,1,u); P=np.concatenate([P,np.stack([X,ys,Z],-1)]); P=smooth(P,2)
-        O=P-np.stack([np.zeros(n),np.minimum(P[:,1],C[1]),np.full(n,C[2])],-1); O=O/np.linalg.norm(O,axis=1,keepdims=True)
-        add(P,O,w*prof(n,.22,3.0),(.0042 if not thin else .0018)*prof(n,.2,2.6)+.0003,False,R.integers(4))
-    for f in np.linspace(64,296,15): back(f*D,(9+R.random()*4)*D,1.055+R.random()*.045,0,.040,.024,f*D*2.5)
-    for f in np.linspace(72,288,13)+R.normal(0,2,13): back(f*D,(6+R.random()*4)*D,1.025+R.random()*.06,.007,.036,.056,f*D*2.5+R.normal(0,.5),flick=.035)
-    for f in np.linspace(78,282,11)+R.normal(0,4,11): back(f*D,(14+R.random()*16)*D,1.03+R.random()*.10,.012,.022,.072,f*D*2.5+R.normal(0,.9),flick=.05)
-    for f in (158,170,180,190,202): back(f*D,16*D,1.03+R.random()*.03,.004,.034,.016,R.random()*6)
-    for f in (92,104,268,256): back(f*D,(30+R.random()*25)*D,1.10+R.random()*.14,.016,.0068,.034,R.random()*6,True,.06)
-    # --- mái: rẽ từ đỉnh đầu, đuôi nhọn, so le
-    def bang(f0,f1,yend,w,k,curve=0,t0=8,pw=2.8):
-        n=13; u=np.linspace(0,1,n); t0*=D; t1=88*D; f=(f0+(f1-f0)*ss(0,.85,u)+curve*np.sin(u*np.pi))*D; P=scalp(f,t0+(t1-t0)*u,k); m=8; d=np.linspace(P[-1][1],yend,m)[1:]; v=np.linspace(0,1,m)[1:]; e=P[-1]; g=np.sign(f1) or 1
-        X=e[0]*(1-.05*v*v)+g*.007*v*v*(1 if abs(f1)<40 else -.6); Z=e[2]-(.010 if yend>1.48 else .016)*v*v; P=smooth(np.concatenate([P,np.stack([X,d,Z],-1)]),2); n=len(P); O=P-(C-[0,.03,0]); O/=np.linalg.norm(O,axis=1,keepdims=True); add(P,O,w*prof(n,.3,pw),.0034*prof(n,.25,2.5)+.0003,True,R.integers(4))
-    # mái theo mặt Front: chụm lớn giữa trán, hở nhẹ hai bên chân mày, hai mảng quét ra đuôi mắt
-    for f0,f1,y,w in ((-40,-42,1.500,.018),(-27,-30,1.519,.018),(-13,-15,1.524,.018),(0,-1,1.513,.018),(13,14,1.524,.018),(27,29,1.519,.018),(40,42,1.500,.018)): bang(f0,f1,y,w,.001)
-    for f0,f1,y,w,k,c in ((-3,-7,1.500,.0165,.006,2),(4,3,1.494,.0165,.0075,-2),(-8,-12,1.508,.0125,.0045,2),(10,9,1.505,.0130,.0055,-2),(-12,-27,1.512,.0165,.0050,0),(-20,-36,1.497,.0190,.0062,2),(17,30,1.510,.0165,.0052,0),(24,38,1.496,.0185,.0064,-2),(-1,-3,1.497,.0065,.0095,0),(-26,-41,1.488,.0095,.0085,2),(30,43,1.488,.0090,.0085,-2)): bang(f0,f1,y,w,k,c)
+    L=[]; col=[0]
+    def add(P,w,th,n,s0=.0,tip=.06,root=.075,O=None,c=None): # tip: đoạn vuốt nhọn ở đuôi, mét
+        P,s=resample(P,n); x=s/s[-1]; e=np.clip((s[-1]-s)/tip,0,1); pr=np.maximum(ss(-.1*root,root,s),.02)*e**.72*(1-.25*(1-e)); 
+        col[0]+=1; L.append(lock(P,out(P) if O is None else O,np.maximum(w*pr,.0004),.0036*ss(.02,.14,s)*e**.6+.0004,(col[0]*3)%7 if c is None else c,s+s0))
+    # ---- tóc dài: khối liền, sóng cùng nhịp giữa các lọn cạnh nhau, giữa lưng dài nhất
+    def back(f0,yend,k,w,amp,t0=.05,tip=.15,curl=.03,ph=0,spread=0,n=34):
+        sg=1 if np.sin(f0)>0 else -1; a0=abs((f0+np.pi)%(2*np.pi)-np.pi); t=np.linspace(t0,2.6,32); a1=max(a0,(118+.10*(a0/D-72))*D); A=a0+(a1-a0)*ss(1.20,1.72,t); P=scalp(sg*A,t,k*ss(t0,t0+.8,t)); m=np.argmax(P[:,1]<1.485); P=P[:m]; e=P[-1]; a=np.arctan2(abs(e[0])/.113,(e[2]-C[2])/.130); aa1=max(a,(112+spread)*D)
+        u=np.linspace(0,1,30)[1:]; y=e[1]+(yend-e[1])*u; d=1.485-y; aa=a+(aa1-a)*ss(0,.5,u); rx=.113+k+.114*ss(.02,.34,d)-.018*ss(.33,.46,d); rz=.130+k+.078*ss(0,.34,d)-.012*ss(.36,.46,d); wv=amp*ss(.04,.26,d)*np.sin(d*23+f0*1.0+ph); tx,tz=np.cos(aa),-np.sin(aa)*sg
+        q=wv+sg*0; hk=np.clip((u-.50)/.50,0,1); hk=np.sin(hk*np.pi*1.18)*curl; X=rx*np.sin(aa)*sg+q*tx+sg*hk*(.35+.65*abs(np.sin(f0))); Z=C[2]+rz*np.cos(aa)+q*tz-hk*.8*np.abs(np.cos(aa)); P=smooth(np.concatenate([P,np.stack([X,y,Z],-1)]),4); add(P,w,1,n,tip=tip)
+    yb=lambda f: 1.032+.090*(abs(abs(f)-180)/75)**1.5
+    for f in np.linspace(76,284,15): back(f*D,yb((f+180)%360-180)+R.uniform(-.01,.02),.0,.043,.013,ph=R.normal(0,.25),curl=.014)
+    for f in np.linspace(84,276,12)+R.normal(0,2,12): back(f*D,yb((f+180)%360-180)+R.uniform(-.02,.05),.005,.036,.019,ph=R.normal(0,.35),curl=.026)
+    for f in np.linspace(90,270,9)+R.normal(0,5,9): back(f*D,yb((f+180)%360-180)+R.uniform(.02,.12),.009,.024,.026,t0=.2,ph=R.normal(0,.5),tip=.22,curl=.036)
+    for f,y in ((82,1.10),(90,1.16),(104,1.13),(278,1.10),(270,1.16),(256,1.13)): back(f*D,y,.013,.0066,.026,t0=.5,ph=R.normal(0,.7),tip=.30,curl=.055,spread=-14,n=40)
+    # ---- mái: đi theo da đầu từ xoáy, rời ở chân tóc rồi cong tới đầu mút (xt,yt)
+    def bang(f0,f1,xt,yt,w,k,bow=0,yl=1.572,n=24,tip=.080,zin=.010):
+        t=np.linspace(.04,1.7,40); f=(f0+(f1-f0)*ss(0,1.2,t))*D; P=scalp(f,t,k*ss(.05,.7,t)); m=np.argmax(P[:,1]<yl); P=P[:m]; e=P[-1]; g=P[-1]-P[-3]; g/=abs(g[1])+1e-9; v=np.linspace(0,1,12)[1:]; h=e[1]-yt; cx=e[0]+g[0]*h*.5+bow; X=(1-v)**2*e[0]+2*v*(1-v)*cx+v*v*xt; Y=e[1]-h*v; zz=lambda x: (.128+k)*np.sqrt(np.maximum(.05,1-(x/(.120+k))**2)); Z=e[2]+(zz(X)-zz(e[0]))*.92-zin*v*v+.004*np.sin(v*np.pi); P=smooth(np.concatenate([P,np.stack([X,Y,Z],-1)]),2); add(P,w,1,n,tip=tip,root=.10)
+    for f,x,y,w,k,b in ((-14,-.0215,1.511,.0190,.0040,.004),(-1,-.0065,1.499,.0200,.0062,.003),(13,.0125,1.504,.0195,.0048,-.001),(20,.0245,1.516,.0110,.0036,.003),(-21,-.0310,1.520,.0090,.0034,-.002),(5,.004,1.499,.0065,.0088,.005),(26,.0360,1.529,.0060,.0036,.003),(29,.0465,1.522,.0075,.0044,.002),(-28,-.0450,1.520,.0080,.0044,-.002)): bang(f*1.25,f,x,y,w,k,b)
     for s in (-1,1):
-        bang(s*34,s*49,1.468,.0165,.004,t0=11); bang(s*52,s*57,1.438,.0165,.005,t0=11); bang(s*60,s*67,1.405,.0140,.0065,t0=11,pw=2.6); bang(s*70,s*79,1.452,.0170,.0035,t0=14); bang(s*76,s*88,1.475,.0170,.0025,t0=16)
-        # lọn mảnh buông trước vai
-        for f,yend,w,z1 in ((69,1.17,.0105,.095),(76,1.25,.0060,.075)):
-            n=40; t=np.linspace(15*D,88*D,9); P=[scalp(s*f*D,x,.008) for x in t]; e=P[-1]; u=np.linspace(0,1,n-8)[1:]; X=e[0]+s*(.011*np.sin(u*7+f)*ss(0,.5,u)-.002*ss(0,.4,u)+.012*ss(.6,1,u)); Z=e[2]+(z1-e[2])*ss(.15,.75,u)+.007*np.sin(u*7); P=smooth(np.concatenate([P,np.stack([X,e[1]+(yend-e[1])*u,Z],-1)])); O=P-np.stack([np.zeros(len(P)),P[:,1],np.full(len(P),-.03)],-1); O/=np.linalg.norm(O,axis=1,keepdims=True); add(P,O,w*prof(len(P),.2,2.4),.0024*prof(len(P),.2,2.4)+.0003,False,R.integers(4))
-    # --- lớp lót che kẽ hở trên đỉnh và sau gáy
-    nf,nt=40,12; F=np.linspace(0,2*np.pi,nf); T=np.linspace(0,1,nt); V=[]
-    for u in T:
-        lim=np.where(np.cos(F)>.35,50*D,96*D); V.append(scalp(F,lim*u,-.004))
-    V=np.array(V).reshape(-1,3); N=V-C; N/=np.linalg.norm(N,axis=1,keepdims=True); U=np.stack([np.tile(np.linspace(0,.5,nf),nt),np.repeat(T*.3,nf)],-1); I=[]
-    for i in range(nt-1):
-        for j in range(nf-1): a=i*nf+j; I+=[[a,a+nf,a+1],[a+1,a+nf,a+nf+1]]
-    L.append((V,N,U,np.array(I)))
+        j=.002 if s<0 else 0
+        for f0,f1,x,y,w,k,b in ((34,31,.0640,1.523,.0130,.0036,.002),(42,37,.0735,1.508,.0195,.0050,.001),(52,46,.0815,1.489,.0220,.0058,.002),(47,42,.0770,1.496,.0060,.0088,.002),(63,57,.0870,1.462,.0215,.0050,.007),(71,66,.0835,1.434,.0190,.0064,.017),(67,61,.0790,1.443,.0060,.0095,.017),(80,74,.1000,1.468,.0180,.0030,.008)): bang(s*f0,s*f1,s*x,y+j,w,k,s*b,zin=.010+.010*(f1>50))
+        # lọn mảnh dài buông trước tai xuống ngực
+        for f,ye,w,x1,z1,p in ((70,1.215,.0085,.122,.088,0),(74,1.30,.0045,.128,.070,1.2)):
+            t=np.linspace(.3,2.0,26); P=scalp(s*f*D,t,.0085*ss(.3,1.1,t)); P=P[:np.argmax(P[:,1]<1.52)]; e=P[-1]; u=np.linspace(0,1,34)[1:]; y=e[1]+(ye-e[1])*u; X=e[0]+(s*x1-e[0])*ss(.1,.8,u)+s*.009*np.sin(u*7.5+p)*ss(.1,.5,u)-s*.006*ss(.05,.25,u)*ss(.5,.3,u); Z=e[2]+(z1-e[2])*ss(.1,.75,u)+.004*np.sin(u*6); P=smooth(np.concatenate([P,np.stack([X,y,Z],-1)]),3); add(P,w,1,36,tip=.22)
+        # sợi tơ cong hai bên thái dương như ảnh mẫu
+        P=scalp(s*np.linspace(66,84,14)*D,np.linspace(.5,1.35,14),.010*ss(0,.7,np.linspace(0,1,14))); e=P[-1]; u=np.linspace(0,1,16)[1:,None]; P=smooth(np.concatenate([P,e+u*[s*.016,-.085,.012]+np.sin(u*np.pi)*[s*.014,0,0]]),2); add(P,.0024,1,24,tip=.10)
+    # ---- lớp nền: chỏm đầu và màn tóc trong, không để hở da đầu
+    def grid(P,uv):
+        n,m=P.shape[:2]; N=np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1)); N/=np.linalg.norm(N,axis=-1,keepdims=True)+1e-9
+        if (N*(P-C)*[1,0,1]).sum()<0: N=-N
+        a=(np.arange(n-1)[:,None]*m+np.arange(m-1)).ravel(); L.append((P.reshape(-1,3),N.reshape(-1,3),uv.reshape(-1,2),np.concatenate([np.stack([a,a+m,a+1],-1),np.stack([a+1,a+m,a+m+1],-1)])))
+    F=np.linspace(-np.pi,np.pi,49); T=np.linspace(0,1,13); lim=np.interp(np.abs(F)/D,[0,45,70,95,120,180],[58,66,95,101,112,118])*D; P=np.stack([scalp(F,.02+lim*u,-.003) for u in T]); uv=np.stack([np.stack([np.full(49,.945)+.02*np.sin(F),np.full(49,.02+u*.2)],-1) for u in T]); grid(P,uv); V,N,U,I=L[-1]; q=V-C; L[-1]=(V,q/np.linalg.norm(q,axis=1,keepdims=True),U,I)
+    A=np.linspace(116,244,30)*D; Y=np.linspace(1.50,1.16,14); P=np.stack([np.stack([(.104+.088*ss(1.47,1.16,y))*np.sin(A)+.004*np.sin(A*14),np.full(30,y),C[2]+(.120+.062*ss(1.47,1.16,y))*np.cos(A)],-1) for y in Y]); uv=np.stack([np.stack([np.full(30,.945),np.full(30,.3+.03*i)],-1) for i in range(14)]); grid(P,uv)
     b=0; o=[[],[],[],[]]
     for V,N,U,I in L: o[0].append(V);o[1].append(N);o[2].append(U);o[3].append(I+b); b+=len(V)
     return [np.concatenate(x) for x in o]
+def paint(w=2048,h=1024):
+    """Ảnh tóc: 8 cột lọn (cột cuối là nền trơn). Trả về màu và mảng vệt sáng, trục dọc là chiều dài thật của tóc."""
+    r=np.random.default_rng(5); yy,xx=np.mgrid[0:h,0:w]; v=yy/h; q=np.ones((h,w)); hi=np.zeros((h,w)); cw=w//8
+    for k in range(7):
+        s=np.s_[:,k*cw:(k+1)*cw]; c=(xx[s]-k*cw)/cw; y=v[s]; g=np.full_like(c,(1.0,.93,1.06,.97,1.03,.95,1.0)[k]); e=np.minimum(c,1-c); g*=1-.42*np.exp(-(e/.028)**2)-.10*np.exp(-e/.12)
+        for _ in range(4): c0=r.uniform(.12,.88); a,b=sorted(r.uniform(0,1.1,2)); g*=1-r.uniform(.12,.30)*np.exp(-((c-c0-.05*np.sin(y*r.uniform(2,5)+r.random()*6))/r.uniform(.006,.014))**2)*ss(a-.08,a+.08,y)*ss(b+.08,b-.08,y)
+        for _ in range(3): c0=r.uniform(.15,.85); g*=1+.10*np.exp(-((c-c0-.04*np.sin(y*4))/.07)**2)
+        q[s]=g; x=0
+        while x<1: # vệt sáng gãy khúc quanh đầu
+            d=r.uniform(.07,.20); a=.120+r.normal(0,.005); b=a+r.uniform(.016,.040); m=(c>=x+.008)&(c<x+d); t=(c-x)/d; hi[s]=np.maximum(hi[s],m*r.uniform(.45,1)*ss(a-.004,a+.002,y+.006*np.abs(t-.5))*ss(b+.004,b-.004,y-.012*np.abs(t-.5))); x+=d
+        for _ in range(4): c0=r.uniform(.1,.9); a=r.uniform(.35,.75); hi[s]=np.maximum(hi[s],.28*np.exp(-((c-c0-.04*np.sin(y*5))/.02)**2)*np.exp(-((y-a)/.09)**2))
+    q[:,7*cw:]=.62; t=ss(.30,.95,v)[...,None]; base=q[...,None]*(np.array([226,222,226])*(1-t)+np.array([255,236,248])*t); return np.clip(base,0,255).astype(np.uint8),(np.clip(hi,0,1)[...,None]*np.array([214,186,226])).astype(np.uint8)
 # --- xương lò xo của tóc
 CH=[-72,72,-112,112,-138,138,-162,162]; YS=[1.45,1.36,1.27,1.18,1.09]
 def chains():
