@@ -8,7 +8,7 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def scalp(f,t,k=0):
     """Điểm trên lớp tóc theo toạ độ xoáy: f góc quanh xoáy (0 trước, dương bên trái nhân vật), t góc từ xoáy, k độ dày thêm."""
     f,t=np.broadcast_arrays(np.asarray(f,float),np.asarray(t,float)); x,y,z=np.sin(t)*np.sin(f),np.cos(t),np.sin(t)*np.cos(f); y,z=y*np.cos(TILT)-z*np.sin(TILT),z*np.cos(TILT)+y*np.sin(TILT)
-    c=.117+.004*np.tanh(-z*4); x=x*(1+.055*np.sin(np.pi*np.clip(y*1.02,0,1))); P=C+np.stack([(.1045+k)*x,(.1115+k*.9)*y,(c+k)*z],-1); P[...,1]+=.0055*np.exp(-(P[...,0]/.042)**2)*ss(1.60,1.66,P[...,1]); return P
+    c=.114+.001*np.tanh(-z*4); x=x*(1+.055*np.sin(np.pi*np.clip(y*1.02,0,1))); P=C+np.stack([(.1045+k)*x,(.1115+k*.9)*y,(c+k)*z],-1); P[...,1]+=.0055*np.exp(-(P[...,0]/.042)**2)*ss(1.60,1.66,P[...,1]); return P
 def smooth(P,n=2):
     for _ in range(n): Q=P.copy(); Q[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]; P=Q
     return P
@@ -47,7 +47,7 @@ def build(front=False): # front: mái dựng bằng lọn (bản cũ); mặc đ�
         for f0,f1,x,y,w,k,b,t in () if not front else ((19,22,.0430,1.538,.0095,.0034,.002,.080),(25,28,.0500,1.529,.0100,.0052,.004,.070),(35,37,.0600,1.518,.0125,.0050,.004,.065),(46,46,.0700,1.500,.0150,.0062,.005,.050),(41,41,.0655,1.506,.0040,.0085,.005,.06),(54,54,.0700,1.462,.0140,.0070,.013,.060),(50,50,.0660,1.474,.0045,.0098,.012,.07),(67,66,.0800,1.478,.0150,.0040,.006,.06)): bang(s*f0,s*f1,s*x,y+j,w,k,s*b,zin=.010+.008*(f1>50),tip=t)
         # lọn mảnh dài buông trước tai xuống ngực
         for f,ye,w,x1,z1,p in ((70,1.23,.0095,.108,.088,0),(76,1.31,.0060,.122,.066,1.2)):
-            t=np.linspace(.3,2.0,26); P=scalp(s*f*D,t,.0085*ss(.3,1.1,t)); P=P[:np.argmax(P[:,1]<1.52)]; e=P[-1]; u=np.linspace(0,1,34)[1:]; y=e[1]+(ye-e[1])*u; X=e[0]+(s*x1-e[0])*ss(.1,.8,u)+s*.012*np.sin(u*7.5+p)*ss(.1,.5,u)-s*.006*ss(.05,.25,u)*ss(.5,.3,u); Z=e[2]+(z1-e[2])*(ss(.1,.75,u))+.004*np.sin(u*6); P=smooth(np.concatenate([P,np.stack([X,y,Z],-1)]),3); add(P,w,1,36,tip=.22)
+            t=np.linspace(.3,2.0,26); P=scalp(s*f*D,t,.0085*ss(.3,1.1,t)); P=P[:np.argmax(P[:,1]<1.52)]; e=P[-1]; u=np.linspace(0,1,34)[1:]; y=e[1]+(ye-e[1])*u; X=e[0]+(s*x1-e[0])*ss(.1,.8,u)+s*.012*np.sin(u*7.5+p)*ss(.1,.5,u)-s*.006*ss(.05,.25,u)*ss(.5,.3,u); Z=e[2]+(z1-e[2])*ss(.30,.74,u)+.004*np.sin(u*6); P=smooth(np.concatenate([P,np.stack([X,y,Z],-1)]),3); add(P,w,1,36,tip=.22)
         # sợi tơ cong hai bên thái dương như ảnh mẫu
         P=scalp(s*np.linspace(66,84,14)*D,np.linspace(.5,1.35,14),.010*ss(0,.7,np.linspace(0,1,14))); e=P[-1]; u=np.linspace(0,1,16)[1:,None]; P=smooth(np.concatenate([P,e+u*[s*.016,-.085,.012]+np.sin(u*np.pi)*[s*.014,0,0]]),2); add(P,.0024,1,24,tip=.10)
     # lọn vòng lên ở xoáy như ảnh mẫu
@@ -59,10 +59,10 @@ def build(front=False): # front: mái dựng bằng lọn (bản cũ); mặc đ�
         if (N*(P-C)*[1,0,1]).sum()<0: N=-N
         a=(np.arange(n-1)[:,None]*m+np.arange(m-1)).ravel(); L.append((P.reshape(-1,3),N.reshape(-1,3),uv.reshape(-1,2),np.concatenate([np.stack([a,a+m,a+1],-1),np.stack([a+1,a+m,a+m+1],-1)])))
     F=np.linspace(-np.pi,np.pi,49); T=np.linspace(0,1,13); lim=np.interp(np.abs(F)/D,[0,45,70,95,120,180],[50,64,95,101,114,118])*D; P=np.stack([scalp(F,.02+lim*u,-.003) for u in T]); uv=np.stack([np.stack([np.full(49,.945)+.02*np.sin(F),np.full(49,.02+u*.2)],-1) for u in T]); grid(P,uv); V,N,U,I=L[-1]; q=V-C; L[-1]=(V,q/np.linalg.norm(q,axis=1,keepdims=True),U,I)
-    A=np.linspace(108,252,30)*D; Y=np.linspace(1.50,1.25,14); P=np.stack([np.stack([(.104+.088*ss(1.47,1.16,y))*np.sin(A)+.004*np.sin(A*14),np.full(30,y),C[2]+(.120+.062*ss(1.47,1.16,y))*np.cos(A)],-1) for y in Y]); uv=np.stack([np.stack([np.full(30,.945),np.full(30,.3+.03*i)],-1) for i in range(14)]); grid(P,uv)
+    A=np.linspace(108,252,30)*D; Y=np.linspace(1.50,1.25,14)[:,None]; Y=Y+(1.5-Y)*.85*np.abs(np.linspace(-1,1,30))**2.5; P=np.stack([(.104+.088*ss(1.47,1.16,Y))*np.sin(A)+.004*np.sin(A*14),Y,C[2]+(.120+.062*ss(1.47,1.16,Y))*np.cos(A)],-1); uv=np.stack([np.stack([np.full(30,.945),np.full(30,.3+.03*i)],-1) for i in range(14)]); grid(P,uv)
     import mai; b=0; o=[[],[],[],[]]
     for V,N,U,I in L: # tóc sau lấy thẳng hình sau của ảnh mẫu; hai bên dùng dải lọn cùng tông
-        q=V[V[:,1]<1.50] if (V[:,1]<1.50).any() else V; a=abs(np.arctan2(q[:,0].mean(),q[:,2].mean()-C[2])/D); h_=np.clip((V[:,1]-1.55)/.1115,0,1); U=mai.uv(V[:,0],V[:,1],(np.interp(V[:,1],YR,RX)+.008)*np.sqrt(1-.93*h_*h_)) if a>124 and len(V)<400 else U*[.5,1]+[.5,0]
+        q=V[V[:,1]<1.50] if (V[:,1]<1.50).any() else V; a=abs(np.arctan2(q[:,0].mean(),q[:,2].mean()-C[2])/D); h_=np.clip((V[:,1]-1.55)/.1115,0,1); U=mai.uv(V[:,0],V[:,1],(np.interp(V[:,1],YR,RX)+.008)*np.sqrt(1-.93*h_*h_)) if a>124 and len(V)<400 else mai.uvn(V[:,2],V[:,1]) if a>79 and len(V)<400 and np.ptp(V[:,1])>.36 else U*[1/3,1]+[2/3,0]
         o[0].append(V);o[1].append(N);o[2].append(U);o[3].append(I+b); b+=len(V)
     return [np.concatenate(x) for x in o]
 def paint(w=2048,h=1024):

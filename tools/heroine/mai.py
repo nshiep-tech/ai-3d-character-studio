@@ -15,14 +15,23 @@ M=1.655/473; EX=[] # nửa bề rộng khối tóc trong hình sau, theo hàng �
 def uv(x,y,hw):
     """Điểm tóc sau lưng (mét) -> hình sau của ảnh mẫu; hw là nửa bề rộng khối tóc 3D ở độ cao đó, đuôi tóc nén vào hàng cuối còn tóc."""
     if not EX: atlas()
-    v=481-y/M; v=np.where(v>125,125+(v-125)*39/62,v); v=np.clip(v,17.5,164); q=np.clip(x/hw,-1.25,1.25); q=np.where(abs(q)>.7,np.sign(q)*(.7+.24*np.tanh((abs(q)-.7)/.3)),q); return np.stack([(71-q*np.interp(v,np.arange(210),EX[0])+.5)/280,(v+.5)/210],-1)
+    v=481-y/M; v=np.where(v>125,125+(v-125)*39/62,v); v=np.clip(v,17.5,164); q=np.clip(x/hw,-1.25,1.25); q=np.where(abs(q)>.7,np.sign(q)*(.7+.24*np.tanh((abs(q)-.7)/.3)),q); return np.stack([(71-q*np.interp(v,np.arange(210),EX[0])+.5)/420,(v+.5)/210],-1)
+def uvn(z,y):
+    """Tóc bên -> hình nghiêng của ảnh mẫu (chóp mũi ở cột 95, z = 0,099)."""
+    if not EX: atlas()
+    v=481-y/M; v=np.where(v>125,125+(v-125)*36/62,v); v=np.clip(v,14,160); q=95+(z-.099)/M; a,b=np.interp(v,np.arange(210),EX[1]),np.interp(v,np.arange(210),EX[2]); m,h=(a+b)/2,(b-a)/2; t=(q-m)/h; t=np.where(abs(t)>.75,np.sign(t)*(.75+.22*np.tanh((abs(t)-.75)/.22)),t); return np.stack([(140+m+t*h+.5)/420,(v+.5)/210],-1)
+def nghieng(k):
+    im=np.array(Image.open(HERE+'/mau/toc-nghieng.png').convert('RGB')); w=np.linspace(0,1,26)[:,None,None]; im=im.copy(); im[26:52,50:70]=im[23:26,50:70].mean(0)*(1-w)+im[26:52,42:44].mean(1,keepdims=True)*w*.5+im[23:26,50:70].mean(0)*w*.5; c=im.astype(int); l=c@[3,6,1]/10; Y=np.arange(210)[:,None]; X=np.arange(140)[None]
+    hr=(l<112)&~((c[...,2]-c[...,0]>17)&(Y>85))&(c[...,0]-c[...,2]<26)&(Y<165)&(X<np.where(Y<24,74,np.where(Y<51,69,51))); hr=cv2.morphologyEx(hr.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,lb,st,_=cv2.connectedComponentsWithStats(hr); hr=lb==1+st[1:,4].argmax(); o=[]
+    for f in (np.min,np.max): q=np.array([f(np.where(r)[0]) if r.any() else np.nan for r in hr]); g=np.isfinite(q); o.append(nd.gaussian_filter1d(nd.median_filter(np.interp(np.arange(210),np.where(g)[0],q[g]),15),7))
+    hr=nd.binary_erosion(hr); ix=nd.distance_transform_edt(~hr,return_distances=False,return_indices=True); g=im[ix[0],ix[1]]; b=cv2.GaussianBlur(g,(0,0),4); d=nd.distance_transform_edt(~hr)[...,None]; return sac(np.where(d>1.5,b,g).astype(np.uint8),k,22,.62),o[0]+2,o[1]-1.5
 def atlas(k=7):
     """Tấm màu cho tóc dài: nửa trái là hình sau của ảnh mẫu, nửa phải là dải lọn (hair.paint) cùng tông cho hai bên và mặt trong."""
     import hair as H; im=np.array(Image.open(HERE+'/mau/toc-sau.png').convert('RGB')); c=im.astype(int); l=c@[3,6,1]/10; Y=np.arange(len(c))[:,None]; X_=np.arange(140)[None]; hr=(l<112)&~((c[...,2]-c[...,0]>17)&(Y>140))&(c[...,0]-c[...,2]<26)&(Y<168)
     hr=cv2.morphologyEx(hr.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,lb,st,_=cv2.connectedComponentsWithStats(hr); hr=lb==1+st[1:,4].argmax()
     hw=np.array([max(3,min(71-np.where(r[:72])[0].min(),np.where(r[71:])[0].max())) if r[:72].any() and r[71:].any() else np.nan for r in hr]); g=np.isfinite(hw); hw=np.interp(np.arange(210),np.where(g)[0],hw[g]); EX[:]=[nd.gaussian_filter1d(nd.median_filter(hw,21),13)-1]
     hr=nd.binary_erosion(hr); ix=nd.distance_transform_edt(~hr,return_distances=False,return_indices=True); g=im[ix[0],ix[1]]; b=cv2.GaussianBlur(g,(0,0),5); d=nd.distance_transform_edt(~hr)[...,None]; g=np.where(d>1.5,b,g).astype(np.uint8); A=sac(g,k,22,.62)
-    p,h=H.paint(1960,1470); B=cv2.resize(p.astype(np.float32)/255*np.array([80,64,98],np.float32)+h*.16,(980,1470),interpolation=cv2.INTER_AREA); return np.concatenate([A,np.clip(B,0,255)],1)
+    p,h=H.paint(1960,1470); B=cv2.resize(p.astype(np.float32)/255*np.array([80,64,98],np.float32)+h*.16,(980,1470),interpolation=cv2.INTER_AREA); G,l_,r_=nghieng(k); EX.extend([l_,r_]); return np.concatenate([A,G,np.clip(B,0,255)],1)
 def rot(q):
     y,x,r=YAW,q[0],q[1]; c,s=np.cos,np.sin; return np.array([[c(r),-s(r),0],[s(r),c(r),0],[0,0,1]])@np.array([[1,0,0],[0,c(x),-s(x)],[0,s(x),c(x)]])@np.array([[c(y),0,s(y)],[0,1,0],[-s(y),0,c(y)]])
 def flat(q,P): v=(P-[0,1.53,0])@rot(q).T; return np.stack([q[3]+q[2]*v[...,0],q[4]-q[2]*v[...,1]],-1)
@@ -32,7 +41,7 @@ def surface(nf=105,n=72):
     f=np.linspace(F0,F1,nf); out=[]
     for a in f*D:
         t=np.linspace(.0,2.0,90); P=scalp(a,t,(.0045+(.0085-.004*ss(55,95,abs(a/D)))*ss(0,.55,t))); m=max(3,int(np.argmax(P[:,1]<1.572))); P=P[:m]; e=P[-1]; y=np.linspace(e[1],1.440,40)[1:]; u=(e[1]-y)/(e[1]-1.44); r0=np.hypot(e[0]/.1045,(e[2]-C[2])/.117); az=np.arctan2(e[0]/.1045,(e[2]-C[2])/.117)
-        ax=.1045*r0*(1+.02*np.sin(u*np.pi)-.10*u); bz=.117*r0*(1+.035*np.sin(u*2.4)-.13*u-.34*ss(.10,.50,u)*ss(34,54,abs(a/D))); P=np.concatenate([P,np.stack([ax*np.sin(az),y,C[2]+bz*np.cos(az)],-1)]); out.append(resample(P,n)[0])
+        ax=.1045*r0*(1+.02*np.sin(u*np.pi)-.10*u); bz=.117*r0*(1+.035*np.sin(u*2.4)-.13*u); P=np.concatenate([P,np.stack([ax*np.sin(az),y,C[2]+bz*np.cos(az)],-1)]); out.append(resample(P,n)[0])
     P=np.stack(out,1)
     for _ in range(2): P[:,1:-1]=.25*P[:,:-2]+.5*P[:,1:-1]+.25*P[:,2:]; P[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]
     return P
@@ -47,14 +56,17 @@ def art():
     ok=~bad&(a>0); ix=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); big=np.where((bad|(a==0))[...,None],cv2.GaussianBlur(big[ix[0],ix[1]],(0,0),2.5),big)
     e=nd.distance_transform_edt(a>0)/K; e[:52*K]=9; big=big*(1-.72*np.exp(-(e/.75)**4))[...,None].astype(np.float32) # nét mực viền đuôi mái
     return big,a
+def lui(P):
+    """Đẩy mái và lọn ôm má lùi về sau theo hình nghiêng của ảnh mẫu; nhìn thẳng không đổi vì chỉ dời theo z."""
+    P=P.copy(); x,y=abs(P[...,0]),P[...,1]; zt=np.interp(x,[0,.018,.040,.060,.078,.095,.12],[.114,.112,.095,.070,.040,.012,-.015]); e=ss(.055,.085,x); P[...,2]-=np.maximum(P[...,2]-zt,0)*(ss(1.605,1.535,y)*(1-e)+ss(1.548,1.512,y)*e); return P
 def build():
     P=surface(); n,m=P.shape[:2]; big,a=art(); f=np.linspace(F0,F1,TW); X=[cv2.resize(P[...,i].astype(np.float32),(TW,TH),interpolation=cv2.INTER_LINEAR) for i in range(3)]; S=np.stack(X,-1); lay=[]
     for s in (1,-1):
         p=(proj(S*[s,1,1])*K).astype(np.float32); lay.append((cv2.remap(big,p[...,0],p[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),cv2.remap(a,p[...,0],p[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)))
-    g_=(col0:=lay[0][0])@np.array([.3,.59,.11],np.float32); lay[0]=(col0*(1-.62*ss(85,150,g_)*ss(14,30,f)[None,:]*ss(.18,.30,np.linspace(0,1,TH))[:,None])[...,None],lay[0][1]); vv=np.linspace(0,1,TH)[:,None]; w=np.maximum(ss(40,46,f)[None,:],ss(22,31,f)[None,:]*ss(.50,.36,vv)).astype(np.float32); col=lay[0][0]*(1-w[...,None])+lay[1][0]*w[...,None]; al=lay[0][1]*(1-w)+lay[1][1]*w
+    g_=(col0:=lay[0][0])@np.array([.3,.59,.11],np.float32); lay[0]=(col0*(1-.62*ss(85,150,g_)*ss(14,30,f)[None,:]*ss(.18,.30,np.linspace(0,1,TH))[:,None])[...,None],lay[0][1]); vv=np.linspace(0,1,TH)[:,None]; w=np.broadcast_to(ss(22,31,f)[None,:],(TH,TW)).astype(np.float32); col=lay[0][0]*(1-w[...,None])+lay[1][0]*w[...,None]; al=lay[0][1]*(1-w)+lay[1][1]*w
     ramp=np.clip((66+30*ss(.78,.70,vv)+8*ss(.50,.12,vv)-abs(f)[None,:])/9,0,1); al=al*(ramp>.02); q_,lb,st,_=cv2.connectedComponentsWithStats((al>.5).astype(np.uint8)); al=al*np.isin(lb,[0]+[i for i in range(1,q_) if st[i,4]>9000])
     e=cv2.GaussianBlur((al>.5).astype(np.float32),(0,0),1.2); inn=cv2.erode((al>.6).astype(np.uint8),np.ones((9,9),np.uint8)).astype(np.float32); sm=cv2.GaussianBlur(col*inn[...,None],(0,0),7)/np.maximum(cv2.GaussianBlur(inn,(0,0),7),1e-3)[...,None]; col=np.where(inn[...,None]>0,col,sm) # mép không dính màu da
-    tex=Image.fromarray(np.dstack([np.clip(col,0,255),e*255*np.where(vv<.72,ramp,1)]).astype(np.uint8),'RGBA'); N=np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0)); N/=np.linalg.norm(N,axis=-1,keepdims=True)+1e-9
+    P=lui(P); tex=Image.fromarray(np.dstack([np.clip(col,0,255),e*255*np.where(vv<.72,ramp,1)]).astype(np.uint8),'RGBA'); N=np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0)); N/=np.linalg.norm(N,axis=-1,keepdims=True)+1e-9
     if (N*(P-C)).sum()<0: N=-N
     N[0]=[0,1,.2]; U,V=np.meshgrid(np.linspace(0,1,m),np.linspace(0,1,n)); q=(np.arange(n-1)[:,None]*m+np.arange(m-1)).ravel(); I=np.concatenate([np.stack([q,q+m,q+1],-1),np.stack([q+1,q+m,q+m+1],-1)])
     k=(e>.02).astype(np.uint8); k=cv2.dilate(k,np.ones((9,9),np.uint8)); c=np.array([k[max(0,int(v0*(TH-1))-22):int(v0*(TH-1))+23,max(0,int(u0*(TW-1))-20):int(u0*(TW-1))+21].any() for v0,u0 in zip(V.ravel(),U.ravel())]); I=I[c[I].any(1)]; r=np.unique(I); mp=np.full(n*m,-1); mp[r]=np.arange(len(r))

@@ -40,7 +40,7 @@ fp=parts[('face','face')]['P']; q=(np.abs(fp[:,0])<.008)&(fp[:,1]>1.40)&(fp[:,1]
 # số đo từ lưới 1 cm trên ảnh mẫu (tính từ cằm): miệng 2,9; mũi 5,0; mắt 8,2; đỉnh tóc 24,6; đầu nhỏ lại 7%
 CROWN,CHIN=1.655,1.390
 def head(Q):
-    R=Q.copy(); R[:,0]*=.915; R[:,1]=CROWN+(Q[:,1]-CROWN)*.935; R[:,2]=.01+(Q[:,2]-.01)*.94; c=CROWN+(CHIN-CROWN)*.935; h=R[:,1]-c; dy=np.interp(h,[-.01,0,.019,.042,.060,.079,.105,.135],[0,.0,.0100,.0150,.0130,.0125,.0100,0]); g_=ss(.040,.066,h); f=ss(.0,.05,Q[:,2])*(g_+(1-g_)*ss(.048,.024,np.abs(R[:,0]))*ss(.050,.085,Q[:,2])); a_=np.abs(R[:,0]); R[:,0]=np.sign(R[:,0])*np.where(a_>.076,.076+(a_-.076)*.72,a_); R[:,1]+=dy*f; h=R[:,1]-c; R[:,0]*=1+(.05*np.exp(-((h-.006)/.008)**2)-.07*np.exp(-((h-.024)/.014)**2))*ss(.0,.05,Q[:,2]); return R
+    R=Q.copy(); R[:,0]*=.915; R[:,1]=CROWN+(Q[:,1]-CROWN)*.935; R[:,2]=.01+(Q[:,2]-.01)*.94; c=CROWN+(CHIN-CROWN)*.935; h=R[:,1]-c; dy=np.interp(h,[-.01,0,.019,.042,.060,.079,.105,.135],[0,.0,.0100,.0150,.0130,.0125,.0100,0]); g_=ss(.040,.066,h); f=ss(.0,.05,Q[:,2])*(g_+(1-g_)*ss(.048,.024,np.abs(R[:,0]))*ss(.050,.085,Q[:,2])); a_=np.abs(R[:,0]); R[:,0]=np.sign(R[:,0])*np.where(a_>.076,.076+(a_-.076)*.72,a_); R[:,1]+=dy*f; h=R[:,1]-c; R[:,0]*=1+(.05*np.exp(-((h-.006)/.008)**2)-.07*np.exp(-((h-.024)/.014)**2))*ss(.0,.05,Q[:,2]); R[:,2]-=.33*np.maximum(np.abs(R[:,0])-.011,0)*ss(-.005,.045,R[:,2])*ss(1.418,1.468,R[:,1]); return R # mắt và má lùi về sau như hình nghiêng của ảnh mẫu
 def warp(P):
     Q=P.copy(); s=np.sign(P[:,0]); x=np.abs(P[:,0]); y=P[:,1]; d=np.hypot((x-EYE[0])/.040,(y-EYE[1])/.034); k=1-ss(.62,1.5,d); front=ss(.02,.05,P[:,2])
     k=k*front; Q[:,1]=y+k*(y-EYE[1])*.33; x2=x+k*(.0045+(x-EYE[0])*.10)
@@ -48,7 +48,7 @@ def warp(P):
 for k in ('face','eyewhite','mouth','iris','eyehi','eyeline','lash','brow'):
     d=up(parts[(k,k)]); P=warp(d['P']); M={n:warp(d['P']+v)-P for n,v in d['M'].items()}
     if k in ('iris','eyehi'):
-        for s_ in (P[:,0]>0,P[:,0]<0): c_=(P[s_].max(0)+P[s_].min(0))/2; P[s_]=c_+(P[s_]-c_)*[1.24,1.20,1]
+        for s_ in (P[:,0]>0,P[:,0]<0): c_=(P[s_].max(0)+P[s_].min(0))/2; x0_=np.abs(P[s_][:,0]); P[s_]=c_+(P[s_]-c_)*[1.24,1.20,1]; P[s_,2]-=.33*(np.abs(P[s_][:,0])-x0_)+.0012
     if k=='mouth': t_=d['T']; w_=(t_[:,0]<.36)&(t_[:,1]<.5); P[w_&(t_[:,1]<.25)]=[0,1.4505,.060]+(P[w_&(t_[:,1]<.25)]-[0,1.4505,.066])*[.70,.55,.9]; lo_=w_&(t_[:,1]>.25); P[lo_]=[0,1.4405,.052]+(P[lo_]-[0,1.443,.067])*.35 # răng trên lộ một vệt khi cười, răng dưới khuất như ảnh mẫu
     put(k,k,P,d['N'],d['T'],d['I'],d['J'],d['W'],M)
 # ---------------- thân

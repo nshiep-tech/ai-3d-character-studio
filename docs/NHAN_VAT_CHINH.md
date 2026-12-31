@@ -25,7 +25,8 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 
 ## Tóc và mặt lấy nét từ chính ảnh mẫu
 - `tools/heroine/mai.py`: mái và đỉnh đầu là một lớp mỏng ôm đầu; nét vẽ lấy từ ô Happy của ảnh mẫu, chiếu lên lớp này theo góc máy đã khớp (7 mốc mặt, lệch tối đa 5,4 px). Đường đuôi mái dò tay trên lưới 5 px. Bên trái nhân vật ảnh mẫu bị khuất nên lấy đối xứng từ bên phải.
-- Tóc sau lưng lấy màu và nét từ hình sau của Turnaround. Tóc hai bên và mặt trong dùng dải lọn cùng tông (`hair.paint`).
+- Tóc sau lưng lấy màu và nét từ hình sau của Turnaround. Lọn mảnh và mặt trong dùng dải lọn cùng tông (`hair.paint`).
 - Mắt nới cao 33%, hai đốm sáng và phần trên mống mắt tối như ảnh mẫu. Đầu tròn hơn, da ngả hồng.
-- Còn lệch: nhìn nghiêng mắt bị lọn mái che gần hết; đầu nhìn nghiêng dày hơn; lọn buông trước vai mảnh hơn mẫu; má và cằm chưa mềm bằng; miệng cười chưa có vệt răng; gió mạnh có sợi tóc vắt ngang cổ.
+- Góc nghiêng: đo trên lưới của hình nghiêng (1 px = 3,5 mm). Mắt và má lùi về sau theo khoảng cách tới giữa mặt (`head` trong `build.py`), mái và lọn ôm má lùi theo (`mai.lui`), chỉ dời theo chiều sâu nên nhìn thẳng gần như không đổi. Tóc bên lấy nét từ hình nghiêng của Turnaround.
+- Còn lệch: nhìn chếch 38 độ mắt phía xa bị khuất một phần; tai nằm trước hơn mẫu khoảng 1,5 cm; lọn buông trước vai mảnh hơn mẫu; má và cằm chưa mềm bằng; miệng cười chưa có vệt răng; gió mạnh có sợi tóc vắt ngang cổ.
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
