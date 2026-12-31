@@ -14,7 +14,7 @@ import { underfoot } from './underfoot.js';
 import { Avatar, savedWear, saveWear } from './avatar.js';
 import { GYM_SPEED } from './gym.js';
 import { Sharpness } from './sharp.js';
-import { MOVES, SEAT, moodOf } from './moves.js';
+import { MOVES, POSES, NO_SKIRT, SEAT, moodOf } from './moves.js';
 import { People, saved as savedPeople } from './life/people.js';
 import { Talk } from './life/talk.js';
 import { Ride } from './ride.js';
@@ -84,7 +84,7 @@ export async function start(title) {
   const setAuto = v => { if (!!people.auto === v) return; people.auto = v; panel.press('time', v ? 'auto' : time); };
   let fitMap = () => {}, goMap = () => {}, fly = null, near = null, turnTo = null, running = false, aim = null, before = null, panel = null, goSit = null;
   // ---- động tác: quay về phía bạn gần nhất, không có ai thì quay ra máy quay
-  const perform = clip => { const m = MOVES.find(q => q[0] === clip); if (!m || me.airborne || onRide?.on) return; if (!me.seated) { const to = net?.nearest(6); turnTo = to ? Math.atan2(to[0] - actor.x, to[1] - actor.z) : yaw + Math.PI; } me.perform(clip, { loop: !!m[4], mood: m[3] }); people.ripple.react(clip); };
+  const perform = clip => { const m = [...MOVES, ...POSES].find(q => q[0] === clip); if (!m || me.her && NO_SKIRT.test(clip) || me.airborne || onRide?.on) return; if (!me.seated) { const to = net?.nearest(6); turnTo = to ? Math.atan2(to[0] - actor.x, to[1] - actor.z) : yaw + Math.PI; } me.perform(clip, { loop: !!m[4], mood: m[3] }); people.ripple.react(clip); };
   const jump = () => { if (me.airborne || onRide?.on) return; turnTo = null; me.perform(me.pace > 1.6 ? 'Leap' : 'Jump', { mood: 'joy' }); };
   /** Ghế dài gần nhất còn chỗ: [x, z, hướng, cao độ mặt đất]. */
   const seatNear = () => { let best = 1.5, to = null; for (const [, x, z, rot, , y] of BENCHES) { if (Math.abs(x - actor.x) > 3 || Math.abs(z - actor.z) > 3) continue; const h = rot * Math.PI / 180, floor = y ?? groundHeight(x, z); if (Math.abs(floor - actor.y) > 0.5) continue; for (const s of [-0.42, 0.42]) { const sx = x + Math.cos(h) * s + Math.sin(h) * 0.42, sz = z - Math.sin(h) * s + Math.cos(h) * 0.42, d = Math.hypot(sx - actor.x, sz - actor.z); if (d < best && !people.taken(sx, sz) && !(net?.dots() ?? []).some(([a, b]) => Math.hypot(a - sx, b - sz) < 0.35)) { best = d; to = [sx, sz, h, floor]; } } } return to; };
@@ -98,7 +98,7 @@ export async function start(title) {
   panel = new Panel({
     fly: () => setFly(!fly),
     view: v => { const h = actor.heading, V = { back: [h, 0.2, 4.5], front: [h + Math.PI, 0.06, 3], threeq: [h + Math.PI - 0.7, 0.08, 3], portrait: [h + Math.PI - 0.25, 0.02, 1.1], wide: [yaw, 0.55, 13] }[v]; before = null; if (V) look(...V); else { aim = null; first = true; yaw = h; pitch = 0.05; } },
-    dist: d => look(yaw, pitch, +d), time: k => { if (k === 'auto') { setAuto(!people.auto); return; } setAuto(false); setTime(k); net?.share(); }, names: () => setNames(!names), music: () => { music.toggle(); sound.start(); paintMusic(); }, mvol: v => { music.setVol(v); paintMusic(); }, home: () => void openTitle(), go: id => void goSpot(id), song: async (k, f) => { panel.songHint(await music.use(k, f)); music.prime(); }, face: m => { me.mood = m; panel.press('face', m); }, wear: w => void dress(w), cast: async w => { if (await dress(w) && !me.act && !keys.size) me.perform('Spin', { mood: 'joy' }); },
+    dist: d => look(yaw, pitch, +d), time: k => { if (k === 'auto') { setAuto(!people.auto); return; } setAuto(false); setTime(k); net?.share(); }, names: () => setNames(!names), music: () => { music.toggle(); sound.start(); paintMusic(); }, mvol: v => { music.setVol(v); paintMusic(); }, home: () => void openTitle(), go: id => void goSpot(id), song: async (k, f) => { panel.songHint(await music.use(k, f)); music.prime(); }, act: c => { if (panel.phone) panel.tab(null); perform(c); }, face: m => { me.mood = m; panel.press('face', m); }, wear: w => void dress(w), cast: async w => { if (await dress(w) && !me.act && !keys.size) me.perform('Spin', { mood: 'joy' }); },
     sound: v => { sound.set(v); paintSound(); }, layer: v => { sound.layer(v); if (!sound.on) sound.toggle(); paintSound(); },
     people: v => void people.set(+v > 0, +v || people.max), folkEdit: (c, x) => { void people.edit(c, x); panel.owns(people.own); }, visit: id => { const b = people.bodies.find(q => q.id === id), [x, z] = people.where(id); let to = null; for (let a = 0; a < 16 && !to; a++) { const px = x + Math.sin(a * 0.39 + (b?.h ?? 0)) * 2, pz = z + Math.cos(a * 0.39 + (b?.h ?? 0)) * 2; if (people.paths.ready && people.paths.free(px, pz)) to = [px, pz]; } if (!to) return; me.stop(); aim = null; sitting = walkTo = settle = null; teleport(...to, Math.atan2(x - to[0], z - to[1])); first = false; pitch = 0.14; dist = 3.6; yaw = actor.heading + 0.45; net?.jump(); if (panel.phone) panel.tab(null); }, map: () => { toggle('mini', 'map'); }, help: () => toggle('help', 'help'), bare: () => panel.bare(true), full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}),
     chat: () => { if (!net?.active) { together.open(true); return; } $('dnew').hidden = true; if (!document.body.classList.toggle('nochat')) $('cmdin').focus(); },

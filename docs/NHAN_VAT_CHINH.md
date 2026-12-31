@@ -39,3 +39,4 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Màu tóc trong thế giới giảm sắc tím vì nắng ở đó xanh hơn phòng xem.
 - Ngồi ghế và cabin: `Skirt.seat` giữ gấu váy trên mặt ghế; đi xe: `Skirt.carry` dời váy theo xe.
 - Mã `chinh` không nằm trong `WEAR.who` nên trang studio và bản cũ thấy mã này thì hiện Linh.
+- Nút Hành động trên màn hình mở bảng `POSES` (đủ dáng của phòng xem) và `MOVES`. `NO_SKIRT` là các động tác không dùng cho nữ chính vì váy ngắn.

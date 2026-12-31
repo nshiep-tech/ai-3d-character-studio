@@ -6,6 +6,7 @@ import { TRAIT_NAMES } from './life/minds.js';
 import { PEOPLE, nameOf } from '../character/Costume.js';
 import { LEVELS, SOUNDS } from './ambience.js';
 import { SLOTS } from './music.js';
+import { MOVES, POSES, NO_SKIRT } from './moves.js';
 import { SPOTS } from './spots.js';
 
 const $ = id => document.getElementById(id);
@@ -16,7 +17,7 @@ const IC = {
   shot: '<path d="M4 8h3.500l1.700-2.700h5.600L16.500 8H20a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.400"/>',
   set: '<path d="M10.300 3.500h3.400l.5 2.500 1.900 1.100 2.400-.8 1.700 2.900-1.900 1.700v2.200l1.900 1.700-1.700 2.900-2.400-.8-1.900 1.100-.5 2.500h-3.400l-.5-2.500-1.900-1.100-2.400.8-1.700-2.900 1.900-1.700v-2.200L3.800 9.200l1.700-2.900 2.400.8L9.800 6z"/><circle cx="12" cy="12" r="2.900"/>',
 };
-export const TABS = [['face', 'Biểu cảm'], ['view', 'Góc nhìn'], ['char', 'Nhân vật'], ['folk', 'Cư dân'], ['set', 'Cài đặt']];
+export const TABS = [['act', 'Hành động'], ['face', 'Biểu cảm'], ['view', 'Góc nhìn'], ['char', 'Nhân vật'], ['folk', 'Cư dân'], ['set', 'Cài đặt']];
 /** Nút mở bảng nằm trong lưới ở đầu trang Cài đặt; `shot` chụp ảnh ngay, `fly` bay lên cao ngay, không mở bảng. */
 const BAR = [['home', 'Màn hình chính'], ['fly', 'Bay ngắm'], ['view', 'Góc nhìn'], ['shot', 'Chụp ảnh'], ['char', 'Nhân vật']];
 export const VIEWS = [['back', 'Phía sau'], ['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['portrait', 'Cận mặt'], ['wide', 'Bao quát'], ['first', 'Mắt nhân vật']];
@@ -29,7 +30,7 @@ export class Panel {
     this.on = on; this.open = null; const B = (k, v, l) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="false">${l}</button>`, G = (k, a) => `<div class="g">${a.map(([v, l]) => B(k, v, l)).join('')}</div>`;
     const SW = (k, n, a) => `<div class="sw"><span>${n}</span>${a.map(([c, l]) => `<button type="button" data-k="${k}" data-v="${c}" aria-label="${n} ${l}" title="${l}" aria-pressed="false" style="background:${c}"></button>`).join('')}</div>`, S = (id, h) => `<section data-s="${id}" hidden>${h}</section>`;
     const face = faceOf;
-    $('pages').innerHTML = S('face', `<div class="mv f3">${FACES.map(([v, l, i]) => `<button type="button" data-k="face" data-v="${v}" aria-pressed="false"><i aria-hidden="true">${i}</i>${l}</button>`).join('')}</div><p class="hint">Nét mặt giữ nguyên cho tới khi bạn chọn nét khác. Đổi góc nhìn sang Chính diện để thấy rõ.</p>`)
+    $('pages').innerHTML = S('act', `<h3>Dáng nữ chính</h3><div class="mv">${POSES.map(([v, l, i]) => `<button type="button" data-k="act" data-v="${v}"><i aria-hidden="true">${i}</i>${l}</button>`).join('')}</div><h3>Hành động khác</h3><div class="mv">${MOVES.map(([v, l, i], n) => `<button type="button" data-k="act" data-v="${v}"><i aria-hidden="true">${i}</i>${l}${n < 9 ? `<kbd>${n + 1}</kbd>` : ''}</button>`).join('')}</div>`) + S('face', `<div class="mv f3">${FACES.map(([v, l, i]) => `<button type="button" data-k="face" data-v="${v}" aria-pressed="false"><i aria-hidden="true">${i}</i>${l}</button>`).join('')}</div><p class="hint">Nét mặt giữ nguyên cho tới khi bạn chọn nét khác. Đổi góc nhìn sang Chính diện để thấy rõ.</p>`)
       + S('view', `<h3>Máy quay</h3>${G('view', VIEWS)}<h3>Khoảng cách</h3>${G('dist', [['2.4', 'Gần'], ['4.5', 'Vừa'], ['8', 'Xa'], ['14', 'Rất xa']])}<h3>Thời điểm trong ngày</h3>${G('time', [...Object.entries(times).map(([k, t]) => [k, t.name]), ['auto', 'Tự trôi theo ngày']])}<p class="hint">Tự trôi: sáng, trưa, chiều, tối nối nhau theo ngày của làng, khoảng 29 phút một ngày. Dùng khi chơi một mình.</p>`)
       + S('char', `<h3>Chọn nhân vật</h3><div class="cast">${CAST.map(([n]) => `<button type="button" data-k="cast" data-v="${n}" aria-pressed="false"><img src="./textures/nguoi/${face(n)}.webp" alt="" width="96" height="120" loading="lazy"><span>${n}</span></button>`).join('')}</div><p class="hint" id="wearhint" aria-live="polite"></p><div class="fit"><h3>Kiểu tóc</h3>${G('hair', WEAR.hair)}${SW('hairC', 'Màu tóc', COLORS.hairC)}<h3>Áo</h3>${G('top', WEAR.top)}${SW('shirt', 'Sơ mi', SHIRTS)}${SW('topC', 'Áo len', COLORS.topC)}${G('bow', WEAR.bow)}<h3>Váy</h3>${G('bottom', WEAR.bottom)}${SW('skirt', 'Màu', SKIRTS)}<h3>Kính</h3>${G('glasses', WEAR.glasses)}${SW('frameC', 'Gọng', COLORS.frameC)}</div>`)
       + S('folk', `<h3>Cư dân trong thế giới</h3>${G('people', [[0, 'Tắt'], [20, '20'], [35, '35'], [60, 'Cả làng'], [100, '100']])}<label class="rng"><span>Số người</span><input type="range" id="tnum" min="1" max="100" step="1"><output id="tnumv"></output></label><p class="hint">Thêm người không phải tải thêm dữ liệu. Máy chỉ vẽ những người ở gần, người ở xa vẫn sống trong mô phỏng. Máy giật thì giảm bớt.</p><details id="mk"><summary>Tạo người mới</summary><form id="mkf"></form></details><div class="g" id="mine"></div><div id="town" hidden><p class="hint" id="tstat"></p><div id="vtale"><h3>Cốt truyện: Đêm đèn sáng</h3><p class="hint"></p><button type="button" class="wide"></button></div><div id="vil"><h3 id="vday"></h3><ul id="vfeed"></ul></div><h3>Ai thân với ai</h3><canvas id="tnet" width="624" height="480" role="img" aria-label="Mạng bạn bè: nét càng đậm càng thân"></canvas><p class="hint">Mỗi vòng tròn là một người. Nét càng đậm thì hai người càng thân. Chạm một người bên dưới để tới xem.</p><ul id="tlist"></ul></div><p class="hint" id="tnote">Cư dân tự quyết định đi đâu, làm gì theo tính cách, tuổi tác, nhu cầu và bạn bè của từng người.</p>`)
@@ -48,14 +49,14 @@ export class Panel {
   songHint(t) { $('songhint').textContent = t; }
   get phone() { return matchMedia('(max-width: 700px), (max-height: 520px)').matches; }
   tab(name) {
-    const was = this.open; this.open = name; $('panel').hidden = !name; $('pback').hidden = !name || name === 'set'; $('panel').classList.toggle('home', name === 'set'); document.body.classList.toggle('sheet', !!name); $('ptitle').textContent = TABS.find(t => t[0] === name)?.[1] ?? '';
+    const was = this.open; this.open = name; $('panel').hidden = !name; $('pback').hidden = !name || name === 'set' || name === 'act'; $('panel').classList.toggle('home', name === 'set'); document.body.classList.toggle('sheet', !!name); $('ptitle').textContent = TABS.find(t => t[0] === name)?.[1] ?? '';
     for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-expanded', b.dataset.tab === name); for (const p of $('pages').children) p.hidden = p.dataset.s !== name; $('pages').scrollTop = 0; if (was !== name) this.on.tab(name, was);
   }
   /** Tô sáng lựa chọn đang dùng; v là null thì bỏ hết. */
   press(k, v) { for (const b of document.querySelectorAll(`#panel [data-k="${k}"]`)) b.setAttribute('aria-pressed', v !== null && b.dataset.v === String(v)); }
   /** Hiện đúng bộ đồ đang mặc. Ngọc và Hân có bộ riêng nên ẩn phần thay từng món. */
   wearing(w) {
-    for (const k of FIT) this.press(k, w[k]); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh');
+    for (const k of FIT) this.press(k, w[k]); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh'); for (const b of document.querySelectorAll('#panel [data-k="act"]')) b.hidden = w.who === 'chinh' && NO_SKIRT.test(b.dataset.v);
     { const n = CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? nameOf(w.who); $('face').src = `./textures/nguoi/${faceOf(n)}.webp`; }
     this.hint(w.who === 'linh' ? 'Đổi tóc, áo, váy, kính ở bên dưới.' : `${nameOf(w.who)} mặc bộ riêng: ${PEOPLE[w.who]?.note ?? ''}.`);
   }

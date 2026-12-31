@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { MOVES, IDLES, moodOf } from '../src/world/moves.js';
+import { MOVES, POSES, IDLES, moodOf } from '../src/world/moves.js';
 import { BENCHES, paveLift } from '../src/world/props.js';
 import { groundHeight } from '../src/world/terrain.js';
 import { isPose } from '../src/online/shared/protocol.ts';
@@ -23,4 +23,8 @@ test('ghế dài và mặt đường: ghế không nằm giữa lòng đường 
 test('bảng nút: nhân vật mẫu nào cũng gửi được qua phòng chung và có ảnh', async () => {
   const { packWear, isWear, unpackWear } = await import('../src/online/shared/protocol.ts'), src = readFileSync(new URL('../src/ui/Together.js', import.meta.url), 'utf8'), CAST = (0, eval)(src.match(/export const CAST = (\[[\s\S]*?\n\]);/)[1]);
   assert.equal(CAST.length, 7); for (const [name, w] of CAST) { assert.ok(isWear(packWear(w)), name); assert.deepEqual({ ...unpackWear(packWear(w)) }, w); const f = { 'Nữ chính': 'chinh', Ngọc: 'ngoc', Hân: 'han' }[name] ?? name.toLowerCase(); assert.ok(existsSync(new URL(`../public/textures/nguoi/${f}.webp`, import.meta.url)), f); }
+});
+test('dáng nữ chính: đủ như phòng xem, không trùng, mỗi dáng có clip', () => {
+  const src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), made = src('heroine/moves.js') + src('world/moves.js'); assert.equal(new Set([...MOVES, ...POSES].map(m => m[0])).size, MOVES.length + POSES.length);
+  for (const [c] of POSES) assert.match(made, new RegExp(`'${c}', \\[`), c); for (const c of src('heroine/studio.js').match(/const ACTS = \{(.*?)\}/)[1].match(/H[A-Z]\w+(?=:)/g)) assert.ok(POSES.some(m => m[0] === c), c);
 });

@@ -7,6 +7,7 @@ export function addHeroineMoves(asset) {
   // ---- nhảy: lấy đà, bật lên tay phải vung cao, hai chân co về sau, rồi tiếp đất
   const pose = f => { sample('Idle'); f(); return snap(); }, low = s => arm(s, wp(B[`${s}_UpperArm`]).add(V(s === 'L' ? 0.16 : -0.16, -0.36, -0.12)), V(s === 'L' ? 1 : -1, 0, -1), V(0, -1, -0.2), V(s === 'L' ? 1 : -1, 0.1, -0.2));
   const stand = pose(() => { both(0.065, ank, 0); low('L'); low('R'); }), dip = pose(() => { pelvis(0, hip.y - 0.15, -0.04); rot(B.Spine, 0.28); both(0.08, ank, 0); low('L'); low('R'); });
+  clip('HPose', [[0, stand]], 0.006);
   const air = h => pose(() => { pelvis(0, hip.y + h, 0); rot(B.Pelvis, -0.02, 0.18, 0.05); rot(B.Spine2, -0.06, 0.05, 0.08); rot(B.Head, -0.1, 0, 0.08); leg('R', V(-0.09, hip.y + h - 0.44, -0.40), V(-0.03, 0.05, 1), V(0, -1, -0.15)); leg('L', V(0.07, hip.y + h - 0.71, -0.20), V(0.06, 0.05, 1), V(0, -0.9, 0.35));
     const a = wp(B.R_UpperArm), b = wp(B.L_UpperArm); arm('R', a.clone().add(V(-0.27, 0.32, 0.08)), V(-1, -0.4, -0.5), V(-0.5, 1, 0.1), V(-0.2, 0.2, -1)); fingers('R', [4, 4, 6, 9], 9); arm('L', b.clone().add(V(0.27, -0.24, 0.12)), V(0.4, -0.6, -1), V(0.8, -0.3, 0.4), V(0.2, 1, -0.2)); fingers('L', [10, 12, 16, 20], 6); });
   clip('HJump', [[0, stand], [0.16, dip], [0.34, air(0.14)], [0.52, air(0.23)], [0.70, air(0.13)], [0.88, dip], [1.12, stand], [1.5, stand]], 0);

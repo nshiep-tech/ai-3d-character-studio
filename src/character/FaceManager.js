@@ -6,7 +6,7 @@ const MOODS = {
   serious: { browDownLeft: 0.3, browDownRight: 0.3, mouthPressLeft: 0.25, mouthPressRight: 0.25, eyeSquintLeft: 0.1, eyeSquintRight: 0.1 },
 };
 /** Nét mặt anime: biến hình của VRoid. */
-const ANIME_MOODS = { neutral: {}, smile: { MTH_Fun: 0.55, BRW_Fun: 0.4, EYE_Joy: 0.06 }, surprise: { ALL_Surprised: 0.75, BRW_Surprised: 0.3 }, serious: { BRW_Angry: 0.5, MTH_Down: 0.25 }, joy: { ALL_Joy: 0.85 }, sad: { BRW_Sorrow: 0.8, MTH_Sorrow: 0.35, EYE_Sorrow: 0.3 } };
+const ANIME_MOODS = { neutral: {}, smile: { MTH_Fun: 0.55, BRW_Fun: 0.4, EYE_Joy: 0.06 }, surprise: { ALL_Surprised: 0.75, BRW_Surprised: 0.3 }, serious: { BRW_Angry: 0.5, MTH_Down: 0.25 }, joy: { ALL_Joy: 0.85 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, BRW_Joy: 0.5 }, shy: { BRW_Sorrow: 0.5, MTH_U: 0.15 }, sad: { BRW_Sorrow: 0.8, MTH_Sorrow: 0.35, EYE_Sorrow: 0.3 } };
 const VOWEL = ['MTH_A', 'MTH_I', 'MTH_U', 'MTH_E', 'MTH_O'];
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qp = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3();
 /** Biểu cảm, chớp mắt, hướng nhìn của đầu và mắt, quán tính tóc. Chạy sau AnimationMixer. */
@@ -20,7 +20,7 @@ export class FaceManager {
   /** Miệng đổi khẩu hình a, i, u, e, o theo độ to của tiếng; đang cười híp mắt thì không chớp. */
   _anime(names, bl, tk, dt) {
     this.vT = (this.vT ?? 0) - dt; if (this.vT <= 0) { this.vT = 0.09 + Math.random() * 0.09; this.vw = [0, 0, 1, 2, 3, 3, 4][Math.floor(Math.random() * 7)]; } this.vv ??= [0, 0, 0, 0, 0]; const k = 1 - Math.exp(-dt * 20), open = Math.min(1, tk * 2.6);
-    for (let i = 0; i < 5; i++) this.vv[i] += ((i === this.vw ? open : 0) - this.vv[i]) * k; const joy = Math.min(1, (this.val.ALL_Joy ?? 0) + (this.val.EYE_Joy ?? 0) * 0.5), talk = Math.min(1, open * 1.5);
+    for (let i = 0; i < 5; i++) this.vv[i] += ((i === this.vw ? open : 0) - this.vv[i]) * k; const joy = Math.min(1, (this.val.ALL_Joy ?? 0) + (this.val.EYE_Joy ?? 0) * ((this.val.EYE_Joy ?? 0) > 0.5 ? 1 : 0.5)), talk = Math.min(1, open * 1.5);
     for (const m of this.ch.morphs) { const D = m.morphTargetDictionary, I = m.morphTargetInfluences; for (const n of names) if (n in D) I[D[n]] = this.val[n] * (n.startsWith('MTH_') ? 1 - 0.7 * talk : 1); if ('EYE_Close' in D) I[D.EYE_Close] = bl * (1 - joy); VOWEL.forEach((n, i) => { if (n in D) I[D[n]] = this.vv[i]; }); }
     if (this.ch.costume?.on) this.ch.costume.face(this.val, bl, this.vv, joy);
   }

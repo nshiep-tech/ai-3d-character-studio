@@ -1,4 +1,5 @@
 // Phòng xem riêng của nhân vật chính: soi mọi phía trước khi đưa vào thế giới.
+import '../core/NoPageZoom.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Heroine } from './heroine.js';

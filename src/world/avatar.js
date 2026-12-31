@@ -4,6 +4,7 @@ import { loadAnime } from '../character/AnimeLoader.js';
 import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
 import { AnimationManager } from '../character/AnimationManager.js';
 import { validWear } from '../character/Wardrobe.js';
+import { addHeroineMoves, makeCamera } from '../heroine/moves.js';
 import { HeroineBody, FACES } from '../heroine/heroine.js';
 import { FaceManager } from '../character/FaceManager.js';
 import { GYM_SPEED, dumbbells } from './gym.js';
@@ -22,17 +23,17 @@ const PATCH = new THREE.CircleGeometry(0.46, 24).rotateX(-Math.PI / 2); PATCH.us
 const patchMat = () => (patchM ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: 'varying vec2 vP; void main() { vP = position.xz / .46; vec4 p = modelMatrix * vec4(position, 1.); p.y += .012; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying vec2 vP; void main() { float d = length(vP * vec2(1., 1.15)); gl_FragColor = vec4(.10, .10, .24, .36 * pow(max(0., 1. - d), 1.5)); }' }));
 const QS = new THREE.Quaternion(); // độ còng lưng, ngồi xuống thì bớt
 /** Mỗi thân hình một tệp mô hình và một bộ xương; Ngọc, Hân khoác lên khung của Linh. */
-const BODY = { linh: 'models/anime.glb', chinh: 'models/nu-chinh.glb' }, MINE = { ...FACES, neutral: {}, serious: FACES.angry }, KIT = ['who', 'asset', 'root', 'bones', 'morphs', 'hair', 'bells', 'patch', 'anim', 'ward', 'face', 'her', 'moods'];
+const BODY = { linh: 'models/anime.glb', chinh: 'models/nu-chinh.glb' }, MINE = { ...FACES, neutral: {}, serious: FACES.angry }, KIT = ['who', 'asset', 'root', 'bones', 'morphs', 'hair', 'bells', 'patch', 'anim', 'ward', 'face', 'her', 'moods', 'cam'];
 export class Avatar {
   static async make(url, who = 'linh') { return new Avatar(await loadAnime(url(BODY[who] ?? BODY.linh), () => {}), url, BODY[who] ? who : 'linh'); }
   /** Cư dân: cùng nhân vật nhưng lưới nhẹ, chỉ giữ một kiểu tóc. */
-  static async lite(url, form) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}, form), url); }
-  constructor(asset, url, who = 'linh') {
-    this.url = url; this.kits = {}; this.anime = true; this.heading = 0; this.wearing = {}; this._body(asset, who); this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
+  static async lite(url, form) { return new Avatar(await loadAnime(url('models/anime.glb'), () => {}, form), url, 'linh', true); }
+  constructor(asset, url, who = 'linh', lite = false) {
+    this.url = url; this.lite = lite; this.kits = {}; this.anime = true; this.heading = 0; this.wearing = {}; this._body(asset, who); this.y = 0; this.lift = 0; this.act = null; this.still = 0; this.sitW = 0;
   }
   /** Dựng một thân hình và dùng nó. */
   _body(asset, who) {
-    addMoves(asset); const her = who === 'chinh' ? new HeroineBody(asset) : null; if (her) for (const o of Object.values(asset.sets).flat()) if (/^(hair|bang)/.test(o.material.name) && !o.userData.line) { const m = o.material; m.parametricRimColorFactor?.set('#1c1a22'); if (m.name === 'hair') { m.emissiveIntensity = 0.35; asset.tint.hair.value.set('#c9d4c6'); asset.tint.hairShade.value.set('#97a09c'); } else { m.color.set('#dfe6dc'); m.shadeColorFactor.set('#a9b0ac'); } } // trời ngoài thế giới xanh tím hơn phòng xem, kéo tóc về màu đen của ảnh mẫu
+    addMoves(asset); if (!this.lite) { addHeroineMoves(asset); this.cam = makeCamera(); this.cam.visible = false; asset.root.add(this.cam); } const her = who === 'chinh' ? new HeroineBody(asset) : null; if (her) for (const o of Object.values(asset.sets).flat()) if (/^(hair|bang)/.test(o.material.name) && !o.userData.line) { const m = o.material; m.parametricRimColorFactor?.set('#1c1a22'); if (m.name === 'hair') { m.emissiveIntensity = 0.35; asset.tint.hair.value.set('#c9d4c6'); asset.tint.hairShade.value.set('#97a09c'); } else { m.color.set('#dfe6dc'); m.shadeColorFactor.set('#a9b0ac'); } } // trời ngoài thế giới xanh tím hơn phòng xem, kéo tóc về màu đen của ảnh mẫu
     Object.assign(this, { who, asset, her, moods: her ? MINE : undefined, root: asset.root, bones: asset.bones, morphs: asset.morphs, hair: asset.hair, bells: dumbbells(asset.bones), patch: new THREE.Mesh(PATCH, patchMat()), anim: new AnimationManager(asset.root, asset.clips) }); this.root.add(this.patch);
     this.anim.play('Idle'); this.ward = her ? { now: {}, async apply(w) { this.now = validWear(w); return true; } } : new AnimeWardrobe(asset, this, this.url); this.face = new FaceManager(this); this.kits[who] = Object.fromEntries(KIT.map(k => [k, this[k]]));
   }
@@ -60,7 +61,7 @@ export class Avatar {
     this.anim.play(clip, { fade: air ? 0.07 : 0.25, once: !loop, restart: true }); return true;
   }
   /** Đứng lên từ từ. */
-  rise() { const a = this.act; if (!a || a.out || !this.seated) return; const base = a.next ?? a.clip, from = a.next ? this.anim.progress() : 1; this.act = { clip: base + 'Out', out: true, mood: a.mood, air: false }; this.lift = 0; this.anim.play(base + 'Out', { fade: 0.12, once: true, restart: true }); this.anim.current.time = (1 - from) * this.anim.current.getClip().duration; }
+  rise() { const a = this.act; if (!a || a.out || !this.seated) return; const base = a.next ?? a.clip, from = a.next ? this.anim.progress() : 1; if (!this.anim.actions[base + 'Out']) { this.stop(); const t = this.then; this.then = null; if (t) this.perform(...t); return; } this.act = { clip: base + 'Out', out: true, mood: a.mood, air: false }; this.lift = 0; this.anim.play(base + 'Out', { fade: 0.12, once: true, restart: true }); this.anim.current.time = (1 - from) * this.anim.current.getClip().duration; }
   get rising() { return !!this.act?.out; }
   /** Đã lùi vào ghế bao nhiêu, 0..1, khớp với bàn chân trong clip. */
   get sunk() { const a = this.act; if (!a || !/^SitChair/.test(a.clip)) return 0; if (!a.next && !a.out) return 1; const u = Math.min(1, this.anim.progress()), s = u * u * (3 - 2 * u); return a.out ? 1 - s : s; }
@@ -88,16 +89,18 @@ export class Avatar {
   _pose(dt, x, y, z, heading, look) {
     const p = this.root.position, dy = y - this.y, far = Math.hypot(x - p.x, z - p.z) > 0.6; this.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.h = (this.h ?? 0) + (this.lift - (this.h ?? 0)) * (1 - Math.exp(-dt * 8)); this.heading = heading;
     p.set(x, this.y + this.h, z); this.root.rotation.y = heading; const own = this.ward.now.who !== 'linh'; this.root.scale.setScalar(own && this.costume ? this.costume.size : 1);
-    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(QS.identity().slerp(r, 1 - 0.8 * this.sitW)); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
+    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(QS.identity().slerp(r, 1 - 0.8 * this.sitW)); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin|HPhoto|HPeace|HShy)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); this._shoot(); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
   }
   /** Tóc và váy lò xo; ngồi thì váy phủ lên đùi. */
   _cloth(dt, far) {
     const { skirt: S, sets, phys } = this.asset, B = this.bones; let w = 0;
-    if (/^Sit|Squat/.test(this.anim.name) || this.sitW > 0.01) { let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } w = THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35); }
+    if (/^H?Sit|Squat/.test(this.anim.name) || this.sitW > 0.01) { let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } w = THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35); }
     if (this.her) return this._hers(dt, far, w);
     if (S && w !== this.sitW) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = sets.skirt?.find(o => o.userData.line); if (l) l.visible = w < 0.3 && this.ward.now.who === 'linh'; } this.sitW = w;
     if (far) phys.reset(); phys.update(dt); if (w > 0.01) for (const b of phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
   }
+  /** Máy ảnh nằm giữa hai bàn tay khi chụp. */
+  _shoot() { const c = this.cam; if (!c || !(c.visible = this.anim.name === 'HPhoto')) return; this.root.updateMatrixWorld(true); this.bones.L_Hand.getWorldPosition(v0).add(this.bones.R_Hand.getWorldPosition(v1)).multiplyScalar(0.5); this.root.worldToLocal(v0); c.position.set(v0.x, v0.y + 0.030, v0.z + 0.022); }
   /** Nữ chính: váy mô phỏng từng ly, tóc theo gió khi đi, chạy, đạp xe. */
   _hers(dt, far, w) {
     const h = this.her, p = this.root.position, was = this.at ??= p.clone(), d = v0.copy(p).sub(was), sp = d.length() / Math.max(dt, 1e-3); this.sitW = w; if (far) { this.asset.phys.reset(); h.cloth.reset(); } else if (sp > 2.6) h.cloth.carry(d.multiplyScalar(1 - 2.6 / sp)); was.copy(p);

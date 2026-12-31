@@ -15,9 +15,16 @@ export const MOVES = [
   // từ nhân vật phòng gym
   ['Squat', 'Squat', '🏋️', 'serious', true], ['Curl', 'Nâng tạ', '💪', 'smile', true], ['RaiseArms', 'Giơ tay', '🤸', 'smile', true], ['JumpSquat', 'Bật nhảy liên tục', '🦘', 'joy', true],
 ];
+/** Dáng trong phòng xem nhân vật chính (src/heroine/moves.js), cùng khuôn với MOVES. */
+export const POSES = [
+  ['HPose', 'Đứng mẫu', '🧍‍♀️', 'smile', true], ['HPhoto', 'Chụp ảnh', '📷', 'smile', true], ['HPeace', 'Chữ V', '✌️', 'wink', true], ['HShy', 'Chống cằm', '☺️', 'shy', true],
+  ['HWave', 'Vẫy nhẹ', '🙋‍♀️', 'smile', true], ['HSit', 'Ngồi quỳ', '🧎‍♀️', 'smile', true], ['HJump', 'Nhảy vui', '⭐', 'joy'], ['Leap', 'Chạy nhảy', '🏃‍♀️', 'joy'],
+];
+/** Động tác dạng gối không hợp váy ngắn của nữ chính. */
+export const NO_SKIRT = /^(Squat|JumpSquat)$/;
 /** Ngồi ghế: gốc nhân vật lùi `reach` mét khi ngồi xuống; giây ngồi xuống, giây đứng lên. */
 export const SEAT = { reach: 0.4, down: 1.25, up: 1.05 };
-export const SITTING = /^Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
+export const SITTING = /^H?Sit/, AIR = /^(Jump|Leap)$/, IDLES = ['Idle', 'Idle2', 'Idle3', 'Idle4', 'Idle5', 'MoveLeg', 'TouchHair', 'Look2'];
 /** Câu nhắn gợi ra động tác: chào thì vẫy tay, vui thì reo hò. */
 export const moodOf = t => { const s = t.toLowerCase().normalize('NFC'); return /(^|\s)(xin )?(chào|hi|hello|hê lô|tạm biệt|bye)/.test(s) ? 'Wave' : /ha ?ha|hi ?hi|kk+|buồn cười/.test(s) ? 'LaughLoud' : /cảm ơn|cám ơn|thank/.test(s) ? 'Bow' : /hoan hô|giỏi|xuất sắc|vỗ tay/.test(s) ? 'Clap' : /vui quá|tuyệt|yeah|zê|hay quá|thắng rồi/.test(s) ? 'HopJoy' : null; };
 
