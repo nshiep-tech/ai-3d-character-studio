@@ -2,7 +2,7 @@
 import { Room, ServerError, matchMaker, type Client } from '@colyseus/core';
 import crypto from 'node:crypto';
 import type { Claims, RoomQuery, ServerDeps, VoiceServer } from '../../src/online/shared/app-contract.ts';
-import { LIMITS, NET, PROTOCOL_VERSION, SPACES, SWITCHES, VOICE, VoiceState, cleanText, isPose, isLayout, isSpot, isWear, type ErrorCode, type Space, type VoiceProfile } from '../../src/online/shared/protocol.ts';
+import { LIMITS, NET, PROTOCOL_VERSION, SPACES, SWITCHES, VOICE, VoiceState, cleanText, isPose, isLayout, isSpot, isWear, keepLead, leaderOf, type ErrorCode, type Space, type VoiceProfile } from '../../src/online/shared/protocol.ts';
 import { updateAudience, type Speaker } from './audience.ts';
 import { Bucket, Window } from './limits.ts';
 import { PlayerS, RoomS } from './state.ts';
@@ -26,7 +26,7 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
 
     override onCreate(): void {
       if (created) throw new ServerError(4000, 'Mỗi loại phòng chỉ có một'); created = true;
-      const s = new RoomS(); s.protocol = PROTOCOL_VERSION; s.serverTimeMs = Date.now(); s.layout = ''; this.state = s;
+      const s = new RoomS(); s.protocol = PROTOCOL_VERSION; s.serverTimeMs = Date.now(); s.layout = ''; s.leader = ''; this.state = s;
       this.setTimestep(() => { if (members.size) this.state.serverTimeMs = Date.now(); }, NET.patchMs); this.clock.setInterval(() => { for (const m of members.values()) this.audience(m, false); }, 300);
       this.onMessage('pose', (c, m) => this.onPose(c, m)); this.onMessage('voiceState', (c, m) => this.onVoiceState(c, m));
       for (const k of ['chat', 'wear', 'seat', 'switch', 'layout', 'jump', 'block', 'hostAction']) this.onMessage(k, (c, m) => this.onRequest(k, c, m));
@@ -50,7 +50,7 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
       if (!have) { // chỗ trống xa mọi người nhất
         const gap = ([x, z]: readonly [number, number]) => Math.min(9, ...[...this.state.players.values()].map((q) => Math.hypot(q.x / 100 - x, q.z / 100 - z))), at = [...S.spawn].reduce((a, b) => (gap(b) > gap(a) + 0.5 ? b : a)); Object.assign(p, { x: Math.round(at[0] * 100), z: Math.round(at[1] * 100), yaw: 0, slide: 0, clip: 'Idle', clipSeq: 0, once: false, speed: 20, mood: 'smile', seat: '' }); this.state.players.set(c.userId, p);
       }
-      deps.log('join', { room: name, userId: c.userId, players: members.size });
+      this.lead(); deps.log('join', { room: name, userId: c.userId, players: members.size });
     }
     override onDrop(client: Client, code?: number): void {
       const m = this.bySession.get(client.sessionId); if (!m || (code !== undefined && Object.values(CLOSE).includes(code as never))) return; m.held = true; const p = this.state.players.get(m.userId); if (p) { p.connected = false; p.voice = VoiceState.Off; if (!p.seat) { p.clip = 'Idle'; p.once = false; p.speed = 20; p.clipSeq = (p.clipSeq + 1) & 255; } }
@@ -61,8 +61,9 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
     override onBeforeShutdown(): void { this.broadcast('notice', { code: 'SERVER_RESTART', text: 'Máy chủ sắp khởi động lại, bạn sẽ được nối lại tự động' }); this.clock.setTimeout(() => void this.disconnect(CLOSE.SHUTDOWN), 300); }
     override onDispose(): void { created = false; members.clear(); }
 
+    private lead(): void { this.state.leader = leaderOf({ forEach: (f) => { for (const [id, p] of this.state.players.entries()) f(p, id); } }); }
     /** Phòng trống thì công tắc về mặc định cho lượt sau. */
-    private drop(m: Member): void { members.delete(m.userId); this.state.players.delete(m.userId); void voice.remove(m.userId); if (!members.size) { this.state.switches.clear(); this.state.layout = ''; } }
+    private drop(m: Member): void { members.delete(m.userId); this.state.players.delete(m.userId); this.lead(); void voice.remove(m.userId); if (!members.size) { this.state.switches.clear(); this.state.layout = ''; } }
     private evict(m: Member, code: number, text?: string): void {
       const { client, release, held } = m; this.bySession.delete(client.sessionId); this.drop(m); deps.log('evict', { userId: m.userId, code });
       if (held) { release?.(); return; } if (text) client.send('notice', { code: 'KICKED', text }); client.leave(code); setTimeout(() => { try { (client.ref as unknown as { terminate?(): void }).terminate?.(); } catch { /* đã đóng */ } }, 2000).unref();
@@ -99,7 +100,7 @@ export function createSpace(name: Space, deps: ServerDeps, voice: VoiceServer, o
       if (kind === 'wear') { if (!isWear(q.wear)) return 'BAD_INPUT'; p.wear = q.wear; return null; }
       if (kind === 'seat') { if (q.seat === '') { p.seat = ''; return null; } if (!(S.seats as readonly unknown[]).includes(q.seat)) return 'BAD_INPUT'; for (const [id, r] of this.state.players.entries()) if (id !== m.userId && (r.seat === q.seat || (q.seat === 'lie' && r.seat.startsWith('bed')) || (r.seat === 'lie' && (q.seat as string).startsWith('bed')))) return 'OCCUPIED'; p.seat = q.seat as string; return null; }
       if (kind === 'switch') { if (name !== 'bedroom' || !(SWITCHES as readonly unknown[]).includes(q.key) || typeof q.on !== 'boolean') return 'BAD_INPUT'; this.state.switches.set(q.key as string, q.on ? 1 : 0); return null; }
-      if (kind === 'layout') { if (!isLayout(q.layout)) return 'BAD_INPUT'; this.state.layout = q.layout; return null; }
+      if (kind === 'layout') { if (!isLayout(q.layout)) return 'BAD_INPUT'; const s = name === 'world' && m.userId !== this.state.leader ? keepLead(q.layout, this.state.layout) : q.layout; if (!isLayout(s)) return 'BAD_INPUT'; this.state.layout = s; return null; }
       if (kind === 'jump') { // thế giới rộng: chọn địa điểm là tới ngay
         if (name !== 'world' || !isSpot(q)) return 'BAD_INPUT'; p.x = Math.max(S.x0 * 100, Math.min(S.x1 * 100, q.x as number)); p.z = Math.max(S.z0 * 100, Math.min(S.z1 * 100, q.z as number)); return null;
       }

@@ -1,20 +1,30 @@
-// Bầu trời, mây, nắng, sương xa và năm thời điểm trong ngày.
+// Bầu trời, mây, nắng, sương xa và tám thời điểm trong ngày.
 import * as THREE from 'three';
 import { SMALL, LITE } from './quality.js';
 import { uSunDir, uSunK } from './anime.js';
+import { WET } from './wet.js';
 import { cloudSheet, Clouds, CLOUD_EL } from './clouds.js';
 
 // tone là màu nấc giữa của mây; shade là chỗ khuất
 export const TIMES = {
   dawn: { name: 'Bình minh', top: '#2f62cf', mid: '#8fb0f4', low: '#ffd0bf', cloud: '#fff3e4', tone: '#ffc3bd', shade: '#8f94d8', sun: '#ffcfa6', sunI: 2.5, dir: [0.55, 0.2, 0.8], sky: '#b9c6ff', ground: '#a89aa6', hemi: 1.2, fog: '#dccfe6', exp: 1.0, glow: 0.35, star: 0.08 },
+  morning: { name: 'Buổi sáng', top: '#1f56c8', mid: '#5aa2f2', low: '#e6f3f4', cloud: '#fffaf0', tone: '#d5e2fb', shade: '#86a8ea', sun: '#ffeabf', sunI: 2.9, dir: [0.68, 0.38, 0.5], sky: '#b4ceff', ground: '#93a892', hemi: 1.24, fog: '#c3dcf2', exp: 1.0, glow: 0.04, star: 0 },
   day: { name: 'Ban ngày', top: '#0636b4', mid: '#1a74ea', low: '#a5defc', cloud: '#ffffff', tone: '#b4dbff', shade: '#5a9cee', sun: '#fff3d6', sunI: 3.15, dir: [0.5, 0.62, 0.42], sky: '#a9cbff', ground: '#86a58c', hemi: 1.22, fog: '#a3d3f6', exp: 1.0, glow: 0, star: 0 },
+  afternoon: { name: 'Xế chiều', top: '#1140b0', mid: '#4a8ae0', low: '#ffe3b4', cloud: '#fff4da', tone: '#f6cfae', shade: '#7f9ddc', sun: '#ffdc9c', sunI: 3.05, dir: [-0.6, 0.4, 0.55], sky: '#b8c4f2', ground: '#9a9a80', hemi: 1.2, fog: '#d3d3dc', exp: 1.0, glow: 0.08, star: 0 },
   sunset: { name: 'Hoàng hôn', top: '#0c2b9c', mid: '#4a6cd8', low: '#ffa08c', cloud: '#ffe09a', tone: '#ff9a86', shade: '#5c63bd', sun: '#ffb068', sunI: 2.9, dir: [-0.62, 0.2, 0.74], sky: '#c3b4ee', ground: '#86749c', hemi: 1.2, fog: '#d79fb0', exp: 1.02, glow: 0.7, star: 0.1 },
   dusk: { name: 'Chạng vạng', top: '#0a1660', mid: '#3a46a8', low: '#f08aa0', cloud: '#e6a0c4', tone: '#9a78bc', shade: '#3a3f8c', sun: '#a9b6ff', sunI: 0.9, dir: [0.35, 0.45, 0.7], sky: '#8f9ce8', ground: '#4d4a66', hemi: 1.35, fog: '#63609a', exp: 1.05, glow: 1, star: 1, night: true },
   night: { name: 'Ban đêm', top: '#050b34', mid: '#12266c', low: '#3560a8', cloud: '#8ba4e2', tone: '#4663ac', shade: '#1c2c6c', sun: '#c4d6ff', sunI: 0.85, dir: [0.16, 0.36, 0.9], sky: '#7f95e0', ground: '#3a4066', hemi: 1.15, fog: '#2c4380', exp: 1.05, glow: 1.1, star: 1.5, night: true, moon: 1 },
+  late: { name: 'Khuya', top: '#02051c', mid: '#0a1644', low: '#1f3a70', cloud: '#6078b4', tone: '#2f4684', shade: '#111d4c', sun: '#a9c0f4', sunI: 0.6, dir: [-0.42, 0.5, 0.75], sky: '#6478c2', ground: '#2a2f50', hemi: 1.0, fog: '#1a2b58', exp: 1.02, glow: 1.15, star: 2, night: true, moon: 1 },
 };
+const lum = c => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, GREY = new THREE.Color('#8d9db2');
+/** Trời mưa của một thời điểm: cùng độ sáng tối nhưng ngả xám, nắng yếu, sương gần, đèn phố bật. */
+export function weathered(t, wx) {
+  if (wx !== 'rain') return t; const g = (hex, k = 0.86, dim = 0.7) => { const c = new THREE.Color(hex), l = lum(c); return '#' + c.lerp(GREY.clone().multiplyScalar(l / lum(GREY)), k).multiplyScalar(dim).getHexString(); };
+  return { ...t, rain: 1, top: g(t.mid, 0.85, 0.62), mid: g(t.mid, 0.85, 0.85), low: g(t.low, 0.82, 0.62), cloud: g(t.tone, 0.8, 0.8), tone: g(t.tone, 0.85, 0.55), shade: g(t.shade, 0.85, 0.6), fog: g(t.low, 0.84, 0.55), sun: g(t.sun, 0.7, 1), sunI: t.sunI * 0.22, sky: g(t.sky, 0.6, 0.95), ground: g(t.ground, 0.5, 0.85), star: 0, glow: Math.max(t.glow, 0.55) };
+}
 
 // Trời kiểu phim hoạt hình: mây tích cao viền gọn ở chân trời, mây mỏng trên cao, sao và dải ngân hà lúc tối.
-const FRAG = `uniform vec3 uTop, uMid, uLow, uCloud, uTone, uShade, uSunCol, uSun; uniform float uTime, uStar, uMoon; uniform sampler2D uSheet; varying vec3 vDir;
+const FRAG = `uniform vec3 uTop, uMid, uLow, uCloud, uTone, uShade, uSunCol, uSun; uniform float uTime, uStar, uMoon, uOver; uniform sampler2D uSheet; varying vec3 vDir;
 float h31(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
@@ -35,6 +45,7 @@ void main() {
     vec3 L = normalize(vec3(dot(sun, e), max(dot(sun, u), 0.) * .7 + .5, .3)); float z = sqrt(max(0., 1. - dot(n, n))), lit = dot(vec3(n, z * .7), L) * .62 + t.b * .66 - .16;
     lit += (noise(d * 90.) - .5) * .05; vec3 col = mix(uShade, uTone, smoothstep(.30, .46, lit)); col = mix(col, uCloud, smoothstep(.50, .62, lit));
     col = mix(col, mix(uLow, uTone, .35), smoothstep(.13, .0, d.y) * .75); col += uSunCol * pow(s, 6.) * mix(.2, .07, uMoon); c = mix(c, col, t.a); }
+  if (uOver > 0.) { vec3 q = d / (d.y + .35); float w = smoothstep(.3, .72, fbm(vec3(q.x * 1.5, 4., q.z * 1.5)) * .75 + fbm(vec3(q.x * 4., 8., q.z * 4.)) * .25); c = mix(c, mix(mix(uTop, uMid, w), uLow, smoothstep(.32, .0, y)), uOver * smoothstep(-.02, .12, d.y)); } // trời mưa: mây xám phủ kín
   gl_FragColor = vec4(sqrt(min(c, 1.)), 1.); // lưu dạng căn bậc hai để vùng tối không bị vằn
 }`;
 const VERT = 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -43,9 +54,9 @@ const AX = new THREE.Vector3(), AY = new THREE.Vector3();
 export class Sky {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer;
-    const U = this.U = { uTime: { value: 0 }, uStar: { value: 0 }, uMoon: { value: 0 }, uSun: { value: new THREE.Vector3() } }; for (const k of ['uTop', 'uMid', 'uLow', 'uCloud', 'uTone', 'uShade', 'uSunCol']) U[k] = { value: new THREE.Color() };
+    const U = this.U = { uTime: { value: 0 }, uStar: { value: 0 }, uMoon: { value: 0 }, uOver: { value: 0 }, uSun: { value: new THREE.Vector3() } }; for (const k of ['uTop', 'uMid', 'uLow', 'uCloud', 'uTone', 'uShade', 'uSunCol']) U[k] = { value: new THREE.Color() };
     // Mây tính nặng nên chỉ vẽ một lần vào sáu mặt hộp trời khi đổi thời điểm; mỗi khung hình chỉ tra ảnh.
-    this.box = new THREE.WebGLCubeRenderTarget(LITE ? 512 : SMALL ? 768 : 1024, { depthBuffer: false }); this.cam = new THREE.CubeCamera(1, 2000, this.box);
+    this.box = new THREE.WebGLCubeRenderTarget(LITE ? 512 : SMALL ? 768 : 1024, { depthBuffer: false }); WET.uSkyBox.value = this.box.texture; this.cam = new THREE.CubeCamera(1, 2000, this.box);
     this.painter = new THREE.Scene(); this.painter.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, vertexShader: VERT, fragmentShader: FRAG })));
     const S = cloudSheet(LITE ? 1536 : SMALL ? 2048 : 3072); this.sheet = new THREE.DataTexture(S.data, S.w, S.h); Object.assign(this.sheet, { wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); U.uSheet = { value: this.sheet };
     const show = tail => new THREE.ShaderMaterial({ uniforms: { uBox: { value: this.box.texture }, uTop: U.uTop, uMid: U.uMid, uLow: U.uLow, uSunCol: U.uSunCol, uSun: U.uSun }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VERT, fragmentShader: `uniform samplerCube uBox; uniform vec3 uTop, uMid, uLow, uSunCol, uSun; varying vec3 vDir; void main() { vec3 c = textureCube(uBox, vec3(-vDir.x, vDir.yz)).rgb; c *= c;
@@ -57,11 +68,11 @@ export class Sky {
     this.hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, this.hemi); scene.fog = new THREE.Fog('#ffffff', 140, 900);
     this.pm = new THREE.PMREMGenerator(renderer); this.env = new THREE.Scene(); this.env.add(this.dome.clone());
   }
-  set(name) {
-    const t = TIMES[name], U = this.U; this.name = name; this.t = t;
+  set(name, wx = 'clear') {
+    const t = weathered(TIMES[name], wx), U = this.U; this.name = name; this.t = t;
     for (const [k, v] of [['uTop', t.top], ['uMid', t.mid], ['uLow', t.low], ['uCloud', t.cloud], ['uTone', t.tone], ['uShade', t.shade], ['uSunCol', t.sun]]) U[k].value.set(v);
-    U.uStar.value = t.star; U.uMoon.value = t.moon ?? 0;
-    U.uSun.value.set(...t.dir).normalize(); uSunDir.value.copy(U.uSun.value); uSunK.value = t.night ? 0 : t.dir[1] < 0.3 ? 0.55 : 1; this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
+    U.uStar.value = t.star; U.uMoon.value = t.rain ? 0 : t.moon ?? 0; U.uOver.value = t.rain ? 0.94 : 0; Object.assign(this.scene.fog, t.rain ? { near: 25, far: 420 } : { near: 140, far: 900 });
+    U.uSun.value.set(...t.dir).normalize(); uSunDir.value.copy(U.uSun.value); uSunK.value = t.night || t.rain ? 0 : t.dir[1] < 0.3 ? 0.55 : 1; this.sun.color.set(t.sun); this.sun.intensity = t.sunI; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.base = t.hemi;
     this.scene.fog.color.set(t.fog); this.renderer.toneMappingExposure = t.exp;
     this.paint(); if (this.dark()) this.paint();
   }

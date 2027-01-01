@@ -39,6 +39,7 @@ export class WorldOnline extends Online {
       if (k !== this.last || performance.now() - this.sentAt > 1500) { this.last = k; this.sentAt = performance.now(); this.net.pose(q); }
     }
     { const s = this.net.me; this.far = s && Math.hypot(s.x / 100 - actor.x, s.z / 100 - actor.z) > 4 ? this.far + dt : 0; if (this.far > 1) this.jump(); } // vừa nối lại thì máy chủ còn giữ chỗ cũ
+    if (this.net.layout) this.blank = 0; else if (this.leads && (this.blank = (this.blank ?? 0) + dt) > 2) { this.blank = 0; this.share(); } // máy chủ vừa khởi động lại thì chủ phòng gửi lại trạng thái
     { const L = this.net.layout; if (L && L !== this.seen && !(performance.now() - this.sentL < 900)) { this.seen = L; this.a.onLayout(L); } }
     if (this.voice && (this.vt += dt) >= 0.1) {
       this.vt = 0; const m = new Map(); for (const s of seen) m.set(s.id, { x: s.x, y: 1.5, z: s.z, zone: 0, profile: s.p.voiceProfile, canSpeak: s.p.voice !== VoiceState.Off });

@@ -30,6 +30,8 @@ export class Community {
   post(f, hour) { const day = this.off ? 'off' : 'work'; for (const [a, b, k, d] of f.duty ?? []) if (hour >= a && hour < b && (!d || d === day)) return k; return -1; }
   /** Ngày thứ mấy của làng (từ 0). Chơi chung thì mỗi lượt nửa giờ là một ngày, máy nào cũng tính ra như nhau. */
   get date() { return this.story ? this.story.day - 1 : this.block; }
+  /** Mốc bắt đầu (giây) do chủ phòng định; 0 là theo đồng hồ chung. */
+  since = 0;
   get off() { return isOff(this.date); }
   begin(block) { this.job = null;
     this.at = null;     this.block = block; this.n = 0; const r = this.r = mulberry(block * 7919 + 17), N = this.folk.length;
@@ -39,7 +41,7 @@ export class Community {
   }
   _wish(f) { const p = f.pers, w = ACTS.map((a, k) => Math.exp(dot(p, a[3]) * .9 + f.taste[k] * 1.2 + (k === ACT[f.habit === 'swim' ? 'exercise' : f.habit] ? 1.2 : 0))); let u = this.r() * w.reduce((a, b) => a + b); f.goal = w.findIndex(v => (u -= v) <= 0); if (f.goal < 0) f.goal = 0; f.due = 30 + Math.floor(this.r() * 40); }
   /** Chạy tới thời điểm now (giây). Trả về số nhịp đã chạy; mỗi lần gọi chạy tối đa `max` nhịp để không khựng. */
-  catchUp(now, max = 6, ms = 0) { const st = this.story; if (st && this.block < 0) { this.begin(st.s.seed); st.attach(this); } const b = st ? this.block : Math.floor(now / BLOCK); if (b !== this.block) this.begin(b); const want = st ? st.want(now) : Math.floor((now - b * BLOCK) / TICK); let k = 0; if (ms && this.n < want) k = this.sip(ms) ? 1 : 0; else while (this.n < want && k < max) { this.tick(); k++; } this.late = want - this.n; return k; }
+  catchUp(now, max = 6, ms = 0) { const st = this.story; if (st && this.block < 0) { this.begin(st.s.seed); st.attach(this); } const S = this.since, gone = S ? Math.max(0, now - S) : now, b = st ? this.block : Math.floor(S / BLOCK) * (S ? 1 : 0) + Math.floor(gone / BLOCK); if (b !== this.block) this.begin(b); const want = st ? st.want(now) : Math.floor(gone % BLOCK / TICK); let k = 0; if (ms && this.n < want) k = this.sip(ms) ? 1 : 0; else while (this.n < want && k < max) { this.tick(); k++; } this.late = want - this.n; return k; }
   crowd(k, f) { let n = 0, pal = 0; for (const g of this.at?.[k] ?? this.folk) if (g !== f && g.cur === k) { n++; pal += this.rel[f.i][g.i]; } return [n, pal]; }
   sense(f, hour) {
     const ang = hour * Math.PI / 12, no = this.brain.abl, P = no.includes('personality') ? 0 : 1, M = no.includes('memory') ? 0 : 1, C = no.includes('social') ? 0 : 1, [here] = this.crowd(f.cur, f);

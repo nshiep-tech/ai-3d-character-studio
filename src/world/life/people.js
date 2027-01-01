@@ -27,7 +27,7 @@ import { PASS } from '../doorway.js';
 import { shaper, build } from './forms.js';
 import { ready, HAND, GEAR, lapBook, buoy } from './light.js';
 
-const P = Math.PI / 180, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), v = new THREE.Vector3(), PACE = 1.25, KEY = 'the-gioi:cu-dan', MINE = 'the-gioi:nguoi-tu-tao', BUOY = ['#f0605a', '#3f8fe0', '#f2b83a', '#3fae7a'], HOURS = { dawn: [6, 2], day: [9, 7], sunset: [16.8, 1], dusk: [18.8, .8], night: [21, 1] };
+const P = Math.PI / 180, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), v = new THREE.Vector3(), PACE = 1.25, KEY = 'the-gioi:cu-dan', MINE = 'the-gioi:nguoi-tu-tao', BUOY = ['#f0605a', '#3f8fe0', '#f2b83a', '#3fae7a'], HOURS = { dawn: [5.5, 1.5], morning: [7.5, 2.4], day: [10, 4], afternoon: [14.2, 2.2], sunset: [16.8, 1], dusk: [18.8, .8], night: [21, 1], late: [23.6, .39] };
 const DO = { chat: ['Talk', 'Listen', 'Talk2', 'Nod2', 'Talk4', 'Listen2', 'Talk5', 'Laugh', 'Talk6'], exercise: ['Squat', 'RaiseArms', 'Stretch', 'ShakeArms', 'JumpSquat'], shop: ['Look', 'Think', 'Idle3', 'Look2'], view: ['Look', 'Idle2', 'Stretch', 'Idle4', 'TouchHair'], rest: ['Idle2', 'Yawn', 'Idle5'], Present: ['Present', 'PresentR', 'Idle', 'Bow', 'Present2'] };
 const HANDS = { read: 'ReadUp', study: 'ReadUp', eat: 'Eating', fish: 'Fishing', garden: 'Watering' };
 /** Lần mở trước còn dùng mức 10 hoặc 20 người thì chuyển sang đủ cả làng có vai. */
@@ -47,15 +47,17 @@ export class People {
   get hour() { const w = this.flow; if (w && w[0] === this.time()) { const [a, d] = HOURS[w[0]]; return a + d * w[1]; } const [a, d] = HOURS[this.time()]; return a + d * ((this.town?.n ?? performance.now() / 2000) % 150) / 150; }
   /** Bật hoặc tắt. count: số cư dân. Lần đầu mới tải trọng số và dựng người, từng người một. */
   async set(on, count = this.max) {
-    count = Math.max(1, Math.min(LIMIT, Math.round(count) || 10)); this.on = on; this.max = count; try { localStorage.setItem(KEY, JSON.stringify({ on, count, v: 2 })); } catch { /* chế độ riêng tư */ } this.group.visible = on; if (!on) return this.changed?.();
+    count = Math.max(1, Math.min(LIMIT, Math.round(count) || 10)); this.on = on; this.max = count; if (!this.shared) try { localStorage.setItem(KEY, JSON.stringify({ on, count, v: 2 })); } catch { /* chế độ riêng tư */ } this.group.visible = on; if (!on) return this.changed?.();
     this.brain ??= fetch(this.url('models/brain.json')).then(r => { if (!r.ok) throw new Error('brain ' + r.status); return r.json(); }).then(j => new Brain(j)); let brain; try { [brain] = await Promise.all([this.brain, ready]); } catch (e) { console.error(e); this.brain = null; this.on = false; this.group.visible = false; this.changed?.(); return; }
-    const own = this.own.map(custom), folk = [...pick(count), ...own].map(f => ({ ...f, duty: dutyOf(f.id) })), sig = JSON.stringify([!!this.shared, folk]); if (this.sig !== sig) { this.sig = sig; this.town = new Community(brain, folk, SPOTS, () => this.hour); if (!this.shared) this.town.story = this.life ??= new Story(localStore); for (const f of this.town.folk) f.p = this.pres.of(f); for (const b of this.bodies) b.f = this.town.folk.find(f => f.id === b.id) ?? null; } this.changed?.(); this._fill();
+    const own = this.shared ? [] : this.own.map(custom), folk = [...pick(count), ...own].map(f => ({ ...f, duty: dutyOf(f.id) })), sig = JSON.stringify([!!this.shared, folk]); if (this.sig !== sig) { this.sig = sig; this.town = new Community(brain, folk, SPOTS, () => this.hour); this.town.since = this.since ?? 0; if (!this.shared) this.town.story = this.life ??= new Story(localStore); for (const f of this.town.folk) f.p = this.pres.of(f); for (const b of this.bodies) b.f = this.town.folk.find(f => f.id === b.id) ?? null; } this.changed?.(); this._fill();
   }
   async _fill() { if (this.making) return; this.making = true; try { await this._make(); } catch (e) { console.error(e); } finally { this.making = false; } }
   /** Thêm, sửa hoặc xóa người do người chơi tạo; lưu trên máy này. */
   edit(c, remove) { const i = this.own.findIndex(q => q.id === c.id); if (remove) { if (i >= 0) this.own.splice(i, 1); } else if (i >= 0) this.own[i] = c; else if (this.own.length < 30) this.own.push(c); try { localStorage.setItem(MINE, JSON.stringify(this.own)); } catch { /* chế độ riêng tư */ } const b = this.bodies.findIndex(q => q.id === c.id); if (b >= 0) this._drop(this.bodies[b]); return this.set(true); }
   /** Chơi chung thì mọi máy phải thấy cùng một cộng đồng nên dùng bản tính theo giờ; chơi một mình thì dùng làng riêng, nhớ lâu. */
-  mode(shared) { if (!!this.shared === !!shared) return; this.life?.save(); this.shared = !!shared; for (const b of this.bodies) b.follow = false; if (this.on) void this.set(true); this.changed?.(); }
+  mode(shared) { if (!!this.shared === !!shared) return; this.life?.save(); this.shared = !!shared; for (const b of this.bodies) b.follow = false; if (!shared) { this.since = 0; const s = saved(); void this.set(s.on !== false, s.count ?? NAMED.length); } else if (this.on) void this.set(true); this.changed?.(); }
+  /** Chủ phòng vừa đổi giờ hoặc số người: mọi máy sống lại từ cùng một mốc (giây) nên cả làng giống nhau. */
+  sync(since, count) { this.since = since; if (this.town && this.town.since !== since) { this.town.since = since; this.town.block = -1; } if (count > 0 !== this.on || count > 0 && count !== this.max) void this.set(count > 0, count || this.max); }
   get story() { return this.on && this.town?.block >= 0 ? this.town.story ?? null : null; }
   /** Nơi đang đứng của một cư dân, kể cả người ở xa. */
   where(id) { const f = this.town?.folk.find(q => q.id === id); if (!f?.p) return null; f.p.need = this.pres.t + 60; return f.p.out ? [f.p.x, f.p.z] : f.p.door.at; } // đang cần gặp thì người ấy ra ngoài

@@ -29,6 +29,9 @@ export class Online {
   get old() { return this.proto === 2; }
   /** Gửi cách bày đồ cho mọi người trong phòng. */
   layout(s) { if (!this.active || this.old) return; this.seen = s; this.sentL = performance.now(); void this.net.request('layout', { layout: s }); }
+  /** Mình có phải chủ phòng không, và tên chủ phòng. */
+  get leads() { return !this.active || this.net.leader === this.net.selfId; }
+  get leadName() { return this.net.players.get(this.net.leader)?.displayName ?? ''; }
   /** Các chỗ người khác đang ngồi hoặc nằm, và nơi họ đứng. */
   taken() { const l = []; if (this.active) this.net.players.forEach((p, id) => { if (id !== this.net.selfId && p.seat) l.push(p.seat); }); return l; }
   spots() { return this.active ? [...this.people.values()].filter(g => g.ch).map(g => g.ch.pos) : []; }
@@ -56,6 +59,6 @@ export class Online {
   }
   /** Mắt của mình nhìn người đứng gần nhất; không có ai thì nhìn máy quay như thường. */
   gaze(camera) { if (!this.active) return camera; const p = this.a.ch.bodyPosition(); let best = 3, to = null; for (const g of this.people.values()) if (g.ch) { const d = p.distanceTo(g.ch.bodyPosition()); if (d < best) { best = d; to = g.ch; } } if (!to) return camera; this.eye ??= { position: new THREE.Vector3() }; to.bones.Head.getWorldPosition(this.eye.position); return this.eye; }
-  list() { const out = []; this.net.players.forEach((p, id) => out.push({ id, name: p.displayName, me: id === this.net.selfId, host: p.role === 'host', mic: p.voice, on: p.connected })); return out; }
+  list() { const out = []; this.net.players.forEach((p, id) => out.push({ id, name: p.displayName, me: id === this.net.selfId, host: p.role === 'host', lead: id === this.net.leader, mic: p.voice, on: p.connected })); return out; }
   mute(id, off) { this.voice?.setUserVolume(id, off ? 0 : 1); } hostAction(kind, target) { return this.net.request('hostAction', { kind, target }); }
 }

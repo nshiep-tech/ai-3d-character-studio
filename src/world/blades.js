@@ -1,5 +1,6 @@
 // Cỏ và lúa bằng lá thật (mỗi lá là một dải cong thuôn nhọn), không dùng tấm ảnh dựng đứng.
 // Chỉ gieo quanh người đi theo ô; ô khuất tầm mắt không gửi lên card đồ họa. Mép vùng gieo lùn dần nên không thấy lá bật ra.
+import { UNSEEN } from './wet.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, rampTexture, uTime, cloudShade } from './anime.js';
@@ -50,7 +51,7 @@ const eye = new THREE.Frustum(), proj = new THREE.Matrix4(), box = new THREE.Box
 export class Sward {
   constructor(root, { geo, mat, cell, n, per, seed, active = () => true }) {
     Object.assign(this, { cell, n, per, seed, active }); this.half = (n - 1) / 2; this.slots = Array.from({ length: n * n }, () => ({ k: '', c: 0, lo: 0, hi: 0, m: new Float32Array(per * 16), col: new Float32Array(per * 3) }));
-    const o = this.mesh = new THREE.InstancedMesh(geo, mat, n * n * per); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * n * per * 3), 3); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.receiveShadow = true; o.count = 0; root.add(o);
+    const o = this.mesh = new THREE.InstancedMesh(geo, mat, n * n * per); o.layers.set(UNSEEN); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * n * per * 3), 3); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.receiveShadow = true; o.count = 0; root.add(o);
   }
   update(x, z, camera) {
     const { cell, n, half, per } = this, ci = Math.floor(x / cell), cj = Math.floor(z / cell); let fresh = 0;

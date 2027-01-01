@@ -30,7 +30,7 @@ export class Presence {
   /** Người này lúc này có muốn ở ngoài không. duty: đang có việc theo lịch. */
   wants(p, hour, duty, shared) {
     if (p.need > this.t) return true; const ramp = shared ? 1 : START.share + (1 - START.share) * Math.min(1, this.t / START.full), sway = shared ? 0 : Math.sin(this.t / 97 + p.r * 40) * 0.06;
-    return p.r * (duty ? 0.7 : 1) + sway + (p.out ? -0.03 : 0.03) < share(hour) * ramp;
+    return p.r * (duty ? 0.7 : 1) + sway + (shared ? 0 : p.out ? -0.03 : 0.03) < share(hour) * ramp;
   }
   /** Chưa tới lúc ra biển: bãi biển còn vắng khi vừa vào. */
   hold(p, s, shared) { return !shared && !(p.need > this.t) && this.t < p.late && beachy(s.x, s.z); }

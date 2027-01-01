@@ -30,6 +30,16 @@ export const isSpot = (p: { x?: unknown; z?: unknown }): boolean => int(p.x, -11
 export function isPose(v: unknown): v is Pose {
   const p = v as Pose; return typeof v === 'object' && v !== null && isSpot(p) && int(p.yaw, 0, 255) && int(p.slide, 0, 100) && int(p.seq, 0, 255) && int(p.speed, -100, 100) && typeof p.once === 'boolean' && typeof p.clip === 'string' && /^[A-Za-z0-9]{1,24}$/.test(p.clip) && typeof p.mood === 'string' && /^[a-z]{0,12}$/.test(p.mood);
 }
+/** Chủ phòng: người vào bằng mã chủ phòng; chưa có ai như vậy thì là người vào phòng sớm nhất. */
+export function leaderOf(players: { forEach(f: (p: { role: string }, id: string) => void): void }): string {
+  let first = '', host = ''; players.forEach((p, id) => { first ||= id; if (p.role === 'host') host ||= id; }); return host || first;
+}
+/** Phần của cách bày chỉ chủ phòng được đổi: giờ trong ngày, thời tiết, số cư dân, mốc bắt đầu. */
+export const LEAD_KEYS = ['time', 'wx', 'n', 't'] as const;
+/** Bản một người thường gửi lên: giữ nguyên phần của chủ phòng đang có. */
+export function keepLead(next: string, now: string): string {
+  if (!now) return next; const a = JSON.parse(next), b = JSON.parse(now); for (const k of LEAD_KEYS) if (b.b?.[k] === undefined) delete a.b[k]; else a.b[k] = b.b[k]; return JSON.stringify(a);
+}
 /** Trang phục: "hair=long;topC=#2f3950;...". Chỉ nhận chữ, số và mã màu. */
 export const isWear = (v: unknown): v is string => typeof v === 'string' && v.length <= 300 && /^[a-zA-Z0-9=#;]*$/.test(v);
 /** Cách bày đồ của phòng: chuỗi JSON ngắn; trang web kiểm từng món khi nạp, máy chủ chỉ chặn chuỗi lạ. */

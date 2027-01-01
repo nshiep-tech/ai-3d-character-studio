@@ -119,3 +119,5 @@ body.talking :is(#gear, #sky) { display: none !important; }
 }
 @media (max-width: 384px) { :root { --dx: calc(50vw + 24px); --dk: calc((100vw - 220px) / 3); } #stick { width: 112px; height: 112px; } #run, #jump { width: 66px; height: 66px; } }
 @media (max-height: 520px) and (orientation: landscape) { :root { --dk: 50px; --dx: 50vw; } body.together:not(.nochat) #where { right: calc(96px + var(--sr)); } }
+#sky[aria-expanded="true"] { background: #dce8ff; } #panel button:disabled, #panel input:disabled { opacity: .45; } #panel .hint.lead { padding: 8px 12px; border-radius: 12px; background: #e6eeff; color: var(--ink); font-weight: 600; }
+#panel section[data-s="time"] > h3:first-of-type { margin-top: 0; }

@@ -94,6 +94,8 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 ## Đường đèo biển
 
 - `PASS` và `LOOKOUT` trong `layout.js`: đường từ sau bến cá leo lên đài ngắm cảnh cao hơn mặt biển hơn 25 m, dốc dưới 30%, đi bộ hay đạp xe đều được. Lan can, gương cầu, nhà trà, ống nhòm ở `extras.js`.
+- `wet.js`: thời tiết (Khô ráo, Đang mưa, Sau cơn mưa), vũng nước trên đường và gương soi cảnh. Gương vẽ cảnh lần hai ở cỡ nhỏ, chỉ khi đường ướt; lớp 1 là vật không soi, lớp 2 là vật chỉ gương thấy.
+- Phòng chung: chủ phòng (có mã, không thì người vào sớm nhất) quyết định giờ, thời tiết, số cư dân; máy chủ giữ phần đó, khách gửi lên cũng không đổi được. `t` trong `layout` là mốc giây để mọi máy tính ra cùng một làng.
 
 ## Giữ bộ nhớ
 
