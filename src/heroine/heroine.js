@@ -6,7 +6,7 @@ import { FaceManager } from '../character/FaceManager.js';
 import { addMoves } from '../world/moves.js';
 import { addHeroineMoves, makeCamera } from './moves.js';
 import { Skirt } from './skirt.js';
-import { strands } from './strands.js';
+import { strands, fringe, GIO } from './strands.js';
 /** Gió ngoài trời, dùng chung cho mọi nhân vật: hướng trong thế giới và sức gió 0..1. Trong nhà thì k = 0. */
 export const AIR = { x: 0.35, z: -0.94, k: 0 };
 /** Gió tại một thời điểm: thổi từng cơn, lúc mạnh lúc lơi. */
@@ -15,7 +15,7 @@ export const gale = t => AIR.k * (0.5 + 0.28 * Math.sin(t * 0.8) + 0.22 * Math.s
 const LOOK = { hair: '#ffffff', hairShade: '#c4b8d0', bow: '#c62d3d', skirt: '#23284c', shirt: '#f4f0fd' };
 /** Nét mặt riêng của nhân vật: [biến hình], nghiêng đầu. */
 export const FACES = { smile: { MTH_Fun: 0.5, MTH_Up: 0.2, BRW_Fun: 0.25 }, joy: { MTH_A: 0.55, MTH_Joy: 0.6, BRW_Joy: 0.4 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, MTH_Up: 0.2, BRW_Joy: 0.5 }, surprise: { MTH_O: 0.9, EYE_Surprised: 0.35, BRW_Surprised: 0.7 }, sad: { BRW_Sorrow: 0.9, MTH_Down: 0.5, EYE_Sorrow: 0.35 }, angry: { BRW_Angry: 0.95, MTH_Down: 0.55 }, shy: { BRW_Sorrow: 0.6, MTH_Down: 0.2, MTH_U: 0.15 } };
-const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
+const PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
 /** Phần dùng chung của phòng xem và thế giới: màu khóa, váy mô phỏng, tóc theo gió, dáng nghiêng. */
 export class HeroineBody {
   constructor(a) {
@@ -25,13 +25,13 @@ export class HeroineBody {
     for (const o of Object.values(a.sets).flat()) if (o.userData.line && /hair|gear/.test(o.material.name)) o.material.outlineWidthFactor = o.material.name === 'gear' ? 0.0008 : 0.0007; else if (o.userData.line && o.material.name === 'face') o.material.outlineWidthFactor = 0.0008; else if (/^hair/.test(o.material.name)) { o.material.parametricRimColorFactor.set('#8a5f86'); o.material.emissive.set('#8c7f90'); o.material.emissiveIntensity = 0.7; } a.tint.shoe.value.set('#ffffff').multiply(new THREE.Color().setRGB(1.55, 0.98, 1.1)); a.tint.line.value.set('#9aa6e0');
     for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|eyeline)$/.test(m.name)) m.color.set('#1f1219'); if (m.name === 'face') m.shadingShiftFactor = 1; if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
     for (const o of Object.values(a.sets).flat()) if (/^(hair|bang)/.test(o.material.name)) { o.material.toneMapped = false; o.material.needsUpdate = true; } // bước chỉnh màu toàn cảnh dìm màu tối xuống gần đen, nên tóc đi thẳng ra màu của ảnh mẫu
-    const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? 150 : 210) : null;
+    const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, PHONE ? 330 : 520) : null; this.bangs = this.side?.bang ? fringe(this.side.bang, PHONE ? 300 : 460) : null;
     this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
     // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
     for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState();
   }
   /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
-  _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = end; }
+  _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = GIO.value = end; }
   /** Gió: trời lặng chỉ lay nhẹ; đi, chạy thì tóc bay về sau; bật gió biển thì thổi ngang theo từng cơn. */
   _wind(dt, n) {
     const go = n === 'SitBike' ? 0.5 : n === 'Walk' ? 0.3 : n === 'Run' ? 1 : n === 'Leap' ? 0.6 : 0; this.go += (go - this.go) * (1 - Math.exp(-dt * 3)); this.gust += ((this.breeze ? 1 : 0) - this.gust) * (1 - Math.exp(-dt * 2));
@@ -44,7 +44,7 @@ export class HeroineBody {
     for (const { set, ph, k, lag } of this.strands) { const e = 0.35 + 0.65 * k, w = 0.85 + 0.3 * Math.sin(t * 3.1 + ph - lag) + b * 0.45 * Math.sin(t * 2.3 - ph * 1.7), v = m * (0.35 + k), lift = v * (0.34 * Math.sin(t * 8.5 + ph * 0.45 - lag * 1.5) + 0.12 * Math.sin(t * 13 + ph * 1.3 - lag * 2)), sway = v * 0.2 * Math.sin(t * 5.2 + ph * 1.6 - lag * 1.3), S = side * (m > 0.1 ? e : 1) * w + sway, B = back * (e + (1 - e) * (1 - Math.min(1, m * 3))) * w;
       ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
   }
-  /** Dáng nghiêng (tools/heroine/nghieng.py): trộn theo góc máy quay so với đầu, gọi ngay trước khi vẽ. */
+  /** Gọi ngay trước khi vẽ. */
   turn() {
     // một mái tóc, một khuôn mặt cho mọi góc nhìn: lớp mái riêng và biến hình riêng cho góc nghiêng làm mặt méo và mái đứt răng cưa
     const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = true; S.bang.material.opacity = S.bang.material.uniforms.opacity.value = 1; }

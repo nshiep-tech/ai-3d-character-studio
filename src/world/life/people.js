@@ -23,6 +23,7 @@ import { skyAt } from './calendar.js';
 import { groundHeight } from '../terrain.js';
 import { LEVEL, RAIL } from '../layout.js';
 import { musing } from './words.js';
+import { dressNew } from './viet.js';
 import { PASS } from '../doorway.js';
 import { shaper, build } from './forms.js';
 import { ready, HAND, GEAR, lapBook, buoy } from './light.js';
@@ -145,7 +146,7 @@ export class People {
   }
 }
 /** Chọn n cư dân rải đều các khu, luôn cùng thứ tự để mọi máy giống nhau. */
-export function pick(n) { const zones = [...new Set(FOLK.map(f => f.zone))], out = [], names = new Set(NAMED.map(f => f.name)); for (let i = 0; out.length < Math.min(n, FOLK.length); i++) for (const z of zones) { const f = FOLK.filter(q => q.zone === z)[i]; if (f && out.length < n) out.push(f); } for (const f of CREW) if (out.length < n) out.push(f); for (let k = 0; out.length < n; k++) { const f = born(k); if (names.has(f.name)) f.name += ' ' + 'ABCDEGHKLM'[k % 10]; out.push(f); } return out; }
+export function pick(n) { const zones = [...new Set(FOLK.map(f => f.zone))], out = [], names = new Set(NAMED.map(f => f.name)); for (let i = 0; out.length < Math.min(n, FOLK.length); i++) for (const z of zones) { const f = FOLK.filter(q => q.zone === z)[i]; if (f && out.length < n) out.push(f); } for (const f of CREW) if (out.length < n) out.push(f); for (let k = 0; out.length < n; k++) { const f = dressNew(born(k), k); if (names.has(f.name)) f.name += ' ' + 'ABCDEGHKLM'[k % 10]; out.push(f); } return out; }
 
 /** Màu tóc, áo ngoài bảng màu của tủ đồ. */
 export function dye(me, w) { const t = me.asset.tint; t.hair.value.set(w.hairC); t.hairShade?.value.set(w.hairC).multiplyScalar(0.55); if (w.topC) t.top.value.set(w.topC); t.sleeve?.value.set(w.shirt ?? '#fafaff').multiply(new THREE.Color('#a7abc6')); t.brow?.value.set(w.hairC).multiplyScalar(0.5); if (t.pants) { t.pants.value.set(w.skirt); t.pantsShade.value.set(w.skirt).multiplyScalar(0.6); } }

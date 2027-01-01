@@ -5,7 +5,7 @@ import { buildScenes } from './scenes.js';
 import * as THREE from 'three';
 import { tiles } from './crowd.js';
 import { Kit, buildingMaterial, roofMaterial } from './kit.js';
-import { shop, storeMaterial } from './storefront.js';
+import { shop, shopGlass, storeMaterial } from './storefront.js';
 import { house } from './homes.js';
 import { tramCar } from './tram.js';
 import { stoneBridge, archBridge, headlandLight, pierLight } from './crossings.js';
@@ -159,7 +159,7 @@ export function buildDistricts(root) {
       const nx = n ? n.x - p.x : p.x - line[i - 1].x, nz = n ? n.z - p.z : p.z - line[i - 1].z, L = Math.hypot(nx, nz), s = [-nz / L, nx / L]; for (const h of [7.7, 7.1]) k.beam([p.x - s[0] * 0.8, y + h, p.z - s[1] * 0.8], [p.x + s[0] * 0.8, y + h, p.z + s[1] * 0.8], 0.1, '#8d8794');
       if (!n) return; const y2 = gh(n.x, n.z); for (const [o, h] of [[-0.7, 7.75], [0.7, 7.75], [-0.6, 7.15], [0.6, 7.15], [0, 6.3]]) { const P = t => [p.x + s[0] * o + nx * t, y + h + (y2 - y) * t - 0.55 * 4 * t * (1 - t), p.z + s[1] * o + nz * t]; for (let j = 0; j < 6; j++) k.beam(P(j / 6), P((j + 1) / 6), 0.028, '#3a3652'); } }); }
 
-  const storeMat = storeMaterial(); for (const part of tiles(stores.geometry(), 34)) { const m = new THREE.Mesh(part, storeMat); m.name = 'district:stores'; m.receiveShadow = true; root.add(m); }
+  const storeMat = storeMaterial(); for (const part of tiles(stores.geometry(), 34)) { const m = new THREE.Mesh(part, storeMat); m.name = 'district:stores'; m.receiveShadow = true; root.add(m); } root.add(shopGlass());
   for (const [id, k] of kits) { const g = k.geometry(), mat = dress(g); for (const part of tiles(g, 34)) { const m = new THREE.Mesh(part, mat); m.name = 'district:' + id; m.castShadow = m.receiveShadow = true; root.add(m); } } // ô nào ngoài tầm nhìn thì khỏi vẽ
 
   // ---- vật chuyển động: thuyền nhấp nhô, tàu hai toa

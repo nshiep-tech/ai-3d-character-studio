@@ -55,10 +55,14 @@ export class Mirror {
     try { gl.setRenderTarget(this.rt); gl.clear(); gl.render(scene, cam); Object.assign(this.info, { calls: gl.info.render.calls, triangles: gl.info.render.triangles }); } finally { gl.setRenderTarget(null); gl.shadowMap.autoUpdate = auto; WET.uWet.value = wet; for (let i = 0; i < off.length; i += 2) off[i].layers.mask = off[i + 1]; }
     WET.uMirror.value = this.rt.texture; WET.uMirrorY.value.set(y, warm ? 0 : Math.min(1, (this.show = (this.show ?? 0) + 0.12)));
   }
+  /** Máy chậm: gương nhỏ hơn, vẽ thưa hơn, nhưng vẫn soi cảnh thật. */
+  ease() { Object.assign(this, { k: 0.2, every: 8, max: 260 }); }
   rest() { WET.uMirrorY.value.y = this.show = 0; this.n = 0; }
 }
 
 /** Màn mưa quanh máy quay: vệt mảnh rơi nghiêng, card đồ họa tự tính nên không tốn máy. */
+/** Giây để đường khô hẳn sau khi tạnh mưa. */
+export const DRY = 180;
 export class Rain {
   constructor(scene, count) {
     const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1), seed = new Float32Array(count * 4); let a = 9; const r = () => (a = a * 16807 % 2147483647) / 2147483647; for (let i = 0; i < seed.length; i++) seed[i] = r(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = count;
@@ -71,10 +75,12 @@ export class Rain {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.visible = false; this.mesh.name = 'mưa'; this.mesh.layers.set(UNSEEN); scene.add(this.mesh); this.want = 'clear';
   }
   /** k: mã thời tiết. now: vào phòng hay mở trang thì hiện đúng trạng thái ngay, không chờ ướt dần. */
-  set(k, now = false) { this.want = k; if (now) { WET.uRain.value = k === 'rain' ? 1 : 0; WET.uWet.value = k === 'clear' ? 0 : 1; } }
+  set(k, now = false) { if (k !== this.want) this.full = false; this.want = k; if (now) { WET.uRain.value = k === 'rain' ? 1 : 0; WET.uWet.value = k === 'clear' ? 0 : 1; } }
   /** covered: đang ở dưới mái, trong nhà, trong hầm. sky: màu trời để nhuộm hạt mưa. */
   update(dt, covered, sky) {
-    const to = (u, v, up, down) => { u.value += Math.max(-dt / down, Math.min(dt / up, v - u.value)); }; to(WET.uRain, this.want === 'rain' ? 1 : 0, 3, 5); to(WET.uWet, this.want === 'clear' ? 0 : 1, 14, 25); // mưa vài giây thì đường ướt dần; trời khô thì vũng nước co lại rồi mất
+    const to = (u, v, up, down) => { u.value += Math.max(-dt / down, Math.min(dt / up, v - u.value)); }; to(WET.uRain, this.want === 'rain' ? 1 : 0, 3, 5); const wet = WET.uWet, after = this.want === 'after'; if (after && (wet.value > 0.99 || this.was === 'rain')) this.full = true; this.was = this.want;
+    to(wet, this.want === 'clear' || after && this.full ? 0 : 1, 14, !after ? 25 : wet.value > 0.55 ? DRY * 1.6 : DRY / 2); // mưa vài giây thì đường ướt dần; tạnh rồi thì vũng nước co lại từ mép vào, vài phút sau khô hẳn
+    if (after && this.full && wet.value <= 0) { this.want = 'clear'; this.dried?.(); }
     this.U.uCover.value += ((covered ? 1 : 0) - this.U.uCover.value) * (1 - Math.exp(-dt * 5)); this.U.uCol.value.set(sky.low).lerp(WHITE, 0.45); this.mesh.visible = WET.uRain.value > 0.01;
   }
 }

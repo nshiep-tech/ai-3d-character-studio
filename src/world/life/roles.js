@@ -3,6 +3,7 @@
 import { ageOf, SPOTS, FOLK } from './cast.js';
 import { moduleById, toWorld } from '../layout.js';
 import { STALLS } from '../props.js';
+import { dress } from './viet.js';
 
 /** Dân cư có nghề, có chỗ: cùng cách ghi với FOLK trong cast.js. */
 const V = '#2f3950', NAVY = '#3b4a78', uni = (hair, hairC, o) => ({ hair, hairC, top: 'vest', topC: V, skirt: NAVY, bow: 'on', ...o }), tee = (hair, hairC, shirt, skirt, o) => ({ hair, hairC, top: 'shirt', shirt, skirt, bow: 'off', ...o });
@@ -57,7 +58,7 @@ export const CREW = [
   ['my', 'My', 19, 'f', 'nuôi chó Bông', 'residential', [-50, 6], [.8, .6, .5, -.1, 0], tee('long', '#8a5a3a', '#ffe6ee', '#4a5a8a', { bow: 'on' }), [], 'stroll'],
   ['lam', 'Lâm', 35, 'm', 'nhân viên văn phòng', 'seaside', [20, 58], [-.3, -.1, .1, .9, .4], uni('bob', '#2a2530', { topC: '#3a4152', skirt: '#2b2f3a', bow: 'off' }), ['bag'], 'read'],
 ].map(([id, name, years, sex, role, zone, home, pers, wear, gear, habit]) => ({ id, name, years, sex, age: ageOf(years), role, zone, home, pers, wear, gear, habit, dog: DOGS[id] }));
-export const NAMED = [...FOLK, ...CREW];
+export const NAMED = [...FOLK, ...CREW]; NAMED.forEach(dress);
 for (const f of NAMED) if (f.sex === 'f' && f.years >= 20 && !f.wear.beach && !f.wear.legs) { if (/chạy bộ/.test(f.role)) f.wear.legs = 'pants'; else f.wear.bottom = 'longskirt'; } // người lớn không mặc váy ngắn kiểu học sinh
 
 /** Nhóm bạn, người nhà của dân mới: thân sẵn khi làng bắt đầu. */

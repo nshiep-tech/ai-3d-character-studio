@@ -29,7 +29,8 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Mắt nới cao 33%, hai đốm sáng và phần trên mống mắt tối như ảnh mẫu. Đầu tròn hơn, da ngả hồng.
 - Góc nghiêng: đo trên lưới của hình nghiêng (1 px = 3,5 mm). Mắt và má lùi về sau theo khoảng cách tới giữa mặt (`head` trong `build.py`), mái và lọn ôm má lùi theo (`mai.lui`), chỉ dời theo chiều sâu nên nhìn thẳng gần như không đổi. Tóc bên lấy nét từ hình nghiêng của Turnaround.
 - Dáng nghiêng (`tools/heroine/nghieng.py`, lớp `bangp`, `bangt`) đã thôi dùng: biến hình riêng làm mặt méo và mái đứt răng cưa khi xoay. Mọi góc nhìn dùng chung một khuôn mặt, một mái; viền mặt nhìn thẳng theo một đường cong liền (`vien` trong `build.py`).
-- Tóc dài: `src/heroine/strands.js` phủ 210 lọn đặc thuôn nhọn (điện thoại 150) ngoài khối tóc. Vật liệu tóc không qua bước chỉnh màu toàn cảnh, vì bước đó dìm màu tối xuống gần đen.
+- Tóc dài: `src/heroine/strands.js` phủ 520 lọn đặc thuôn nhọn (điện thoại 330), đa số là sợi mảnh, ngoài khối tóc. Vật liệu tóc không qua bước chỉnh màu toàn cảnh, vì bước đó dìm màu tối xuống gần đen.
+- Tóc mái: `fringe` trong cùng tệp đặt 460 sợi (điện thoại 300) men theo lớp mái đã vẽ, chụm về đầu lọn, lấy màu từ chính ảnh mái nên kiểu mái không đổi.
 - Còn lệch: nhìn chếch 38 độ mắt phía xa bị khuất một phần; lọn buông trước vai mảnh hơn mẫu; má và cằm chưa mềm bằng; miệng cười chưa có vệt răng; gió mạnh có sợi tóc vắt ngang cổ.
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
 
