@@ -23,8 +23,9 @@ export class HeroineBody {
     for (const s of ['hair_bob', 'clip_bob', 'hair_twin', 'clip_twin']) for (const o of a.sets[s] ?? []) o.visible = false;
     a.tint.vest.value = 0; a.tint.hair.value.set(LOOK.hair); a.tint.hairShade?.value.set(LOOK.hairShade); a.tint.bow.value.set(LOOK.bow); a.outfit.cSkirt.value.set(LOOK.skirt); a.outfit.cShirt.value.set(LOOK.shirt);
     for (const o of Object.values(a.sets).flat()) if (o.userData.line && /hair|gear/.test(o.material.name)) o.material.outlineWidthFactor = o.material.name === 'gear' ? 0.0008 : 0.0007; else if (o.userData.line && o.material.name === 'face') o.material.outlineWidthFactor = 0.0008; else if (/^hair/.test(o.material.name)) { o.material.parametricRimColorFactor.set('#8a5f86'); o.material.emissive.set('#8c7f90'); o.material.emissiveIntensity = 0.7; } a.tint.shoe.value.set('#ffffff').multiply(new THREE.Color().setRGB(1.55, 0.98, 1.1)); a.tint.line.value.set('#9aa6e0');
-    for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|eyeline)$/.test(m.name)) m.color.set('#1f1219'); if (m.name === 'face') m.shadingShiftFactor = 0.45; if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
-    const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? 220 : 440) : null;
+    for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|eyeline)$/.test(m.name)) m.color.set('#1f1219'); if (m.name === 'face') m.shadingShiftFactor = 1; if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
+    for (const o of Object.values(a.sets).flat()) if (/^(hair|bang)/.test(o.material.name)) { o.material.toneMapped = false; o.material.needsUpdate = true; } // bước chỉnh màu toàn cảnh dìm màu tối xuống gần đen, nên tóc đi thẳng ra màu của ảnh mẫu
+    const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? 150 : 210) : null;
     this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
     // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
     for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState();
@@ -44,14 +45,9 @@ export class HeroineBody {
       ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
   }
   /** Dáng nghiêng (tools/heroine/nghieng.py): trộn theo góc máy quay so với đầu, gọi ngay trước khi vẽ. */
-  turn(camera) {
-    const h = this.bones.Head; h.getWorldQuaternion(q); ax.copy(camera.position).sub(h.getWorldPosition(p3)).applyQuaternion(q.invert());
-    const a = Math.atan2(ax.x, ax.z), d = Math.abs(a) * 180 / Math.PI, k = THREE.MathUtils.smoothstep(d, 46, 70) * (1 - THREE.MathUtils.smoothstep(d, 132, 162)), V = { NGHIENG: k, NG_P: a < 0 ? k : 0, NG_T: a > 0 ? k : 0 }, S = this.side, shut = this.asset.morphs.reduce((s, m) => { const D = m.morphTargetDictionary; return Math.max(s, ...['EYE_Joy', 'EYE_Close'].map(n => D[n] === undefined ? 0 : m.morphTargetInfluences[D[n]])); }, 0);
-    V.NG_M = k * (1 - Math.min(1, shut)); V.NG_K = k * Math.min(1, shut);
-    // hai lớp tóc trước đổi cho nhau trong 0,18 giây ở góc 66 độ (có khoảng trễ), nên đứng yên góc nào cũng không thấy bóng chồng
-    const w = this.lop ??= { on: false, v: 0, t: 0, d }; w.on = w.on ? d > 62 && d < 142 : d > 68 && d < 136; const dt = this.time - w.t; w.v = Math.abs(d - w.d) > 20 ? +w.on : THREE.MathUtils.clamp(w.v + (w.on ? 1 : -1) * dt / 0.18, 0, 1); w.t = this.time; w.d = d;
-    const near = Math.min(1, w.v * 2), far = Math.min(1, 2 - w.v * 2); for (const [n, v] of [['bangp', a < 0 ? near : 0], ['bangt', a > 0 ? near : 0], ['bang', far]]) { S[n].visible = v > 0.01; S[n].material.opacity = v; S[n].material.uniforms.opacity.value = v; }
-    for (const m of this.morphs) for (const n in V) { const i = m.morphTargetDictionary[n]; if (i !== undefined) m.morphTargetInfluences[i] = V[n]; }
+  turn() {
+    // một mái tóc, một khuôn mặt cho mọi góc nhìn: lớp mái riêng và biến hình riêng cho góc nghiêng làm mặt méo và mái đứt răng cưa
+    const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = true; S.bang.material.opacity = S.bang.material.uniforms.opacity.value = 1; }
   }
 }
 export class Heroine extends HeroineBody {

@@ -39,12 +39,24 @@ import nghieng; EYE=np.array([.0415,1.477])
 fp=parts[('face','face')]['P']; q=(np.abs(fp[:,0])<.008)&(fp[:,1]>1.40)&(fp[:,1]<1.47); NOSE=fp[q][fp[q][:,2].argmax(),1]; print('chóp mũi',NOSE)
 # số đo từ lưới 1 cm trên ảnh mẫu (tính từ cằm): miệng 2,9; mũi 5,0; mắt 8,2; đỉnh tóc 24,6; đầu nhỏ lại 7%
 CROWN,CHIN=1.655,1.390
+# viền mặt nhìn thẳng: bề rộng theo độ cao trên cằm kéo về một đường cong lồi liền, không gãy khúc ở hàm
+VIEN=None
+def vien(h,z):
+    if VIEN is None: return np.ones(len(h))
+    hs,k=VIEN; return 1+(np.interp(h,hs,k)-1)*np.maximum(ss(-.012,.006,z),ss(.046,.030,h))
 def head(Q):
-    R=Q.copy(); R[:,0]*=.915; R[:,1]=CROWN+(Q[:,1]-CROWN)*.935; R[:,2]=.01+(Q[:,2]-.01)*.94; c=CROWN+(CHIN-CROWN)*.935; h=R[:,1]-c; dy=np.interp(h,[-.01,0,.019,.042,.060,.079,.105,.135],[0,.0,.0100,.0150,.0130,.0125,.0100,0]); g_=ss(.040,.066,h); f=ss(.0,.05,Q[:,2])*(g_+(1-g_)*ss(.048,.024,np.abs(R[:,0]))*ss(.050,.085,Q[:,2])); a_=np.abs(R[:,0]); R[:,0]=np.sign(R[:,0])*np.where(a_>.076,.076+(a_-.076)*.72,a_); R[:,1]+=dy*f; h=R[:,1]-c; R[:,0]*=1+(.05*np.exp(-((h-.006)/.008)**2)-.07*np.exp(-((h-.024)/.014)**2))*ss(.0,.05,Q[:,2]); R[:,2]-=.33*np.maximum(np.abs(R[:,0])-.011,0)*ss(-.005,.045,R[:,2])*ss(1.418,1.468,R[:,1]); return R # mắt và má lùi về sau như hình nghiêng của ảnh mẫu
+    R=Q.copy(); R[:,0]*=.915; R[:,1]=CROWN+(Q[:,1]-CROWN)*.935; R[:,2]=.01+(Q[:,2]-.01)*.94; c=CROWN+(CHIN-CROWN)*.935; h=R[:,1]-c; dy=np.interp(h,[-.01,0,.019,.042,.060,.079,.105,.135],[0,.0,.0100,.0150,.0130,.0125,.0100,0]); g_=ss(.040,.066,h); f=ss(.0,.05,Q[:,2])*(g_+(1-g_)*ss(.048,.024,np.abs(R[:,0]))*ss(.050,.085,Q[:,2])); a_=np.abs(R[:,0]); R[:,0]=np.sign(R[:,0])*np.where(a_>.076,.076+(a_-.076)*.72,a_); R[:,1]+=dy*f; h=R[:,1]-c; R[:,0]*=vien(h,Q[:,2]); R[:,2]-=.33*np.maximum(np.abs(R[:,0])-.011,0)*ss(-.005,.045,R[:,2])*ss(1.418,1.468,R[:,1]); return R # mắt và má lùi về sau như hình nghiêng của ảnh mẫu
 def warp(P):
     Q=P.copy(); s=np.sign(P[:,0]); x=np.abs(P[:,0]); y=P[:,1]; d=np.hypot((x-EYE[0])/.040,(y-EYE[1])/.034); k=1-ss(.62,1.5,d); front=ss(.02,.05,P[:,2])
     k=k*front; Q[:,1]=y+k*(y-EYE[1])*.33; x2=x+k*(.0045+(x-EYE[0])*.10)
     c=ss(1.445,1.385,y)*front; Q[:,1]+=c*.0100; x2=x2*(1+.085*ss(1.45,1.41,y)*ss(1.383,1.40,y)*front); Q[:,0]=s*x2; Q[:,2]-=(.0030*np.exp(-(P[:,0]/.011)**2-((y-NOSE)/.013)**2)+.0042*np.exp(-(P[:,0]/.026)**2-((y-NOSE+.024)/.011)**2))*front; return head(Q)
+from scipy.interpolate import PchipInterpolator
+d_=up(parts[('face','face')]); F0=warp(d_['P']); I0=d_['I'].reshape(-1,3); c_=CROWN+(CHIN-CROWN)*.935; hs=F0[:,1].min()-c_+np.arange(.0012,.094,.002)
+def rong(y): # nửa bề rộng mặt (không kể tai) tại một lát cắt ngang
+    t=F0[I0]; o=[]
+    for a,b in ((0,1),(1,2),(2,0)): p,q=t[:,a],t[:,b]; m=(p[:,1]>y)!=(q[:,1]>y); o.append(p[m]+(q[m]-p[m])*((y-p[m,1])/(q[m,1]-p[m,1]))[:,None])
+    o=np.concatenate(o); return np.abs(o[o[:,2]>-.003][:,0]).max()
+W0=np.array([rong(c_+t) for t in hs]); T_=PchipInterpolator(np.array([0,2,5,9,15,22,31,41,51,61,76,100])/1000,np.array([0,10.5,20,28.5,38.5,47,56,63.5,69.5,73.5,75.5,76])/1000)(hs-hs[0]+.0012); print('viền mặt',np.round(W0*1000)[::4],np.round(T_*1000)[::4]); k_=1+(np.clip(T_/W0,.7,1.6)-1)*ss(.090,.070,hs); VIEN=(hs,nd.gaussian_filter1d(k_,.8))
 for k in ('face','eyewhite','mouth','iris','eyehi','eyeline','lash','brow'):
     d=up(parts[(k,k)]); P=warp(d['P']); M={n:warp(d['P']+v)-P for n,v in d['M'].items()}
     if k in ('iris','eyehi'):
