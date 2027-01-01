@@ -13,6 +13,18 @@ const an = v => v * TAU - 0.21 * Math.sin(4 * v * TAU), AN = Array.from({ length
 const loop = (y, k, dy = 0) => AN.map(a => { const [x, z] = plan(a, k); return [x, y + dy, z]; });
 const range = n => Array.from({ length: n + 1 }, (_, i) => i / n);
 
+const ROSE = ['#f47fa6', '#ffd3e0', '#fff6f2', '#e8537f'], SUN = ['#ffc83d', '#fff3c9', '#ff9a5a', '#ffffff'], SKY = ['#8fa8f0', '#e6e2ff', '#ffffff', '#b58be0'];
+/** Một bó hoa gốc ở (x, y, z), cao chừng 0.5 * size; wrap: có giấy gói và nơ, không thì là hoa cắm lọ. */
+function bouquet(k, x, y, z, size, colors, wrap) {
+  const M = (px, py, pz, tilt, turn, s = 1) => new THREE.Matrix4().makeTranslation(x + px * size, y + py * size, z + pz * size).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeRotationX(tilt)).scale(new THREE.Vector3(s, s, s).multiplyScalar(size)), top = wrap ? 0.33 : 0.13;
+  if (wrap) k.with(M(0, 0, 0, 0, 0), g => { for (const f of [1, -1]) g.surf((u, v) => { const a = v * TAU, r = (0.035 + 0.125 * u ** 1.3) * (1 + 0.07 * u * Math.sin(a * 9)) - (f < 0 ? 0.004 : 0); return [Math.cos(a) * r, u * (0.34 + 0.03 * Math.sin(a * 4)), Math.sin(a) * r]; }, range(4), range(27), { color: f > 0 ? '#fff4e6' : '#f1dcc6', flip: f }); g.cyl(0.062, 0.066, 0.03, 0, 0.1, 0, colors[3] === '#ffffff' ? '#f08a4b' : colors[3], 16);
+    for (const q of [-1, 1]) g.surf((u, v) => { const a = v * TAU; return [q * (0.01 + u * 0.07), 0.115 + Math.sin(a) * 0.028 * Math.sin(u * 2.9) + u * 0.012, 0.072 + Math.cos(a) * 0.012]; }, range(5), range(8), { color: colors[3] === '#ffffff' ? '#f08a4b' : colors[3], flip: -q }); });
+  const leaf = (t, a, l) => k.with(M(0, top - 0.1, 0, t, a), g => { for (const f of [1, -1]) g.surf((u, v) => { const w = 0.03 * Math.sin(Math.PI * u ** 0.8), b = v * 2 - 1; return [b * w, u * l, u * u * 0.03 - Math.abs(b) * w * 0.35]; }, range(3), range(2), { color: f > 0 ? '#5fa35a' : '#7dbb6a', flip: f }); });
+  for (let i = 0; i < (wrap ? 11 : 6); i++) leaf(0.55 + 0.25 * (i % 3), i * 2.4, wrap ? 0.24 : 0.2);
+  // các bông xếp thành vòm theo góc vàng, mỗi bông là hai lớp cánh cong ôm nhụy
+  const n = wrap ? 17 : 6; for (let i = 0; i < n; i++) { const t = Math.sqrt((i + 0.3) / n) * 1.15, a = i * 2.39996, R = wrap ? 0.15 : 0.1, c = colors[i % 7 === 3 ? 3 : i % 3], s = (i % 4 === 1 ? 0.8 : 1) * (wrap ? 1 : 1.15);
+    k.with(M(Math.sin(a) * Math.sin(t) * R, top + Math.cos(t) * R * 0.8, Math.cos(a) * Math.sin(t) * R, t, a, s), g => { for (const [r, h, o] of [[0.056, 0.004, 0], [0.036, 0.016, 0.6]]) g.surf((t, v) => { const u = 0.12 + 0.88 * t, b = v * TAU, p = r * u * (0.72 + 0.28 * Math.abs(Math.cos(b * 2.5))); return [Math.cos(b + o) * p, h + u * u * 0.02, Math.sin(b + o) * p]; }, range(2), range(10), { color: o ? c : new THREE.Color(c).multiplyScalar(0.9).getStyle(), flip: -1 }); g.surf((u, v) => { const b = v * TAU, q = 0.15 + u * 1.35; return [Math.cos(b) * Math.sin(q) * 0.014, 0.014 + Math.cos(q) * 0.014, Math.sin(b) * Math.sin(q) * 0.014]; }, range(2), range(6), { color: '#ffdf6b', flip: -1 }); }); }
+}
 export function cabinGeometry([main, soft]) {
   const k = new Kit(), t = (p, r, c, n = 8) => k.tube(p, r, c, n);
   const band = (rows, c, flip = 1) => k.surf((u, v) => { const i = u * (rows.length - 1), a = Math.min(rows.length - 2, Math.floor(i)), f = i - a, y = rows[a][0] + (rows[a + 1][0] - rows[a][0]) * f, s = rows[a][1] + (rows[a + 1][1] - rows[a][1]) * f, [x, z] = plan(an(v), s); return [x, y, z]; }, range(rows.length - 1), range(56), { color: c, flip });
@@ -41,6 +53,9 @@ export function cabinGeometry([main, soft]) {
     t([[s * 0.42, EAVE + 0.06, -0.55], [s * 0.42, EAVE - 0.12, -0.5], [s * 0.42, EAVE - 0.12, 0.5], [s * 0.42, EAVE + 0.06, 0.55]], 0.013, STEEL, 7); }
   // đèn lồng giữa trần
   t([[0, EAVE + 0.12, 0], [0, EAVE - 0.03, 0]], 0.006, DARK, 5); k.surf((u, v) => { const a = v * TAU, r = 0.03 + 0.075 * Math.sin(Math.min(1, u * 0.94 + 0.03) * Math.PI) ** 0.6; return [Math.cos(a) * r, EAVE - 0.03 - u * 0.2, Math.sin(a) * r]; }, range(8), range(14), { color: '#ffe9b8', flip: 1 }); for (const y of [0.035, 0.225]) k.cyl(0.04, 0.04, 0.014, 0, EAVE - y, 0, '#8a5a3c', 12);
+  // hoa: hai bó gói giấy đặt ở góc ghế trống, và kệ nhỏ có ba lọ hoa ở mỗi đầu cabin
+  for (const s of [-1, 1]) { bouquet(k, -s * 0.56, 0.45, -s * 0.84, 1, s > 0 ? ROSE : SUN, true); k.box(0.86, 0.022, 0.13, 0, SILL + 0.005, s * 1.165, 'plank', '#e0b483');
+    [-0.3, 0, 0.3].forEach((x, i) => { k.cyl(0.036, 0.046, 0.085, x, SILL + 0.027, s * 1.165, ['#ffffff', '#bfe0ee', '#ffe3b8'][i], 12); bouquet(k, x, SILL + 0.09, s * 1.165, 0.52, [SUN, ROSE, SKY][(i + (s > 0 ? 0 : 1)) % 3], false); }); }
   // tay treo cong và cụm bốn bánh ôm cáp
   k.cyl(0.13, 0.09, 0.07, 0, EAVE + 0.36, 0, STEEL, 14); t([[0, EAVE + 0.4, 0], [0.02, EAVE + 0.56, 0], [0.2, EAVE + 0.72, 0], [0.24, EAVE + 0.88, 0], [0.2, EAVE + 1.0, 0], [0.06, EAVE + 1.03, 0]], 0.045, DARK, 10); for (const z of [-0.17, 0.17]) t([[0, EAVE + 0.38, z * 1.6], [0.01, EAVE + 0.5, z], [0.05, EAVE + 0.6, 0]], 0.02, DARK, 7);
   k.box(0.05, 0.11, 0.86, 0.13, EAVE + 0.98, 0, 'plain', main); for (const z of [-0.33, -0.12, 0.12, 0.33]) k.with(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.12, EAVE + 1.12, z), g => { g.cyl(0.085, 0.085, 0.09, 0, 0, 0, STEEL, 16); g.cyl(0.03, 0.03, 0.12, 0, -0.015, 0, DARK, 8); });

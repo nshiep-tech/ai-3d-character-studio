@@ -25,15 +25,23 @@ export class HeroineBody {
     for (const o of Object.values(a.sets).flat()) if (o.userData.line && /hair|gear/.test(o.material.name)) o.material.outlineWidthFactor = o.material.name === 'gear' ? 0.0008 : 0.0007; else if (o.userData.line && o.material.name === 'face') o.material.outlineWidthFactor = 0.0008; else if (/^hair/.test(o.material.name)) { o.material.parametricRimColorFactor.set('#8a5f86'); o.material.emissive.set('#8c7f90'); o.material.emissiveIntensity = 0.7; } a.tint.shoe.value.set('#ffffff').multiply(new THREE.Color().setRGB(1.55, 0.98, 1.1)); a.tint.line.value.set('#9aa6e0');
     for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|eyeline)$/.test(m.name)) m.color.set('#1f1219'); if (m.name === 'face') m.shadingShiftFactor = 0.45; if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
     const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? 220 : 440) : null;
-    this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7 + +j.bone.name.split('_')[2] * 0.6 }));
+    this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
+    // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
+    for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState();
   }
+  /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
+  _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = end; }
   /** Gió: trời lặng chỉ lay nhẹ; đi, chạy thì tóc bay về sau; bật gió biển thì thổi ngang theo từng cơn. */
   _wind(dt, n) {
-    const go = n === 'SitBike' ? 0.8 : n === 'Walk' ? 0.55 : n === 'Run' ? 1.25 : n === 'Leap' ? 0.9 : 0; this.go += (go - this.go) * (1 - Math.exp(-dt * 3)); this.gust += ((this.breeze ? 1 : 0) - this.gust) * (1 - Math.exp(-dt * 2));
-    let side, back; const t = this.time, g = this.gust * (0.75 + 0.3 * Math.sin(t * 0.9) + 0.2 * Math.sin(t * 2.3)), s = Math.sin(this.root.rotation.y), c = Math.cos(this.root.rotation.y); side = 0.03 * Math.sin(t * 1.1) + g * 0.85; back = 0.02 * Math.sin(t * 0.7) + this.go + g * 0.5;
+    const go = n === 'SitBike' ? 0.5 : n === 'Walk' ? 0.3 : n === 'Run' ? 1 : n === 'Leap' ? 0.6 : 0; this.go += (go - this.go) * (1 - Math.exp(-dt * 3)); this.gust += ((this.breeze ? 1 : 0) - this.gust) * (1 - Math.exp(-dt * 2));
+    const t = this.time, yaw = this.root.rotation.y, s = Math.sin(yaw), c = Math.cos(yaw), g = this.gust * (0.75 + 0.3 * Math.sin(t * 0.9) + 0.2 * Math.sin(t * 2.3)), m = this.go;
+    // xoay người thì tóc văng trễ về phía ngược lại
+    const d = Math.atan2(Math.sin(yaw - (this.yaw0 ?? yaw)), Math.cos(yaw - (this.yaw0 ?? yaw))); this.yaw0 = yaw; this.spin = (this.spin ?? 0) + (Math.max(-0.6, Math.min(0.6, dt > 0 ? -d / dt * 0.12 : 0)) - (this.spin ?? 0)) * (1 - Math.exp(-dt * 8));
     // gió trời: quy về hướng của người, phần thổi ra trước mặt thì bớt để tóc không phủ mặt
-    const b = gale(t), sw = (AIR.x * c - AIR.z * s) * b, bw = Math.max(-0.12, -(AIR.x * s + AIR.z * c) * b); side += sw * 0.6; back += bw * 0.55;
-    for (const j of this.strands) { const w = 0.85 + 0.3 * Math.sin(t * 3.1 + j.ph) + b * 0.45 * Math.sin(t * 2.3 - j.ph * 1.7); ax.set((side * c - back * s) * w, -0.015 + (this.go + g + b) * 0.12 * Math.sin(t * 4 + j.ph), (-side * s - back * c) * w); const L = ax.length() || 1e-6; j.set.gravityDir.copy(ax).divideScalar(L); j.set.gravityPower = L; }
+    const b = gale(t), side = 0.03 * Math.sin(t * 1.1) + g * 0.85 + (AIR.x * c - AIR.z * s) * b * 0.6 + this.spin, back = 0.02 * Math.sin(t * 0.7) + m * (0.9 + 0.1 * Math.sin(t * 1.7)) + g * 0.5 + Math.max(-0.12, -(AIR.x * s + AIR.z * c) * b) * 0.55;
+    // gốc tóc gần như đứng yên, càng về đuôi càng bay; sóng chạy dọc từ gốc xuống đuôi, mỗi lọn một nhịp; trọng lực kéo đuôi võng xuống
+    for (const { set, ph, k, lag } of this.strands) { const e = 0.35 + 0.65 * k, w = 0.85 + 0.3 * Math.sin(t * 3.1 + ph - lag) + b * 0.45 * Math.sin(t * 2.3 - ph * 1.7), v = m * (0.35 + k), lift = v * (0.34 * Math.sin(t * 8.5 + ph * 0.45 - lag * 1.5) + 0.12 * Math.sin(t * 13 + ph * 1.3 - lag * 2)), sway = v * 0.2 * Math.sin(t * 5.2 + ph * 1.6 - lag * 1.3), S = side * (m > 0.1 ? e : 1) * w + sway, B = back * (e + (1 - e) * (1 - Math.min(1, m * 3))) * w;
+      ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
   }
   /** Dáng nghiêng (tools/heroine/nghieng.py): trộn theo góc máy quay so với đầu, gọi ngay trước khi vẽ. */
   turn(camera) {
@@ -66,7 +74,7 @@ export class Heroine extends HeroineBody {
     const B = this.bones; for (const [s, k] of [['L', 1], ['R', -1]]) { this._aim(B[`${s}_UpperArm`], B[`${s}_Forearm`], [k * 0.23, -1, 0.02]); this._aim(B[`${s}_Forearm`], B[`${s}_Hand`], [k * 0.36, -1, 0.17]); this._aim(B[`${s}_Thigh`], B[`${s}_Calf`], [k * -0.012, -1, 0.01]); this._aim(B[`${s}_Calf`], B[`${s}_Foot`], [k * 0.004, -1, -0.045]); const f = B[`${s}_Foot`]; f.parent.getWorldQuaternion(q); this.root.getWorldQuaternion(q2); f.quaternion.copy(q.invert().multiply(q2)); }
   }
   update(dt) {
-    this.time += dt; this.face.restore(); this.anim.update(dt); if (this.pose) this._stand(); this.face.mood = 'neutral'; this.face.update(dt, null); this._mood(dt); this._wind(dt, this.anim.name); this.phys.update(dt);
+    this.time += dt; this.face.restore(); this.anim.update(dt); if (this.pose) this._stand(); this.face.mood = 'neutral'; this.face.update(dt, null); this._mood(dt); this._blow(dt, this.anim.name);
     this.root.updateMatrixWorld(true); this.cloth.floor = this.root.position.y; this.cloth.update(dt); this.cam.visible = this.anim.name === 'HPhoto'; if (this.cam.visible) { this.bones.L_Hand.getWorldPosition(this.cam.position); this.cam.position.add(this.bones.R_Hand.getWorldPosition(ax)).multiplyScalar(0.5); this.cam.position.y += 0.030; this.cam.position.z += 0.022; }
   }
   _mood(dt) {
