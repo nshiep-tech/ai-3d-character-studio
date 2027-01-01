@@ -6,7 +6,7 @@ import { AnimeWardrobe } from '../character/AnimeWardrobe.js';
 import { AnimationManager } from '../character/AnimationManager.js';
 import { validWear } from '../character/Wardrobe.js';
 import { addHeroineMoves, makeCamera } from '../heroine/moves.js';
-import { HeroineBody, FACES } from '../heroine/heroine.js';
+import { AIR as WIND, gale, HeroineBody, FACES } from '../heroine/heroine.js';
 import { FaceManager } from '../character/FaceManager.js';
 import { GYM_SPEED, dumbbells } from './gym.js';
 import { addMoves, SITTING, AIR, IDLES } from './moves.js';
@@ -98,7 +98,12 @@ export class Avatar {
     if (/^H?Sit|Squat/.test(this.anim.name) || this.sitW > 0.01) { let k = 0; for (const s of ['L', 'R']) { B[`${s}_Thigh`].getWorldPosition(v0); B[`${s}_Calf`].getWorldPosition(v1); k += Math.acos(THREE.MathUtils.clamp((v0.y - v1.y) / Math.max(1e-4, v0.distanceTo(v1)), -1, 1)); } w = THREE.MathUtils.smoothstep(k / 2, 0.35, 1.35); }
     if (this.her) return this._hers(dt, far, w);
     if (S && w !== this.sitW) { S.morphTargetInfluences[S.morphTargetDictionary.sit] = w; const l = sets.skirt?.find(o => o.userData.line); if (l) l.visible = w < 0.3 && this.ward.now.who === 'linh'; } this.sitW = w;
-    if (far) phys.reset(); phys.update(dt); if (w > 0.01) for (const b of phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
+    this._breeze(dt); if (far) phys.reset(); phys.update(dt); if (w > 0.01) for (const b of phys.skirt) { b.quaternion.slerp(Q0, w); b.traverse(c => { if (c !== b && c.isBone) c.quaternion.slerp(Q0, w); }); }
+  }
+  /** Gió trời cho mái tóc của các nhân vật khác; phần thổi ra trước mặt thì bớt đi. */
+  _breeze(dt) {
+    const M = this.asset.phys.sets[this.asset.phys.on]; if (!M) return; if (this.airM !== M) { this.airM = M; this.airJ = [...M.joints].filter(j => !/Skirt/.test(j.bone.name)).map((j, i) => ({ s: j.settings, ph: i * 1.3 })); } const t = this.airT = (this.airT ?? Math.random() * 9) + dt, b = gale(t), h = this.root.rotation.y, s = Math.sin(h), c = Math.cos(h), f = Math.min(0.02, (WIND.x * s + WIND.z * c) * b), l = (WIND.x * c - WIND.z * s) * b;
+    for (const j of this.airJ) { const k = 0.36 + 0.24 * Math.sin(t * 2.7 + j.ph) * (b > 0.01 ? 1 : 0); v0.set((l * c + f * s) * k, -0.04, (-l * s + f * c) * k); const L = v0.length(); j.s.gravityPower = L; j.s.gravityDir.copy(v0).divideScalar(L); }
   }
   /** Máy ảnh nằm giữa hai bàn tay khi chụp. */
   _shoot() { const c = this.cam; if (!c || !(c.visible = this.anim.name === 'HPhoto')) return; this.root.updateMatrixWorld(true); this.bones.L_Hand.getWorldPosition(v0).add(this.bones.R_Hand.getWorldPosition(v1)).multiplyScalar(0.5); this.root.worldToLocal(v0); c.position.set(v0.x, v0.y + 0.030, v0.z + 0.022); }
@@ -109,5 +114,5 @@ export class Avatar {
   }
   /** Tốc độ gửi đi: đi và chạy là m/s, còn lại là nhịp của clip. */
   get speed() { const a = this.anim; return (SPEED[a.name] ?? 1) * a.current.timeScale; }
-  dispose() { this.gone = true; for (const k of Object.values(this.kits)) { k.anim.mixer.stopAllAction(); k.root.removeFromParent(); k.her?.cloth.pos && k.asset.sets.skirt[0].geometry.dispose(); k.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); } }
+  dispose() { this.gone = true; for (const k of Object.values(this.kits)) { k.anim.mixer.stopAllAction(); k.root.removeFromParent(); k.her?.locks?.geometry.dispose(); k.her?.cloth.pos && k.asset.sets.skirt[0].geometry.dispose(); k.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); } }
 }
