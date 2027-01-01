@@ -12,7 +12,7 @@ function sheet() {
 export const GIO = { value: 0 };
 function paint(sway) {
   const mat = new THREE.MeshLambertMaterial({ name: 'strand', toneMapped: false, map: sheet(), vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = h => { h.vertexShader = h.vertexShader.replace('#include <color_pars_vertex>', 'centroid varying vec3 vColor;'); h.fragmentShader = h.fragmentShader.replace('#include <color_pars_fragment>', 'centroid varying vec3 vColor;' /* sợi mảnh hơn một điểm ảnh: lấy màu trong lòng sợi, không suy ra ngoài mép thành chấm trắng */).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  { const vec3 K = vec3(.3, .59, .11); vec3 q = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = min(1., dot(q, K) / max(.001, dot(diffuseColor.rgb, K))); l = (.24 * smoothstep(0., .42, l) + .55 * l) * (gl_FrontFacing ? 1. : .5); // mặt trong của tóc tối hơn để có bề dày
+  { const vec3 K = vec3(.3, .59, .11); vec3 q = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = min(1., dot(q, K) / max(.001, dot(diffuseColor.rgb, K))); l = (.3 * smoothstep(0., .42, l) + .3 * l) * (gl_FrontFacing ? 1. : .5); // mặt trong của tóc tối hơn để có bề dày
     reflectedLight.directDiffuse = mix(min(q, diffuseColor.rgb) * (gl_FrontFacing ? .8 : .4), diffuseColor.rgb * l, .7); reflectedLight.indirectDiffuse = vec3(0.); } // chỉ lấy độ sáng, không lấy màu xanh của trời`); };
   if (sway) { const was = mat.onBeforeCompile; mat.onBeforeCompile = h => { was(h); h.uniforms.uGio = GIO; h.vertexShader = h.vertexShader.replace('void main() {', 'uniform float uGio; attribute vec2 aLay;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>
     transformed.x += aLay.x * (sin(uGio * 1.9 + aLay.y) * .0016 + sin(uGio * 3.7 + aLay.y * 1.7) * .0009); transformed.z += aLay.x * abs(sin(uGio * 1.3 + aLay.y * .6)) * .0014;`); }; mat.customProgramCacheKey = () => 'strand-sway'; }
@@ -39,15 +39,15 @@ export function strands(hair, root, n = 420, bang = null) {
   const V = [], N = [], UV = [], C = [], X = [], J4 = [], W4 = []; let seed = 23; const rn = () => (seed = seed * 16807 % 2147483647) / 2147483647, ND = 8, NS = 24, body = new THREE.Color('#5f4e6b'), lite = new THREE.Color('#b9a3cc'), c = new THREE.Color(), E = [-1, 0, 1], RAD = Math.PI / 180, SHARE = [0.24, 0.4, 0.36];
   for (let q = 0; q < n; q++) {
     // ba cỡ sợi: lót, vừa, mảnh; cỡ nào cũng chia đều quanh đầu để chỗ nào cũng dày như nhau
-    const f = (q + 0.5) / n, kind = f < SHARE[0] ? 0 : f < SHARE[0] + SHARE[1] ? 1 : 2, first = Math.round(n * [0, SHARE[0], SHARE[0] + SHARE[1]][kind]), iq = q - first, m0 = n * SHARE[kind], e0 = Math.min(1, Math.max(-1, ((iq + rn()) / m0) * 2 - 1)), lay = [0.05, 0.5, 1][kind] * (0.75 + 0.25 * rn());
+    const f = (q + 0.5) / n, kind = f < SHARE[0] ? 0 : f < SHARE[0] + SHARE[1] ? 1 : 2, first = Math.round(n * [0, SHARE[0], SHARE[0] + SHARE[1]][kind]), iq = q - first, m0 = n * SHARE[kind], e0 = Math.min(1, Math.max(-1, ((iq + rn()) / m0) * 2 - 1)), rim = ss(0.78, 1, Math.abs(e0)), lay = [0.05, 0.5, 1][kind] * (0.75 + 0.25 * rn()) * (1 - 0.9 * rim), over = 7 * rim * rn(); // sợi sát tóc mái nằm ép xuống, mép so le nên không thành bậc
     const p0 = (kind ? 3 + 30 * rn() ** 1.4 : 3 + 6 * rn()) * RAD, y1 = low + H * ([0.05, 0.02, 0][kind] + 0.2 * rn() ** 1.5), jit = rn() * 6.28, path = [], flow = e0 * 5, cellW = 0.085, lk = Math.floor(e0 / cellW + 0.3 * Math.sin(e0 * 23)), lock = (lk + 0.5 - 0.3 * Math.sin(e0 * 23)) * cellW, gather = kind === 2 ? 0.25 + 0.3 * rn() : 0.5 + 0.2 * rn(); /* ngọn chụm nhẹ thành lọn nhỏ đều nhau */ let r = 0, lost = false;
     for (let i = 0; i < NS; i++) {
-      if (i < ND) { const p = p0 + (Math.PI / 2 - p0) * i / ND, A = (180 - e0 * (100 + 32 * (1 - ss(0.72, 1.02, p / (Math.PI / 2))) + 26 * (1 - ss(0.1, 0.5, p / (Math.PI / 2))))) * RAD, d = read(S, NP, A, p / (Math.PI / 2) * (NP - 4)) + 0.0012 + 0.0045 * lay * ss(0, 0.5, (p - p0) / 0.6); path.push([Math.sin(A) * Math.sin(p) * d, OY + Math.cos(p) * d, Math.cos(A) * Math.sin(p) * d + CZ, A, p]); r = d; continue; }
+      if (i < ND) { const p = p0 + (Math.PI / 2 - p0) * i / ND, A = (180 - e0 * (100 + 32 * (1 - ss(0.72, 1.02, p / (Math.PI / 2))) + 26 * (1 - ss(0.1, 0.5, p / (Math.PI / 2))) + over * (1 - ss(0.72, 1.02, p / (Math.PI / 2))))) * RAD, d = read(S, NP, A, p / (Math.PI / 2) * (NP - 4)) + 0.0012 + 0.0045 * lay * ss(0, 0.5, (p - p0) / 0.6); path.push([Math.sin(A) * Math.sin(p) * d, OY + Math.cos(p) * d, Math.cos(A) * Math.sin(p) * d + CZ, A, p]); r = d; continue; }
       const u = (i - ND) / (NS - 1 - ND), y = OY + (y1 - OY) * u, hang = ss(0.3, 0.9, u); let A = (180 - e0 * 100) * RAD, d = at(A, y); for (let k = 0; !d && k < 24; k++) { A += (Math.PI - A) * 0.08; d = at(A, y); } if (!d) { lost = true; break; } r += (d - r) * 0.6;
       const wave = Math.sin(u * 8.5 + flow) + 0.22 * Math.sin(u * 7 + jit); A += 0.1 * hang * wave + (lock - e0) * -1.745 * gather * ss(0.45, 1, u); const ra = r + 0.0012 + lay * 0.007 + hang * (0.011 * Math.sin(u * 9 + flow * 1.3 + 1) + 0.0035 * Math.sin(u * 8 + jit)) + 0.01 * lay * ss(0.8, 1, u); path.push([Math.sin(A) * ra, y, Math.cos(A) * ra + CZ, A, Math.PI / 2]);
     }
     if (path.length < 12) continue; for (let p = 0; p < 7; p++) for (let i = p < 2 ? 1 : ND + 1; i < path.length - 1; i++) for (let k = 0; k < 3; k++) path[i][k] = (path[i - 1][k] + 2 * path[i][k] + path[i + 1][k]) / 4;
-    const w = [0.0105, 0.0052, 0.0024][kind] * (0.8 + 0.4 * rn()) * Math.sqrt(900 / n), tone = [0.8, 0.94, 1.06][kind] * (0.87 + 0.26 * rn()), o = V.length / 3, m = path.length, ux = rn(), uw = [0.3, 0.2, 0.08][kind], W = path.map(([, y, , A]) => bones(A, y));
+    const w = [0.0105, 0.0052, 0.0024][kind] * (0.8 + 0.4 * rn()) * Math.sqrt(900 / n) * (1 - 0.35 * rim), tone = [0.8, 0.94, 1.06][kind] * (0.87 + 0.26 * rn()) * (1 - 0.5 * ss(0.5, 1, Math.abs(e0))), o = V.length / 3, m = path.length, ux = rn(), uw = [0.3, 0.2, 0.08][kind], W = path.map(([, y, , A]) => bones(A, y));
     path.forEach(([x, y, z, A, p], i) => { const u = i / (m - 1), last = i === m - 1 && !lost, b = last ? 0.0002 : Math.max(0.001, w * (0.3 + 0.7 * ss(0, 0.3, u)) * (1 - 0.9 * ss(0.55, 1, u) ** 1.3)), dy = top - y, wob = Math.sin(A * 7) * 0.006 + Math.sin(jit) * 0.007, ring = Math.exp(-(((dy - 0.085 - wob) / 0.017) ** 2)), sheen = 0.32 * Math.exp(-(((dy - 0.34 - wob * 3) / 0.07) ** 2));
       const B = new Map(); for (const [k, q] of [[i, 2], [i - 1, 1], [i + 1, 1]]) if (W[k]) for (const [bn, h] of W[k]) B.set(bn, (B.get(bn) ?? 0) + h * q); const four = [...B].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = four.reduce((a, q) => a + q[1], 0); while (four.length < 4) four.push([0, 0]);
       const sp = Math.sin(p), cp = Math.cos(p), nx = Math.sin(A) * sp, nz = Math.cos(A) * sp; for (const e of E) { const arch = (1 - e * e) * b * 0.4, rib = 1 - 0.3 * Math.abs(e) ** 2, hi = (ring + sheen) * (1 - 0.6 * Math.abs(e)) * (0.45 + 0.55 * lay); c.copy(body).multiplyScalar(tone * rib * (0.86 + 0.14 * ss(0, 0.2, u))).lerp(lite, Math.min(0.7, hi * 0.6));
@@ -55,7 +55,45 @@ export function strands(hair, root, n = 420, bang = null) {
     for (let i = 0; i < m - 1; i++) for (let e = 0; e < 2; e++) { const s = o + i * 3 + e; X.push(s, s + 3, s + 4, s, s + 4, s + 1); }
   }
   const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', V, 3); F('normal', N, 3); F('uv', UV, 2); F('color', C, 3); F('skinWeight', W4, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J4, 4)); g.setIndex(X); g.normalizeNormals();
-  const o = new THREE.SkinnedMesh(g, paint()); o.name = 'lọn tóc'; o.frustumCulled = false; o.userData.lining = lining(hair.geometry, pts, top); root.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(hair.skeleton.bones), o.matrixWorld); return o;
+  const o = new THREE.SkinnedMesh(g, paint()); o.name = 'lọn tóc'; o.frustumCulled = false; o.userData.lining = lining(hair.geometry, pts, top); root.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(hair.skeleton.bones), o.matrixWorld);
+  o.userData.anime = () => { const t = new THREE.SkinnedMesh(manga({ S, NP, OY, H, low, top, read, at, bones }), ink()); t.name = 'tóc anime'; t.frustumCulled = false; root.add(t); t.bind(o.skeleton, o.bindMatrix); return t; }; return o;
+}
+/** Kiểu anime: lọn to, mặt phẳng hai sắc, ngọn nhọn uốn nhẹ, xếp bốn lớp đều quanh đầu. Cùng đường tóc và cùng trọng số xương với tóc sợi. */
+function manga({ S, NP, OY, H, low, top, read, at, bones }) {
+  const V = [], N = [], T = [], J4 = [], W4 = [], X = [], RAD = Math.PI / 180, ND = 12, NS = 36, E = [-1, -0.5, 0, 0.5, 1]; let seed = 41; const rn = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const LAYER = [[24, 0.034, 0, 0.03], [25, 0.027, 0.45, 0.02], [21, 0.02, 0.9, 0], [14, 0.0075, 1.25, 0]]; // số lọn, nửa bề rộng, độ nổi, ngọn cách đáy
+  LAYER.forEach(([m0, w0, lay, up], L) => { for (let q = 0; q < m0; q++) {
+    const e0 = Math.max(-1, Math.min(1, (q + 0.5 + (rn() - 0.5) * (L ? 0.55 : 0.1)) / m0 * 2 - 1)), p0 = (3 + L * 2.5 + 5 * rn()) * RAD, y1 = low + H * (up + (L ? 0.2 : 0.06) * rn()), id = rn(), ph = e0 * 4.2 + (rn() - 0.5) * 1.1, lift = lay * 0.0085 + 0.003 * rn(), w = w0 * (0.85 + 0.3 * rn()), path = []; let r = 0;
+    for (let i = 0; i < NS; i++) {
+      if (i < ND) { const p = p0 + (Math.PI / 2 - p0) * i / ND, A = (180 - e0 * (100 + 32 * (1 - ss(0.72, 1.02, p / (Math.PI / 2))) + 26 * (1 - ss(0.1, 0.5, p / (Math.PI / 2))))) * RAD, d = read(S, NP, A, p / (Math.PI / 2) * (NP - 4)) + 0.002 + lift * ss(0, 0.5, (p - p0) / 0.6); path.push([Math.sin(A) * Math.sin(p) * d, OY + Math.cos(p) * d, Math.cos(A) * Math.sin(p) * d + CZ, A, p, d * Math.sin(p) * 4.4 / m0]); r = d; continue; }
+      const u = (i - ND) / (NS - 1 - ND), y = OY + (y1 - OY) * u, hang = ss(0.3, 0.95, u); let A = (180 - e0 * 100) * RAD, d = at(A, y); for (let k = 0; !d && k < 24; k++) { A += (Math.PI - A) * 0.08; d = at(A, y); } if (!d) break; r += (d - r) * 0.6;
+      A += 0.15 * hang * Math.sin(u * 7.2 + ph) + 0.16 * ss(0.72, 1, u) * Math.sin(ph * 2 + 1); const ra = r + 0.002 + lift + hang * 0.013 * Math.sin(u * 7.5 + ph * 1.3 + 1) + 0.016 * ss(0.78, 1, u) * lay; path.push([Math.sin(A) * ra, y, Math.cos(A) * ra + CZ, A, Math.PI / 2, 1]);
+    }
+    const m = path.length; if (m < ND + 8) continue; for (let p = 0; p < 6; p++) for (let i = p < 2 ? 1 : ND + 1; i < m - 1; i++) for (let k = 0; k < 3; k++) path[i][k] = (path[i - 1][k] + 2 * path[i][k] + path[i + 1][k]) / 4;
+    const o = V.length / 3, W = path.map(([, y, , A]) => bones(A, y)); path.forEach(([x, y, z, A, p, room], i) => {
+      const u = i / (m - 1), b = Math.min(w, room) * (1 - ss(0.5, 1, u) ** 1.5) + 0.0002, B = new Map(); for (const [k, h0] of [[i, 2], [i - 1, 1], [i + 1, 1]]) if (W[k]) for (const [bn, h] of W[k]) B.set(bn, (B.get(bn) ?? 0) + h * h0); const four = [...B].sort((a, c) => c[1] - a[1]).slice(0, 4), sum = four.reduce((a, c) => a + c[1], 0); while (four.length < 4) four.push([0, 0]);
+      const sp = Math.sin(p), cp = Math.cos(p), nx = Math.sin(A) * sp, nz = Math.cos(A) * sp; for (const e of E) { const arch = (1 - e * e) * b * 0.34 - e * e * b * b * 4; V.push(x + Math.cos(A) * e * b + nx * arch, y + cp * arch, z - Math.sin(A) * e * b + nz * arch); N.push(nx + Math.cos(A) * e * 0.3, cp, nz - Math.sin(A) * e * 0.3); T.push(e, top - y, id, L); for (const [bn, h] of four) { J4.push(bn); W4.push(h / sum); } } });
+    for (let i = 0; i < m - 1; i++) for (let e = 0; e < 4; e++) { const s = o + i * 5 + e; X.push(s, s + 5, s + 6, s, s + 6, s + 1); }
+  } });
+  const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', V, 3); F('normal', N, 3); F('aToc', T, 4); F('skinWeight', W4, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J4, 4)); g.setIndex(X); g.normalizeNormals(); return g;
+}
+/** Chất tóc anime: hai sắc sáng tối có ranh gọn, nét mực ở mép lọn, vòng sáng răng cưa trên đầu. */
+function ink() {
+  const mat = new THREE.MeshLambertMaterial({ name: 'strand', toneMapped: false, color: '#ffffff', side: THREE.DoubleSide }); mat.onBeforeCompile = h => {
+    h.vertexShader = h.vertexShader.replace('void main() {', 'attribute vec4 aToc; varying vec4 vToc;\nvoid main() { vToc = aToc;');
+    h.fragmentShader = h.fragmentShader.replace('void main() {', 'varying vec4 vToc;\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float l = min(1., dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(.3, .59, .11))), e = abs(vToc.x), dy = vToc.y, id = vToc.z, px = max(fwidth(vToc.x), 1e-4), py = max(fwidth(dy), 1e-5);
+    float sun = .5; 
+    #if NUM_DIR_LIGHTS > 0
+    sun = dot(normal, directionalLights[0].direction);
+    #endif
+    float lit = smoothstep(-.02, .06, sun + .3 * vToc.x * (id - .5));
+    vec3 c = mix(vec3(.0125, .0095, .019), vec3(.026, .02, .037), lit) * (.9 + .25 * fract(id * 7.3)); // đen ánh tím của ảnh mẫu
+    float in1 = smoothstep(.0, .05, dy - .05);
+    c = mix(c, c * 1.55, smoothstep(px, -px, abs(vToc.x + .35 * (id - .5)) - .16 * smoothstep(.1, .2, dy) * (1. - smoothstep(.42, .6, dy))) * .55); // vệt sáng dọc giữa lọn
+    float mid = .088 + .012 * sin(id * 31.), len = (.011 + .012 * fract(id * 5.1)) * (1. - e * e * 1.25); c = mix(c, vec3(.19, .135, .235), smoothstep(py, -py, abs(dy - mid) - len) * in1 * (.35 + .65 * lit) * .8);
+    c = mix(c, vec3(.004, .003, .007), smoothstep(1. - 2.2 * px, 1. - .8 * px, e) * .85); // nét mực
+    reflectedLight.directDiffuse = c * (gl_FrontFacing ? 1. : .45) * (.3 + .7 * smoothstep(.02, .55, l)); reflectedLight.indirectDiffuse = vec3(0.); }`); }; mat.customProgramCacheKey = () => 'strand-ink'; return mat;
 }
 /** Khối tóc cũ chỉ giữ phần lót quanh đầu, thu vào trong sợi, và hai lọn buông phía trước; phần đặc sau lưng bỏ hẳn nên không còn mảng đen chen giữa các sợi. */
 function lining(src, pts, top) {

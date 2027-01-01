@@ -50,10 +50,10 @@ export class Avatar {
   /** Mặc đồ: đối tượng, hoặc chuỗi nhận từ phòng chung. */
   async wear(w) {
     if (typeof w === 'string') w = unpackWear(w); const ok = await this._swap(w.who === 'chinh' ? 'chinh' : 'linh'); if (!ok) return ok === null; const o = this.asset.outfit, skirt = hex(w.skirt, '#3b3e4c');
-    this.wearing = { ...w, shirt: hex(w.shirt, '#fafaff'), skirt }; if (this.her) return this.ward.apply(w); o.cShirt.value.set(this.wearing.shirt); o.cSkirt.value.set(skirt); this.asset.tint.bow.value.set(skirt);
+    this.wearing = { ...w, shirt: hex(w.shirt, '#fafaff'), skirt }; if (this.her) { this.her.style(w.mane); return this.ward.apply(w); } o.cShirt.value.set(this.wearing.shirt); o.cSkirt.value.set(skirt); this.asset.tint.bow.value.set(skirt);
     return this.ward.apply(w);
   }
-  get packed() { return { ...this.ward.now, ...(this.her && { who: this.who }), shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
+  get packed() { return { ...this.ward.now, ...(this.her && { who: this.who }), ...(this.wearing.mane === 'anime' && { mane: 'anime' }), shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
   /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
   perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
     if (this.act && this.seated && !SITTING.test(clip)) { this.then = [clip, { loop, mood, lift }]; this.rise(); return true; } // đang ngồi thì đứng lên đã
@@ -114,5 +114,5 @@ export class Avatar {
   }
   /** Tốc độ gửi đi: đi và chạy là m/s, còn lại là nhịp của clip. */
   get speed() { const a = this.anim; return (SPEED[a.name] ?? 1) * a.current.timeScale; }
-  dispose() { this.gone = true; for (const k of Object.values(this.kits)) { k.anim.mixer.stopAllAction(); k.root.removeFromParent(); k.her?.locks?.geometry.dispose(); k.her?.cloth.pos && k.asset.sets.skirt[0].geometry.dispose(); k.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); } }
+  dispose() { this.gone = true; for (const k of Object.values(this.kits)) { k.anim.mixer.stopAllAction(); k.root.removeFromParent(); k.her?.locks?.geometry.dispose(); k.her?.toon?.geometry.dispose(); k.her?.cloth.pos && k.asset.sets.skirt[0].geometry.dispose(); k.root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => m.dispose()); }); } }
 }

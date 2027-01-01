@@ -30,6 +30,8 @@ export class HeroineBody {
     // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
     for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState();
   }
+  /** Kiểu tóc: 'soi' là tóc từng sợi, 'anime' là lọn to nét vẽ. Hai kiểu dùng chung khung xương và gió nên bay như nhau. */
+  style(k) { if (!this.locks) return; const on = k === 'anime'; if (on) this.toon ??= this.locks.userData.anime(); this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on; }
   /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
   _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = GIO.value = end; }
   /** Gió: trời lặng chỉ lay nhẹ; đi, chạy thì tóc bay về sau; bật gió biển thì thổi ngang theo từng cơn. */

@@ -34,6 +34,10 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Còn lệch: nhìn chếch 38 độ mắt phía xa bị khuất một phần; lọn buông trước vai mảnh hơn mẫu; má và cằm chưa mềm bằng; miệng cười chưa có vệt răng; gió mạnh có sợi tóc vắt ngang cổ.
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
 
+## Kiểu tóc tùy chọn
+- `Tóc sợi` (mặc định) và `Tóc anime` (lọn to, hai sắc, nét mực, vòng sáng). Chọn ở Cài đặt, Nhân vật; lưu trong trang phục bằng khóa `mane`. Tóc anime chỉ dựng khi được chọn.
+- Hai kiểu dùng chung đường tóc, trọng số xương và gió nên chuyển động như nhau (`manga`, `ink` trong `src/heroine/strands.js`).
+
 ## Trong thế giới
 
 - `the-gioi.html` dùng nữ chính làm nhân vật mặc định (`who: 'chinh'`); mỗi máy được chuyển một lần, sau đó giữ người đã chọn ở mục Nhân vật. Không tải được thì dùng Linh.

@@ -1,0 +1,14 @@
+{
+  "name": "Thế giới anime 3D",
+  "short_name": "Thế giới anime",
+  "lang": "vi",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#4a97e8",
+  "theme_color": "#4a97e8",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

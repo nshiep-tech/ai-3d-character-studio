@@ -1,6 +1,6 @@
 // Màn hình chính Anime Multiverse: chỉ lo phần giao diện, không chứa logic của thế giới. Mọi việc đi qua các hàm trong `on`.
 import { WORLDS, unlocked, canEnter } from './worlds.js';
-import { ago } from './progress.js';
+import { ago } from './progress.js'; import { installed } from './full.js'; import { enliven } from './live.js';
 
 const $ = id => document.getElementById(id), svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 /** Biểu tượng menu dọc: hình đặc bo tròn, trắng làm chủ, điểm hồng, vàng nắng và xanh trời. */
@@ -33,7 +33,7 @@ export class Title {
       <p id="tip" role="status"></p>
       <section id="atlas" role="dialog" aria-modal="true" aria-labelledby="atl" hidden><header><h2 id="atl">World Atlas</h2><p>Mỗi thế giới là một chương mới. Hiện đã mở ${unlocked()} trên ${WORLDS.length}.</p><button type="button" data-do="shut" aria-label="Đóng World Atlas">${IC.x}</button></header><div class="big">${WORLDS.map((w, i) => `<article data-id="${w.id}" class="${w.open ? '' : 'shut'}"><div><img src="${art(w)}" alt="Tranh ${w.name}" width="480" height="288" loading="lazy" decoding="async"><em>${w.here ? 'Current World' : w.open ? 'Unlocked' : `${IC.lock} Locked`}</em></div><h3>${i + 1}. ${w.name}</h3><h4>${w.sub}</h4><p>${w.vi}</p><button type="button" data-enter="${w.id}" ${w.open ? '' : 'disabled'}>${w.open ? 'Vào thế giới này' : 'Chưa mở'}</button></article>`).join('')}</div></section>
       <section id="bye" role="dialog" aria-modal="true" aria-labelledby="byt" hidden><div><h2 id="byt">Hẹn gặp lại!</h2><p>Hành trình đã được lưu trong trình duyệt này. Bạn có thể đóng thẻ, lần sau chọn Continue Journey để đi tiếp.</p><button type="button" class="pri" data-do="stay">Ở lại chơi tiếp</button><a href="./">Về trang Studio</a></div></section>`;
-    this.root.append(ui); this.wipe0 = $('wipe');
+    this.root.append(ui); enliven(this.root, $('poster')); this.wipe0 = $('wipe');
     ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || this.busy) return; if (b.dataset.roll) { this.on?.sfx('tap'); const l = [...ui.querySelectorAll('.hc')], i = l.indexOf(document.activeElement), d = +b.dataset.roll; this.pick = ((i < 0 ? this.pick ?? (d > 0 ? -1 : 0) : i) + d + l.length) % l.length; l[this.pick].focus({ focusVisible: true }); return; } if (b.dataset.world) { this.atlas(b.dataset.world); return; } if (b.dataset.enter) { if (canEnter(b.dataset.enter)) this.do(this.on.saved() ? 'go' : 'new'); return; } if (b.dataset.do) this.do(b.dataset.do); });
     ui.addEventListener('pointerover', e => { const b = e.target.closest('.it, .hb, .hc'); if (e.pointerType === 'mouse' && b && !b.disabled && b !== this.over) this.on?.sfx('hover'); this.over = b; });
     addEventListener('keydown', e => { if (!this.open || this.busy) return; const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && this.modal === null && $('panel').hidden) { const l = [...ui.querySelectorAll('.it:not(:disabled), .hb:not(:disabled)')].filter(b => b.offsetParent), i = l.indexOf(document.activeElement); l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); this.on?.sfx('hover'); e.preventDefault(); } if (e.key === 'Tab' && this.modal) { const l = [...$(this.modal).querySelectorAll('button:not(:disabled), a')], at = l.indexOf(document.activeElement); if (e.shiftKey ? at <= 0 : at === l.length - 1) { l[e.shiftKey ? l.length - 1 : 0].focus(); e.preventDefault(); } } });
@@ -54,7 +54,7 @@ export class Title {
   /** Cập nhật những chỗ phụ thuộc trạng thái: có tiến trình chưa, cấp độ, nhạc, âm thanh. */
   paint() {
     if (!this.on) return; const s = this.on.saved(), st = this.on.state(), q = (k, f) => this.ui.querySelectorAll(`[data-do="${k}"]`).forEach(f); q('go', b => { b.setAttribute('aria-disabled', !s); }); $('t-go').textContent = s ? `${s.place || 'Hòn đảo'}, ${ago(s.at)}` : 'Chưa có hành trình nào';
-    q('music', b => b.setAttribute('aria-pressed', st.music)); q('sound', b => b.setAttribute('aria-pressed', st.sound)); q('full', b => { b.hidden = !document.fullscreenEnabled; });
+    q('music', b => b.setAttribute('aria-pressed', st.music)); q('sound', b => b.setAttribute('aria-pressed', st.sound)); q('full', b => { b.hidden = installed(); });
   }
   /** Cảnh 3D đã sẵn sàng phía sau thì bật các nút. */
   show(on) { this.on = on ?? this.on; this.open = true; this.root.hidden = false; document.body.classList.add('title'); this.root.classList.add('live'); this.ui.hidden = false; this.root.classList.remove('in'); void this.root.offsetWidth; this.root.classList.add('in'); this.paint(); this.timer ??= setInterval(() => this.open && !document.hidden && this.paint(), 5000); document.activeElement?.blur?.(); }

@@ -107,3 +107,8 @@ Thêm module mới: thêm một mục vào `MODULES` (kích thước, vị trí,
 - Card đồ họa bị thu lại thì `quality.js` tự mở bản nhẹ ở đúng chỗ đang đứng, tối đa ba lần trong năm phút.
 
 Bộ não đang dùng đã đạt đủ tiêu chuẩn đặt trước, xem [báo cáo](BAO_CAO_BO_NAO.md).
+
+## Hướng đi, tràn màn hình, màn khởi động
+- `src/world/course.js`: xoay máy quay khi đang giữ cần thì người vẫn đi thẳng đường cũ. Thả cần rồi đẩy lại, hoặc bẻ cần quá 20 độ, thì tính theo góc nhìn mới. Góc nhìn thứ nhất vẫn đi theo mắt.
+- `src/world/title/full.js`: Android tràn màn hình ngay khi vào chơi. Safari trên iPhone không có lệnh này, phải thêm trang vào Màn hình chính (`public/the-gioi/app.webmanifest`).
+- `src/world/title/live.js`: chớp mắt và hoa rơi là lớp phủ CSS, tệp tranh của khách hàng giữ nguyên.
