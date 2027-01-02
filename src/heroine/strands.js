@@ -1,6 +1,6 @@
 // Tóc dài bằng sợi: mọc từ đỉnh đầu, dày đều, có vòng bóng, ngọn tách rời. Cùng cách với kiểu Tóc dài của trang "Đầu nhân vật 3D".
 import * as THREE from 'three';
-import { sheetHair, sheetMaterial, inkMaterial, flower, flowerMaterial } from './mau.js';
+import { sheetHair, sheetMaterial, inkGeometry, inkMaterial, flower, flowerMaterial } from './mau.js';
 const NA = 90, DY = 0.012, CZ = -0.012, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let strandMap = null;
 /** Vân tóc chạy dọc: vài nét đậm nhạt mềm trên một lọn. Lọn tóc là hình đặc thuôn nhọn, không khoét lỗ trong suốt nên không bị lấm tấm. */
@@ -66,7 +66,7 @@ export function strands(hair, root, n = 420, bang = null) {
   o.userData.pin = () => { const t = new THREE.SkinnedMesh(flower(hair.skeleton.bones.findIndex(b => /Head$/.test(b.name)), 0.026), flowerMaterial()); t.name = 'hoa cài sợi'; t.frustumCulled = false; root.add(t); t.bind(hair.skeleton, hair.bindMatrix); return t; };
   o.userData.anime = () => { // mái tóc theo bản vẽ: lọn, nét viền và hoa dùng chung bộ xương
     const head = hair.skeleton.bones.findIndex(b => /Head$/.test(b.name)), g = sheetHair({ bones, head, skin: skinOf(root) }), all = new THREE.Group(); all.name = 'tóc mẫu'; root.add(all);
-    for (const [n, geo, mat] of [['tóc lọn', g, sheetMaterial()], ['nét tóc', g, inkMaterial()], ['hoa cài', flower(head), flowerMaterial()]]) { const t = new THREE.SkinnedMesh(geo, mat); t.name = n; t.frustumCulled = false; all.add(t); t.bind(hair.skeleton, hair.bindMatrix); } return all; };
+    for (const [n, geo, mat] of [['tóc lọn', g, sheetMaterial()], ['nét tóc', inkGeometry(g), inkMaterial()], ['hoa cài', flower(head), flowerMaterial()]]) { const t = new THREE.SkinnedMesh(geo, mat); t.name = n; t.frustumCulled = false; all.add(t); t.bind(hair.skeleton, hair.bindMatrix); } return all; };
   return o;
 }
 /** Khối tóc cũ chỉ giữ phần lót quanh đầu, thu vào trong sợi, và hai lọn buông phía trước; phần đặc sau lưng bỏ hẳn nên không còn mảng đen chen giữa các sợi. */

@@ -2,7 +2,7 @@
 
 Chuẩn duy nhất là ảnh mẫu người dùng cung cấp ngày 31/12/2026. Chưa đưa vào thế giới; chờ người dùng duyệt trong phòng xem `nhan-vat.html`.
 
-- Dựng lại mô hình: `python tools/heroine/build.py` (cần numpy, scipy, pillow, opencv-python-headless, scikit-image, fast-simplification) ra `public/models/nu-chinh.glb`. Sau đó chạy `python tools/heroine/guong.py vào.glb ra.glb` để nắn mặt, cằm, mắt theo bản vẽ ba hướng (chỉ nhận tệp mới từ `build.py`).
+- Dựng lại mô hình: `python tools/heroine/build.py` (cần numpy, scipy, pillow, opencv-python-headless, scikit-image, fast-simplification) ra `public/models/nu-chinh.glb`. Sau đó chạy `python tools/heroine/guong.py vào.glb ra.glb` để nắn mặt, cằm, mắt theo bản vẽ ba hướng (chỉ nhận tệp mới từ `build.py`). Thớ tóc, nét và vệt sáng là tranh `public/models/nu-toc.webp`, tạo bằng `python tools/heroine/toc.py bản-vẽ.png public/models/nu-toc.webp` (chạy trước `guong.py` vì bóng mái trên trán lấy từ tranh này); hoa văn vành tai ở `tools/heroine/tai.webp`.
 - Đóng gói phòng xem thành một tệp: `node tools/heroine/goi.mjs <tệp ra>`.
 - Nền kỹ thuật: khung xương, mặt, tay chân, nơ, giày từ mẫu VRoid (CC0) và động tác trong `anime.glb`; mặt đã nắn lại, mắt vẽ lại. Tóc, sơ mi, cổ áo, váy, thắt lưng, túi, móc mèo, hoa do `build.py` và `hair.py` sinh ra.
 - Váy là vải mô phỏng (`src/heroine/skirt.js`), va chạm với đùi, bắp chân và mặt đất.
@@ -35,7 +35,7 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
 
 ## Kiểu tóc tùy chọn
-- `Tóc lọn` (mặc định, khóa `anime`, dựng trong `src/heroine/mau.js`: mỗi lọn khai bằng hai mép đo trên bản vẽ ba hướng 1536x1024, 1 điểm ảnh = 0,68 mm, rồi áp lên khối tóc 3D; hoa cài dựng cùng chỗ) và `Tóc sợi` (khóa `soi`). Chọn ở Cài đặt, Nhân vật; lưu trong trang phục bằng khóa `mane`. 
+- `Tóc lọn` (mặc định, khóa `anime`, dựng trong `src/heroine/mau.js`: mỗi lọn khai bằng hai mép đo trên bản vẽ ba hướng 1536x1024, 1 điểm ảnh = 0,68 mm, rồi áp lên khối tóc 3D; mái là một tấm liền, hình lọn cắt theo kênh trong suốt của tranh tóc; tranh ba hướng chiếu lên theo vị trí, chỗ giáp ranh ưu tiên hình cùng hướng nhìn; hoa cài dựng cùng chỗ) và `Tóc sợi` (khóa `soi`). Chọn ở Cài đặt, Nhân vật; lưu trong trang phục bằng khóa `mane`. 
 - Hai kiểu dùng chung đường tóc, trọng số xương và gió nên chuyển động như nhau (`manga`, `ink` trong `src/heroine/strands.js`).
 
 ## Trong thế giới
