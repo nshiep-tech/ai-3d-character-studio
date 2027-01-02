@@ -38,9 +38,9 @@ export function clumps({ S, NP, OY, H, low, top, read, at, bones }) {
   LAYERS.forEach((Y, L) => { for (let q = 0; q < Y.n; q++) {
     const e0 = Math.max(-1, Math.min(1, (q + 0.5 + (rn() - 0.5) * (L ? 0.5 : 0.1)) / Y.n * 2 - 1)), p0 = (1.5 + L * 1.2 + 2 * rn()) * RAD, edge = Math.abs(e0), y1 = low + H * (Y.up + 0.17 * edge ** 1.8 + (L ? 0.1 : 0.03) * rn()), id = rn(), ph = e0 * 3.1 + (rn() - 0.5) * 1.6, lift = Y.lay * 0.0075 + 0.004 * (L ? (q % 2) + rn() * 0.5 : 0), w = Y.w * (0.72 + 0.56 * rn()), path = [], draw = (L ? 0.2 + 0.12 * rn() : 0.14) + 0.2 * edge ** 2; let r = 0;
     for (let i = 0; i < NS; i++) {
-      if (i < ND) { const p = p0 + (Math.PI / 2 - p0) * i / ND, k = p / (Math.PI / 2), A = (180 - e0 * (91 + 12 * (1 - ss(0.72, 1.02, k)) + 16 * (1 - ss(0.1, 0.5, k)))) * RAD, d = read(S, NP, A, k * (NP - 4)) + (L ? 0.003 : -0.007 + 0.009 * ss(0.8, 1, k)) + 0.003 * (1 - ss(0.05, 0.62, k)) + lift * (0.25 + 0.4 * ss(0, 0.22, p - p0)); path.push([Math.sin(A) * Math.sin(p) * d, OY + Math.cos(p) * d, Math.cos(A) * Math.sin(p) * d + CZ, A, p, d * Math.sin(p) * [5, 4.3, 2.2, 1][L] / Y.n + (L ? 0.002 : 0.006), d]); r = d; continue; }
+      if (i < ND) { const p = p0 + (Math.PI / 2 - p0) * i / ND, k = p / (Math.PI / 2), A = (180 - e0 * (91 + 12 * (1 - ss(0.72, 1.02, k)) + 16 * (1 - ss(0.1, 0.5, k)))) * RAD, d = read(S, NP, A, k * (NP - 4)) + (L ? 0.003 : -0.007 + 0.009 * ss(0.8, 1, k)) + 0.003 * (1 - ss(0.05, 0.62, k)) - 0.003 * ss(0.55, 0.95, edge) * (1 - ss(0.45, 0.9, k)) + (L > 1 ? 0.009 * ss(0.55, 1, k) : 0) + lift * (0.25 + 0.4 * ss(0, 0.22, p - p0)); path.push([Math.sin(A) * Math.sin(p) * d, OY + Math.cos(p) * d, Math.cos(A) * Math.sin(p) * d + CZ, A, p, d * Math.sin(p) * [5, 4.3, 2.2, 1][L] / Y.n + (L ? 0.002 : 0.006), d]); r = d; continue; }
       const u = (i - ND) / (NS - 1 - ND), y = OY + (y1 - OY) * u, hang = ss(0.15, 0.9, u); let A = (180 - e0 * 91 * (1 - draw * ss(0.45, 1, u))) * RAD, d = at(A, y); for (let k = 0; !d && k < 24; k++) { A += (Math.PI - A) * 0.08; d = at(A, y); } if (!d) break; r += (d - r) * 0.6;
-      A += Y.bend * (0.17 * hang * Math.sin(u * 6 + ph) + 0.1 * ss(0.7, 1, u) * Math.sin(ph * 2 + 1)); const ra = r + 0.002 + lift * (0.65 + 0.35 * ss(0, 0.3, u)) + Y.bend * (hang * 0.011 * Math.sin(u * 6.4 + ph * 1.3 + 1) - 0.006 * ss(0.75, 1, u) * Y.lay) - 0.016 * edge * ss(0.6, 1, u); path.push([Math.sin(A) * ra, y, Math.cos(A) * ra + CZ, A, Math.PI / 2, 1, ra]);
+      A += Y.bend * (0.17 * hang * Math.sin(u * 6 + ph) + 0.1 * ss(0.7, 1, u) * Math.sin(ph * 2 + 1)); const ra = r + 0.002 + (L > 1 ? 0.009 + 0.004 * ss(0, 0.25, u) : 0) + lift * (0.65 + 0.35 * ss(0, 0.3, u)) + Y.bend * (hang * 0.011 * Math.sin(u * 6.4 + ph * 1.3 + 1) - 0.006 * ss(0.75, 1, u) * Y.lay) - 0.016 * edge * ss(0.6, 1, u); path.push([Math.sin(A) * ra, y, Math.cos(A) * ra + CZ, A, Math.PI / 2, 1, ra]);
     }
     if (path.length < ND + 8) continue; smooth(path, ND - 2); ribbon(path, w, Y.taper, id, L, (rn() - 0.5) * 0.7 * Y.bend);
   } });
@@ -62,15 +62,15 @@ vec3 hairTone(vec3 n, vec3 T, vec3 v, float e, float id, float ao, float vein, f
   L = directionalLights[0].direction; sun = dot(n, L); hue = directionalLights[0].color / max(.001, max(directionalLights[0].color.r, max(directionalLights[0].color.g, directionalLights[0].color.b)));
   #endif
   float lit = .55 * smoothstep(-.25, .1, sun) + .45 * smoothstep(.25, .7, sun); // ba bậc sáng, ranh mềm
-  vec3 c = mix(${lin('#14131F')}, ${lin('#262334')}, lit) * (1.1 + .55 * fract(id * 7.3)); c = mix(c, c * 1.28 + vec3(.002, .001, .005), tip);
-  c *= mix(.42, 1., ao) * (.86 + .28 * vein);
+  vec3 c = mix(${lin('#14131F')}, ${lin('#262334')}, lit) * (.92 + .34 * fract(id * 7.3)); c = mix(c, c * 1.28 + vec3(.002, .001, .005), tip);
+  c *= mix(.42, 1., ao) * (.94 + .12 * vein);
   vec3 h = normalize(v + normalize(mix(up, L, .45))); // vòng sáng đi theo hướng lọn, đổi theo máy quay và mặt trời
   float a = dot(T, h) + .075 * (fract(id * 5.1) - .5) + .05 * (vein - .5), s = sqrt(max(0., 1. - a * a)), a2 = dot(T, h) + .34 + .1 * (fract(id * 3.7) - .5), s2 = sqrt(max(0., 1. - a2 * a2));
   float face = smoothstep(-.1, .45, dot(n, v));
-  float at = .070 + .045 * dot(v, up) + .018 * dot(L, up) + .012 * (fract(id * 5.1) - .5) + .016 * (vein - .5), ring = smoothstep(.0, .012, dy - at + .022) * smoothstep(.030, .0, dy - at - .004) * smoothstep(.0, .5, dot(n, v)), soft = pow(s, 26.) * face, low = smoothstep(.5, 1., pow(s2, 60.)) * face * step(.45, fract(id * 9.7)); // vệt thứ hai nằm ở chỗ tóc phồng giữa lưng, chỉ vài lọn có
-  float belly = smoothstep(.10, .0, abs(dy - .40 - .10 * (fract(id * 6.1) - .5) - .05 * dot(v, up))) * step(.38, fract(id * 9.7)) * smoothstep(.35, .95, vein) * smoothstep(.1, .8, dot(n, v)); low = max(low, belly * 1.5);
+  float turn = dot(n, v), at = .068 + .045 * dot(v, up) + .018 * dot(L, up) + .016 * turn + .010 * (fract(id * 5.1) - .5), len = .010 + .030 * vein * vein, ring = smoothstep(-.016 - len * .5, -.004, dy - at) * smoothstep(len, .0, dy - at - .002) * smoothstep(.0, .5, turn), soft = pow(s, 26.) * face, low = smoothstep(.5, 1., pow(s2, 60.)) * face * step(.45, fract(id * 9.7)); // vệt thứ hai nằm ở chỗ tóc phồng giữa lưng, chỉ vài lọn có
+  float belly = smoothstep(.075 * (.4 + vein), .0, abs(dy - .41 - .12 * (fract(id * 6.1) - .5) - .06 * dot(v, up) - .03 * e)) * step(.55, fract(id * 9.7)) * smoothstep(.95, .2, abs(e - .15)) * smoothstep(.3, .9, turn); low = max(low * .35, belly);
   float mask = (1. - .75 * e * e) * (.35 + .65 * ao) * (.6 + .4 * lit);
-  c = mix(c, ${lin('#514B69')}, clamp(.34 * soft + .30 * low * (.4 + .6 * vein), 0., 1.) * mask); c = mix(c, ${lin('#67619a')}, .74 * ring * (.35 + .65 * vein) * mask);
+  c = mix(c, ${lin('#514B69')}, clamp(.16 * soft, 0., 1.) * mask); c = mix(c, ${lin('#5a5390')}, .62 * low * (.3 + .7 * vein) * mask); c = mix(c, ${lin('#7670b4')}, .9 * ring * (.45 + .55 * vein) * mask);
   float f = pow(1. - clamp(dot(n, v), 0., 1.), 3.); c += f * hue * mix(vec3(.012, .011, .02), vec3(.20, .15, .12), clamp(dot(L, -v) * .5 + .5, 0., 1.) * smoothstep(-.1, .6, dot(n, L))) * ao; // viền nắng, rõ nhất khi ngược sáng
   return c * mix(vec3(1.), hue, .35) * amb * (gl_FrontFacing ? 1. : .38);
 }
@@ -86,8 +86,8 @@ export function clumpMaterial() {
     h.fragmentShader = h.fragmentShader.replace('void main() {', 'varying vec4 vToc; varying vec3 vDoc;\n' + fn() + '\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { float e = vToc.x, L = floor(vToc.w), u = vToc.w - L, v = hairVein(e * (L < 2. ? 1.6 : .8) + vToc.z * 9.), side = smoothstep(1., .55, abs(e)), ao = L < .5 ? .30 : mix(.45, 1., side); ao *= L < 1.5 ? .92 : 1.; ao *= mix(.72, 1., smoothstep(.0, .05, vToc.y));
     float rim = L > .5 ? smoothstep(.62, .80, vToc.x) * smoothstep(1., .9, vToc.x) * smoothstep(.1, .3, vToc.y) : 0.; // mép lọn bắt sáng, mép kia chìm vào bóng lọn bên cạnh
-    ao *= L > .5 ? mix(.5, 1., smoothstep(-1., -.55, vToc.x)) : 1.;
-    reflectedLight.directDiffuse = (1. + 1.1 * rim) * hairTone(normal, normalize(vDoc), normalize(vViewPosition), e, vToc.z, ao, v, smoothstep(.55, 1., u), vToc.y); reflectedLight.indirectDiffuse = vec3(0.); }`);
+    ao *= L > .5 ? mix(mix(.85, .5, smoothstep(.10, .17, vToc.y)), 1., smoothstep(-1., -.55, vToc.x)) : 1.;
+    reflectedLight.directDiffuse = (1. + .9 * rim) * mix(1., mix(.72, .34, smoothstep(.10, .17, vToc.y)), L > .5 && L < 3.5 ? smoothstep(.80, .93, abs(vToc.x)) * smoothstep(.03, .10, vToc.y) : 0.) * hairTone(normal, normalize(vDoc), normalize(vViewPosition), e, vToc.z, ao, v, smoothstep(.55, 1., u), vToc.y); reflectedLight.indirectDiffuse = vec3(0.); }`);
   }; m.customProgramCacheKey = () => 'hair-clump'; return m;
 }
 /** Lớp mái có sẵn: giữ nguyên đường mái và nét vẽ, chỉ đổi sang cùng màu, cùng vòng sáng với các lọn. */
