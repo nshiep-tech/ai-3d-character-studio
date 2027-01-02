@@ -64,3 +64,4 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - `heroine.js` `clear`/`untuck`: cánh tay dang vừa đủ để bàn tay ở ngoài váy (`Skirt.hull`). `_part`/`_sides`: chỗ tay vung ngang mái tóc thì tóc dồn vào giữa lưng (`NE`).
 - `skirt.js`: vải va chạm với tay và yên xe (`_saddle`). Đạp xe: bàn đạp lấy góc từ nhịp chân (`ride.js` `pedal`), lúc nào cũng nằm ngang.
 - `core/Mips.js` `bake`: ảnh vẽ bằng canvas nạp lên card dưới dạng dữ liệu thô (nhà, mái, lá, cửa hàng), để iPhone không bị đen.
+- `tools/heroine/dang_ao.py vào.glb ra.glb`: chạy sau `guong.py`, chỉ một lần trên mỗi tệp. Nắn đường nghiêng thân áo theo ảnh mẫu (nhô nhất ở giữa thân, thu vào ở cạp), ép nơ sát áo, vẽ nếp vải.
