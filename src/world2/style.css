@@ -1,0 +1,14 @@
+/* Phần riêng của World 2; nền kính, nút, bản đồ, cần điều khiển dùng chung world/style.css. */
+#plate { top: calc(10px + var(--st)); left: calc(12px + var(--sl)); max-width: min(380px, calc(100vw - var(--mapw) - 170px)); padding: 8px 15px 9px; border-radius: 16px; display: grid; gap: 1px; } #plate b { font-size: 14.5px; letter-spacing: .01em; color: var(--deep); } #plate span { font-size: 12px; line-height: 1.35; color: var(--ink); }
+#task { left: calc(12px + var(--sl)); top: calc(84px + var(--st)); max-width: 300px; padding: 8px 14px 10px; border-radius: 16px; display: grid; gap: 2px; font-size: 13.5px; line-height: 1.4; } #task b { font-size: 12px; font-weight: 600; color: #a33a1e; } #task:empty { display: none; }
+#fade { position: fixed; inset: 0; z-index: 8; background: #eef4ff; opacity: 0; pointer-events: none; transition: opacity .38s; } #fade.on { opacity: 1; }
+#load { left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; } #load ~ * { z-index: auto; } body.w2:has(#load:not([hidden])) { background: linear-gradient(180deg, #7fb8f4, #e6f2ff 62%, #f8ead2); }
+#mini.big { aspect-ratio: 222 / 158; } #pages .row { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; } #pages .row input { flex: 1; accent-color: var(--on); } #pages a.wide, #pages button.wide { display: grid; place-items: center; width: 100%; min-height: 46px; border-radius: 14px; border: 1px solid #c5cee6; background: #fff; color: var(--ink); text-decoration: none; font-size: 14.5px; font-weight: 600; margin-top: 9px; }
+body.bare :is(#plate, #task) { display: none !important; } body.fly #jump { display: none !important; }
+#talk #kask button { white-space: normal; }
+@media (prefers-reduced-motion: reduce) { #fade { transition: none; } }
+@media (max-width: 700px) { #plate { max-width: calc(100vw - var(--mapw) - 36px - var(--sl)); padding: 6px 10px 7px; border-radius: 13px; } #plate b { font-size: 12.5px; } #plate span { font-size: 10.5px; line-height: 1.3; } #task { top: auto; bottom: calc(var(--base) + 158px); max-width: min(250px, 62vw); font-size: 12.5px; } #help { display: none; } }
+@media (max-height: 480px) { #task { top: calc(70px + var(--st)); bottom: auto; max-width: 240px; } }
+body.w2 #sky::before { content: 'Chụp ảnh'; }
+body.w2 :is(#plate, #task) { background: rgba(248, 250, 255, .9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.talking #task { display: none; }

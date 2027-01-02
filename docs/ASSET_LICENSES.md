@@ -61,3 +61,8 @@ Blender (GPL) và Open Image Denoise (Apache 2.0) chỉ là công cụ lúc dự
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Hai bản nhạc trong `src/world/music.js` do dự án tự soạn, tổng hợp bằng Web Audio.
+
+## World 2 (thành phố anime Việt Nam)
+- Địa hình, kiến trúc, cây, xe, mặt nước, âm thanh trong `src/world2/`: sinh bằng mã của dự án, không tải mô hình, ảnh hay tệp tiếng nào thêm.
+- Nhân vật, lớp học, hội trường, phông chữ: dùng lại tài nguyên đã ghi ở trên.
+- Ảnh chụp trường ICTU chỉ dùng để nhìn khi dựng, không có bản sao trong dự án. Tên trường và tên thư viện xuất hiện trên biển hiệu thuộc về nhà trường.

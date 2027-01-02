@@ -11,7 +11,7 @@ import { outdoorColliders } from '../src/world/props.js';
 
 const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
 test('năm thế giới, chỉ thế giới đã xây mới vào được, tranh nào cũng có tệp', () => {
-  assert.equal(WORLDS.length, 5); assert.equal(unlocked(), 1); assert.ok(canEnter('dao')); for (const w of WORLDS.slice(1)) assert.equal(canEnter(w.id), false); assert.equal(canEnter('không có'), false); assert.equal(WORLDS.filter(w => w.here).length, 1);
+  assert.equal(WORLDS.length, 5); assert.equal(unlocked(), 2); assert.ok(canEnter('dao')); assert.ok(canEnter('thanh-pho')); for (const w of WORLDS.slice(2)) assert.equal(canEnter(w.id), false); for (const w of WORLDS) if (w.page) assert.ok(fs.existsSync(w.page), w.page); assert.equal(canEnter('không có'), false); assert.equal(WORLDS.filter(w => w.here).length, 1);
   for (const w of WORLDS) { assert.ok(w.name && w.sub && w.vi); const f = `public/the-gioi/tranh/${w.art}.webp`; assert.ok(fs.statSync(f).size < 150e3, f); }
 });
 test('tiến trình: lưu, đọc lại, bỏ qua chuỗi hỏng và số sai', () => {
