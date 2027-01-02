@@ -53,7 +53,7 @@ export class Avatar {
     this.wearing = { ...w, shirt: hex(w.shirt, '#fafaff'), skirt }; if (this.her) { this.her.style(w.mane); return this.ward.apply(w); } o.cShirt.value.set(this.wearing.shirt); o.cSkirt.value.set(skirt); this.asset.tint.bow.value.set(skirt);
     return this.ward.apply(w);
   }
-  get packed() { return { ...this.ward.now, ...(this.her && { who: this.who }), ...(this.wearing.mane === 'anime' && { mane: 'anime' }), shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
+  get packed() { return { ...this.ward.now, ...(this.her && { who: this.who }), ...(this.wearing.mane === 'soi' && { mane: 'soi' }), shirt: this.wearing.shirt, skirt: this.wearing.skirt }; }
   /** Bắt đầu một động tác. loop: giữ tới khi bước đi. */
   perform(clip, { loop = false, mood = 'smile', lift = 0 } = {}) {
     if (this.act && this.seated && !SITTING.test(clip)) { this.then = [clip, { loop, mood, lift }]; this.rise(); return true; } // đang ngồi thì đứng lên đã

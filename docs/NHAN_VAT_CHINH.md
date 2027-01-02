@@ -35,7 +35,7 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Hunyuan3D-2mv chỉ dùng để xem khối tham khảo, không có phần nào của nó trong mô hình. Giấy phép của nó không cho dùng kết quả ở EU, Anh, Hàn Quốc.
 
 ## Kiểu tóc tùy chọn
-- `Tóc sợi` (mặc định) và `Tóc anime` (lọn to, hai sắc, nét mực, vòng sáng). Chọn ở Cài đặt, Nhân vật; lưu trong trang phục bằng khóa `mane`. Tóc anime chỉ dựng khi được chọn.
+- `Tóc lọn` (mặc định, khóa `anime`, dựng trong `src/heroine/clumps.js`: lớp lót, 9 lọn chính, 10 lọn phụ, 5 lọn mảnh, 6 lọn mai; màu theo bảng #14131F / #262334 / #514B69, vòng sáng theo hướng lọn) và `Tóc sợi` (khóa `soi`). Chọn ở Cài đặt, Nhân vật; lưu trong trang phục bằng khóa `mane`. 
 - Hai kiểu dùng chung đường tóc, trọng số xương và gió nên chuyển động như nhau (`manga`, `ink` trong `src/heroine/strands.js`).
 
 ## Trong thế giới

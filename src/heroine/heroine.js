@@ -7,6 +7,7 @@ import { addMoves } from '../world/moves.js';
 import { addHeroineMoves, makeCamera } from './moves.js';
 import { Skirt } from './skirt.js';
 import { strands, fringe, GIO } from './strands.js';
+import { bangMaterial } from './clumps.js';
 /** Gió ngoài trời, dùng chung cho mọi nhân vật: hướng trong thế giới và sức gió 0..1. Trong nhà thì k = 0. */
 export const AIR = { x: 0.35, z: -0.94, k: 0 };
 /** Gió tại một thời điểm: thổi từng cơn, lúc mạnh lúc lơi. */
@@ -28,10 +29,13 @@ export class HeroineBody {
     const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, PHONE ? 560 : 900, this.side?.bang) : null; if (this.locks) for (const o of a.sets.hair_long) o.geometry = this.locks.userData.lining; this.bangs = this.side?.bang ? fringe(this.side.bang, PHONE ? 300 : 460) : null;
     this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
     // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
-    for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState();
+    for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState(); this.style();
   }
-  /** Kiểu tóc: 'soi' là tóc từng sợi, 'anime' là lọn to nét vẽ. Hai kiểu dùng chung khung xương và gió nên bay như nhau. */
-  style(k) { if (!this.locks) return; const on = k === 'anime'; if (on) this.toon ??= this.locks.userData.anime(); this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on; }
+  /** Kiểu tóc: mặc định là tóc lọn, 'soi' là tóc từng sợi. Hai kiểu dùng chung khung xương và gió nên bay như nhau. */
+  style(k) {
+    if (!this.locks) return; const on = k !== 'soi', B = this.side?.bang; if (on) this.toon ??= this.locks.userData.anime(); this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on;
+    for (const o of this.asset.sets.hair_long) o.geometry = (on ? this.toon : this.locks).userData.lining; if (B) { this.bangOld ??= B.material; B.material = on ? (this.bangNew ??= bangMaterial(B.material, B.geometry)) : this.bangOld; }
+  }
   /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
   _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = GIO.value = end; }
   /** Gió: trời lặng chỉ lay nhẹ; đi, chạy thì tóc bay về sau; bật gió biển thì thổi ngang theo từng cơn. */
@@ -49,7 +53,7 @@ export class HeroineBody {
   /** Gọi ngay trước khi vẽ. */
   turn() {
     // một mái tóc, một khuôn mặt cho mọi góc nhìn: lớp mái riêng và biến hình riêng cho góc nghiêng làm mặt méo và mái đứt răng cưa
-    const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = true; S.bang.material.opacity = S.bang.material.uniforms.opacity.value = 1; }
+    const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = true; const m = this.bangOld ?? S.bang.material; m.opacity = m.uniforms.opacity.value = 1; }
   }
 }
 export class Heroine extends HeroineBody {

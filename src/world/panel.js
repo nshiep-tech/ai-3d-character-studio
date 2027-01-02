@@ -23,7 +23,7 @@ export const TABS = [['act', 'Hành động'], ['face', 'Biểu cảm'], ['view'
 const BAR = [['home', 'Màn hình chính'], ['fly', 'Bay ngắm'], ['view', 'Góc nhìn'], ['shot', 'Chụp ảnh'], ['char', 'Nhân vật']];
 export const VIEWS = [['back', 'Phía sau'], ['front', 'Chính diện'], ['threeq', 'Góc 3/4'], ['portrait', 'Cận mặt'], ['wide', 'Bao quát'], ['first', 'Mắt nhân vật']];
 const FACES = [['smile', 'Mỉm cười', '🙂'], ['joy', 'Cười tươi', '😄'], ['neutral', 'Tự nhiên', '😌'], ['surprise', 'Ngạc nhiên', '😮'], ['sad', 'Buồn', '😢'], ['serious', 'Nghiêm túc', '😠']];
-const MANE = [['soi', 'Tóc sợi'], ['anime', 'Tóc anime']], FIT = ['mane', 'hair', 'top', 'bottom', 'glasses', 'bow', 'hairC', 'topC', 'frameC', 'shirt', 'skirt'];
+const MANE = [['anime', 'Tóc lọn'], ['soi', 'Tóc sợi']], FIT = ['mane', 'hair', 'top', 'bottom', 'glasses', 'bow', 'hairC', 'topC', 'frameC', 'shirt', 'skirt'];
 
 /** Bảng chỉ phát sự kiện qua `on[k](v)`; không chứa logic của thế giới. */
 export class Panel {
@@ -58,7 +58,7 @@ export class Panel {
   press(k, v) { for (const b of document.querySelectorAll(`#panel [data-k="${k}"]`)) b.setAttribute('aria-pressed', v !== null && b.dataset.v === String(v)); }
   /** Hiện đúng bộ đồ đang mặc. Ngọc và nữ chính có bộ riêng nên ẩn phần thay từng món. */
   wearing(w) {
-    for (const k of FIT) this.press(k, k === 'mane' ? w.mane ?? 'soi' : w[k]); document.body.classList.toggle('chinh', w.who === 'chinh'); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh'); for (const b of document.querySelectorAll('#panel [data-k="act"]')) b.hidden = w.who === 'chinh' && NO_SKIRT.test(b.dataset.v);
+    for (const k of FIT) this.press(k, k === 'mane' ? w.mane ?? 'anime' : w[k]); document.body.classList.toggle('chinh', w.who === 'chinh'); this.press('cast', CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? null); document.body.classList.toggle('ownwear', w.who !== 'linh'); for (const b of document.querySelectorAll('#panel [data-k="act"]')) b.hidden = w.who === 'chinh' && NO_SKIRT.test(b.dataset.v);
     { const n = CAST.find(([, c]) => Object.entries(c).every(([k, v]) => w[k] === v))?.[0] ?? nameOf(w.who); $('face').src = `./textures/nguoi/${faceOf(n)}.webp`; }
     this.hint(w.who === 'linh' ? 'Đổi tóc, áo, váy, kính ở bên dưới.' : `${nameOf(w.who)} mặc bộ riêng: ${PEOPLE[w.who]?.note ?? ''}.`);
   }
