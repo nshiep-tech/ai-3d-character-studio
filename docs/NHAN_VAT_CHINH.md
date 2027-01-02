@@ -57,5 +57,6 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - `mau.js` `slantEyes`: lớp mắt và tai áp sát mặt. Khi chớp mắt, đổi nét hoặc ảnh chưa tải xong thì mắt 3D hiện thay (`moMat`); `heroine.js` tắt mắt 3D từ 31,5 tới 94,5 độ.
 - `guong.py` bảng `NET`: biên dạng má, cằm, mũi, môi ở ba góc; biến hình `NET_40/55/87` tự lặp tới khi viền trùng. Góc thẳng không dùng các biến hình này.
 - Nét viền mặt lùi 20 mm ra sau da khi nhìn chéo nên không đâm qua má.
-- Chuyển tranh ở 30, 48, 71 và 95 độ; ngoài khoảng đó dùng bản vẽ ba hướng.
+- Chuyển tranh dứt khoát ở 33, 48, 65 và 94,5 độ (tóc, mắt, tai đổi cùng lúc, không mờ dần nên không chồng hình); ngoài khoảng đó dùng bản vẽ ba hướng.
+- `heroine.js` `longMieng`: tấm đỏ ở giữa mặt, chỉ hiện khi há miệng và nhìn quá 62 độ. `lipInk`: nét nhân trung, chỉ hiện ở góc thẳng và góc ngang.
 - Sai số đo lại: viền tóc trung bình 0,1 tới 0,3 mm; viền mặt trung bình dưới 0,1 mm, lớn nhất 0,7 mm trên lưới mặt.
