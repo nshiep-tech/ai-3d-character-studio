@@ -46,3 +46,12 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Ngồi ghế và cabin: `Skirt.seat` giữ gấu váy trên mặt ghế; đi xe: `Skirt.carry` dời váy theo xe.
 - Mã `chinh` không nằm trong `WEAR.who` nên trang studio và bản cũ thấy mã này thì hiện Linh.
 - Nút Hành động trên màn hình mở bảng `POSES` (đủ dáng của phòng xem) và `MOVES`. `NO_SKIRT` là các động tác không dùng cho nữ chính vì váy ngắn.
+
+## Góc chéo và góc nghiêng theo tranh sáu góc
+
+- Chuẩn đo: tranh sáu góc, 1 điểm ảnh = 0,4857 mm, góc máy 40,3 / 54,7 / 87 độ, gốc đo là tròng mắt gần. Lưới 5 điểm ảnh.
+- `tools/heroine/toc_cheo.py tranh.png nu-toc.webp nu-toc-cheo.webp`: thớ tóc và đường cắt mái của ba góc (bảng `EDGE`, vành tai `TAI`).
+- `mau.js`: `NAN`/`KHOP` nắn viền tóc theo góc máy (26 hàng x 3 góc); `faceInk` là nét hàm, bóng dưới hàm, nét mũi; hoa xoay theo máy. Chỉ dời ngang màn hình.
+- `heroine.js` `turn(camera)`: góc máy `gocMay`, tai (`TAI_*`), tròng mắt (`NGANG_*`, `LIEC`), thái dương bên xa (`THAI_*`), mũi (`MUI`).
+- Chuyển tranh ở 30, 48, 71 và 94 độ; ngoài các góc đó dùng bản vẽ ba hướng. Góc thẳng và góc sau không đổi.
+- Sai số viền tóc đo lại ở ba góc: trung bình 0,1 tới 0,3 mm. Đường mặt nghiêng trung bình 1,4 mm, lớn nhất 5,5 mm.
