@@ -53,5 +53,9 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - `tools/heroine/toc_cheo.py tranh.png nu-toc.webp nu-toc-cheo.webp`: thớ tóc và đường cắt mái của ba góc (bảng `EDGE`, vành tai `TAI`).
 - `mau.js`: `NAN`/`KHOP` nắn viền tóc theo góc máy (26 hàng x 3 góc); `faceInk` là nét hàm, bóng dưới hàm, nét mũi; hoa xoay theo máy. Chỉ dời ngang màn hình.
 - `heroine.js` `turn(camera)`: góc máy `gocMay`, tai (`TAI_*`), tròng mắt (`NGANG_*`, `LIEC`), thái dương bên xa (`THAI_*`), mũi (`MUI`).
-- Chuyển tranh ở 30, 48, 71 và 94 độ; ngoài các góc đó dùng bản vẽ ba hướng. Góc thẳng và góc sau không đổi.
-- Sai số viền tóc đo lại ở ba góc: trung bình 0,1 tới 0,3 mm. Đường mặt nghiêng trung bình 1,4 mm, lớn nhất 5,5 mm.
+- `tools/heroine/mat_cheo.py tranh.png nu-chinh.glb nu-mat-cheo.webp src/heroine/mat-cheo.js`: mắt vẽ lại theo nét đo ở ba góc (bảng `E`), da quanh mắt lấy từ chính khuôn mặt, tai lấy từ tranh, độ sâu mặt `SAU`. Chạy lại mỗi khi `guong.py` đổi lưới mặt.
+- `mau.js` `slantEyes`: lớp mắt và tai áp sát mặt. Khi chớp mắt, đổi nét hoặc ảnh chưa tải xong thì mắt 3D hiện thay (`moMat`); `heroine.js` tắt mắt 3D từ 31,5 tới 94,5 độ.
+- `guong.py` bảng `NET`: biên dạng má, cằm, mũi, môi ở ba góc; biến hình `NET_40/55/87` tự lặp tới khi viền trùng. Góc thẳng không dùng các biến hình này.
+- Nét viền mặt lùi 20 mm ra sau da khi nhìn chéo nên không đâm qua má.
+- Chuyển tranh ở 30, 48, 71 và 95 độ; ngoài khoảng đó dùng bản vẽ ba hướng.
+- Sai số đo lại: viền tóc trung bình 0,1 tới 0,3 mm; viền mặt trung bình dưới 0,1 mm, lớn nhất 0,7 mm trên lưới mặt.

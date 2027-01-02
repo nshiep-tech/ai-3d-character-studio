@@ -207,6 +207,36 @@ for d_ in [F]+[D[n_] for n_ in D if 'M' in D[n_] and D[n_] is not F]: # thái d�
     for s_,k_ in (('P',-1),('T',1)): q_=np.zeros_like(d_['P']); x_=d_['P'][:,0]*k_; y_=py(d_['P']); q_[:,2]=.012*ss(.036,.056,x_)*ss(228,262,y_)*ss(320,300,y_)*ss(-.03,.0,d_['P'][:,2]); d_['M']['THAI_'+s_]=q_
 for s_,k_ in (('P',F['P'][:,0]<0),('T',F['P'][:,0]>0)): # tai: ba hướng, mỗi đơn vị 10 mm; x dương là vào trong
     for n_,a_ in (('X',0),('Y',1),('Z',2)): q_=np.zeros_like(F['P']); q_[:,a_]=(.01*(1 if s_=='P' or a_ else -1))*np.r_[e9,np.zeros(len(q_)-len(e9),bool)]*k_; F['M']['TAI_'+n_+s_]=q_
+for s_,k_ in (('P',-1),('T',1)): # tai rộng ra theo chiều trước sau, giữ nguyên mép sau
+    m_=np.r_[e9,np.zeros(len(F['P'])-len(e9),bool)]&(F['P'][:,0]*k_>0); q_=np.zeros_like(F['P']); q_[m_,2]=F['P'][m_,2]-F['P'][m_,2].min(); F['M']['TAI_R'+s_]=q_
+# ---- nét mặt theo góc: đường viền má, cằm, mũi, môi đo trên lưới của tranh sáu góc; lặp tới khi viền lưới mặt trùng (điểm ảnh tranh so với tròng mắt gần)
+NET=[(40.3,[(34,145),(40,144.2),(48,143.8),(56,142),(64,140.5),(72,138.5),(80,135.5),(88,132),(96,127.5),(104,122.3),(112,116),(120,108.3),(128,101.5),(136,94),(144,87),(152,79),(158,72.5),(162,68)],[(-20,140),(-5,147),(10,153),(20,156.6),(30,160),(40,162),(50,163.5),(60,164.6),(66,163.5)],(28,42),(64.5,104,-4,1.5)),
+ (54.7,[(56,103),(62,101.8),(70,99.5),(78,97.5),(84,95),(92,91.5),(100,87),(108,81.5),(116,76),(124,71.3),(132,66.7),(140,62.3),(148,58),(154,54.5),(160,50.5),(164,47)],[(-20,153.5),(-14,155.5),(0,160),(10,162.6),(20,164.5),(30,166),(40,166.8),(46,166)],(52,64),(50,104,-7,1.5)),
+ (87,[(12,29.5),(16,30),(20,31.5),(25,34),(30,38),(35,42.5),(40,49),(45,57.5),(48,63),(50,64.5),(53,63.8),(58,61),(64,58),(70,54),(76,50.5),(82,48),(90,47),(94,47),(98,45),(102,41),(106,36.5),(108,34.8),(112,34.5),(116,34),(119,33.5),(124,29),(130,25),(136,22),(142,19.5),(148,17.5),(154,15.5),(160,13.5),(165,10.5)],[(-50,158),(-40,159.5),(-20,164.5),(-10,167.3),(0,169.4),(5,169)],(8,16),(17,101.5,-7,2))]
+nE=len(e9); tr_=F['I'][(F['I']<nE).all(1)]; tr_=tr_[~e9[tr_].any(1)]; cn=np.unique(np.sort(np.r_[tr_[:,:2],tr_[:,1:],tr_[:,::2]],1),axis=0)
+for g_,VX,VY,mo,mieng in NET:
+    c_,s_=np.cos(np.radians(g_)),np.sin(np.radians(g_)); K_=.0004857; P0=F['P'].copy(); tt=np.linspace(0,1,9)[:,None]; fx=PchipInterpolator(*zip(*VX)); fy=PchipInterpolator(*zip(*VY)); yr=np.arange(VX[0][0],VX[-1][0]+.1,1.); hr=np.arange(VY[0][0],VY[-1][0]+.1,2.)
+    if g_<60: P0=P0+F['M']['THAI_T']*(1 if g_<66 else 0)+F['M']['MUI']*(1 if g_>50 else .07)
+    sc=lambda P:(((P[:,0]+.0392)*c_+(P[:,2]-.0734)*s_)/K_,(1.4914-P[:,1])/K_); H0,Y0=sc(P0); dh=np.zeros(len(H0)); dy=np.zeros(len(H0)); H1=[]
+    def do_(H,Y): # viền phải theo hàng và viền dưới theo cột
+        h=(H[cn[:,0]]*(1-tt)+H[cn[:,1]]*tt).ravel(); y=(Y[cn[:,0]]*(1-tt)+Y[cn[:,1]]*tt).ravel(); a=np.array([h[np.abs(y-q)<.9].max(initial=-99) for q in yr]); b=np.array([y[np.abs(h-q)<1.5].max(initial=-99) for q in hr]); return a,b
+    fld=lambda H,Y:(np.interp(Y,yr,sx),np.interp(H,hr,sy)); a0,b0=do_(H0,Y0)
+    if g_>60: dy+=4*np.exp(-((Y0-46)/9)**2)*ss(15,40,H0); dy+=np.interp(H0,[-20,0,10],[0,3,6])*ss(135,160,Y0)
+    if 50<g_<60: k_=np.exp(-(P0[:,0]/.011)**2)*ss(.066,.078,P0[:,2])*ss(28,44,Y0)*ss(82,66,Y0); dh+=5*k_; dy+=5*k_ # chóp mũi ra và xuống như tranh
+    for it in range(14):
+        H,Y=H0+dh,Y0+dy; a,b=do_(H,Y); ex_=fx(yr)-a; ex_[a<-90]=0; ey_=fy(hr)-b; ey_[b<-90]=0; from scipy.ndimage import gaussian_filter1d as g1; sx=g1(ex_,1.2,mode='nearest'); sy=g1(ey_,1.2,mode='nearest'); sl=np.interp(Y,yr,a); bl=np.interp(H,hr,b); u,v=fld(H,Y); rg=45 if g_<60 else 32
+        dh+=.7*np.clip(u,-6,6)*ss(sl-rg,sl-5,H)*ss(*mo,Y)*ss(0,30,H)*(Y<VX[-1][0]+14); dy+=.7*np.clip(v,-6,6)*ss(bl-22,bl-3,Y)*ss(hr[0]-14,hr[0],H)*ss(118,135,Y)
+    if mieng: hm,ym,a_,b_=mieng; k_=np.exp(-((H0-hm)/(30 if g_<60 else 12))**4-((Y0-ym)/13)**2); H_=H0+dh; near=ss(np.interp(Y0,yr,a)-4,np.interp(Y0,yr,a)-(30 if g_<60 else 18),H_); dh+=a_*k_*near; dy+=b_*k_*near
+    a,b=do_(H0+dh,Y0+dy); r_=np.r_[fx(yr)-a]; print('nét góc',g_,'lệch viền trước',np.abs(fx(yr)-a0).mean().round(1),'sau',np.abs(r_).mean().round(2),'lớn nhất',np.abs(r_).max().round(1),'| dưới',np.abs(fy(hr)-b0)[b0>-90].mean().round(1),np.abs(fy(hr)-b)[b>-90].mean().round(2))
+    tai=np.r_[e9,np.zeros(len(H0)-nE,bool)]; 
+    for d_ in (F,D['mouth']):
+        for b9,k_ in (('P',1),('T',-1)):
+            Q_=d_['P']*[k_,1,1]
+            if d_ is F and k_==1: a_,b_=dh.copy(),dy.copy()
+            else: # chuyển sang nửa kia hoặc sang miệng theo điểm gần nhất
+                from scipy.spatial import cKDTree; w_,j_=cKDTree(F['P'][:nE]).query(Q_,4); w_=1/np.maximum(w_,1e-6)**2; w_/=w_.sum(1,keepdims=True); a_,b_=(dh[j_]*w_).sum(1),(dy[j_]*w_).sum(1)
+            if d_ is F: a_[tai]=0; b_[tai]=0
+            q_=np.stack([a_*K_*c_*k_,-b_*K_,a_*K_*s_],1); q_[np.abs(q_).max(1)<4e-5]=0; d_['M']['NET_%d%s'%(round(g_),b9)]=q_
 # # chóp mũi cao thêm khi nhìn chéo, heroine.js chỉnh theo góc máy
 # ---- hoa cài cũ bỏ đi (hoa mới dựng cùng mái tóc); tấm viền mắt cũ thôi dùng
 G=g.part(ix['gear']); keep=~(G['P'][G['I']][:,:,1].min(1)>1.45); D['gear']=dict(I=G['I'][keep],only=True); D['eyeline']['I']=D['eyeline']['I'][:1]; D['eyeline'].update(only=True)
