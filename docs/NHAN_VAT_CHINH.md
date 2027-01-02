@@ -60,3 +60,7 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - Chuyển tranh dứt khoát ở 33, 48, 65 và 94,5 độ (tóc, mắt, tai đổi cùng lúc, không mờ dần nên không chồng hình); ngoài khoảng đó dùng bản vẽ ba hướng.
 - `heroine.js` `longMieng`: tấm đỏ ở giữa mặt, chỉ hiện khi há miệng và nhìn quá 62 độ. `lipInk`: nét nhân trung, chỉ hiện ở góc thẳng và góc ngang.
 - Sai số đo lại: viền tóc trung bình 0,1 tới 0,3 mm; viền mặt trung bình dưới 0,1 mm, lớn nhất 0,7 mm trên lưới mặt.
+- Góc máy tính theo hướng đầu, không theo hướng thân: khi đi, đứng thở, đầu quay lệch thân nên tính theo thân sẽ chọn nhầm bản vẽ tóc, mắt. Phải kiểm tra trong thế giới với hoạt ảnh đang chạy, không chỉ ở dáng nghỉ.
+- `heroine.js` `clear`/`untuck`: cánh tay dang vừa đủ để bàn tay ở ngoài váy (`Skirt.hull`). `_part`/`_sides`: chỗ tay vung ngang mái tóc thì tóc dồn vào giữa lưng (`NE`).
+- `skirt.js`: vải va chạm với tay và yên xe (`_saddle`). Đạp xe: bàn đạp lấy góc từ nhịp chân (`ride.js` `pedal`), lúc nào cũng nằm ngang.
+- `core/Mips.js` `bake`: ảnh vẽ bằng canvas nạp lên card dưới dạng dữ liệu thô (nhà, mái, lá, cửa hàng), để iPhone không bị đen.

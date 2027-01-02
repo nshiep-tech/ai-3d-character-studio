@@ -89,7 +89,9 @@ export function wheel(k, S) {
 /** Đùi đĩa và bàn đạp, quay quanh X. */
 export function crank(k) {
   k.tube(ring(0.078, 0, 0, 24, 0.045), 0.006, STEEL, 5); k.tube([[-0.07, 0, 0], [0.07, 0, 0]], 0.012, STEEL, 10); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.tube([[0.045, 0, 0], [0.045, Math.sin(a) * 0.076, Math.cos(a) * 0.076]], 0.005, STEEL, 4); }
-  for (const s of [-1, 1]) { k.tube([[s * 0.072, 0, 0], [s * 0.078, s * 0.17, 0]], 0.0095, STEEL, 8); for (const z of [-0.028, 0.028]) k.tube([[s * 0.085, s * 0.17, z], [s * 0.165, s * 0.17, z]], 0.012, TIRE, 7); k.tube([[s * 0.075, s * 0.17, 0], [s * 0.165, s * 0.17, 0]], 0.005, STEEL, 6); }
+  for (const s of [-1, 1]) { k.tube([[s * 0.072, 0, 0], [s * 0.078, s * 0.17, 0]], 0.0095, STEEL, 8); }
 }
+/** Một bàn đạp quanh trục của nó; s: bên trái hay phải. Luôn nằm ngang dưới đế giày. */
+export function pedal(k, s) { for (const z of [-0.034, 0.034]) k.tube([[s * 0.085, 0, z], [s * 0.165, 0, z]], 0.011, TIRE, 7); for (const x of [0.088, 0.162]) k.tube([[s * x, 0, -0.034], [s * x, 0, 0.034]], 0.007, TIRE, 6); k.tube([[s * 0.075, 0, 0], [s * 0.165, 0, 0]], 0.006, STEEL, 6); }
 /** Chân chống: chỉ hiện khi dựng xe. */
 export const stand = k => k.tube([[-0.05, 0.31, -0.5], [-0.12, 0.17, -0.47], [-0.185, 0.02, -0.44]], 0.0085, STEEL, 7);

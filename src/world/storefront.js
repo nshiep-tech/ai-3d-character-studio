@@ -1,5 +1,6 @@
 // Mười sáu cửa hàng của phố thương mại: mỗi tiệm một tên, một nghề, một kiểu mặt tiền; gian trong lùi vào sau tủ kính nên nhìn có chiều sâu.
 import * as THREE from 'three';
+import { bake } from '../core/Mips.js';
 import { rng, rampTexture, cloudShade } from './anime.js';
 import { LITE, SMALL } from './quality.js';
 import { glassMaterial } from './cabin.js';
@@ -64,9 +65,9 @@ function signs(g, S, i) {
   g.save(); g.translate(i * 128, 1536); g.beginPath(); g.rect(0, 0, 128, 512); g.clip(); g.fillStyle = i % 2 ? S.a : CREAM; g.fillRect(0, 0, 128, 512); g.strokeStyle = i % 2 ? S.b : S.a; g.lineWidth = 9; g.strokeRect(8, 8, 112, 496); g.fillStyle = i % 2 ? '#ffffff' : S.a; const n = S.jp.length, h = Math.min(92, 440 / n); g.font = `700 ${Math.min(76, h * 0.94)}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...S.jp].forEach((c, j) => { g.save(); g.translate(64, 256 + (j - (n - 1) / 2) * h); if (c === 'ー') g.rotate(Math.PI / 2); g.fillText(c, 0, 0); g.restore(); }); g.restore();
 }
 let shared;
-export const storeMaterial = () => { if (shared) return shared; const c = document.createElement('canvas'), w = LITE || SMALL ? 1024 : 1536; c.width = c.height = w; const g = c.getContext('2d'); g.scale(w / 2048, w / 2048);
-  SHOPS.forEach((S, i) => { g.save(); g.translate((i % 4) * 512, Math.floor(i / 4) * 256); g.beginPath(); g.rect(0, 0, 512, 256); g.clip(); interior(g, S, rng(900 + i * 31)); g.restore(); signs(g, S, i); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.onUpdate = () => { c.width = c.height = 1; }; shared = new THREE.MeshToonMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.42, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide }); shared.onBeforeCompile = s => cloudShade(s); shared.customProgramCacheKey = () => 'world-toon'; return shared; };
+export const storeMaterial = () => { if (shared) return shared; const w = LITE || SMALL ? 1024 : 1536, t = bake(w, w, g => { g.scale(w / 2048, w / 2048);
+  SHOPS.forEach((S, i) => { g.save(); g.translate((i % 4) * 512, Math.floor(i / 4) * 256); g.beginPath(); g.rect(0, 0, 512, 256); g.clip(); interior(g, S, rng(900 + i * 31)); g.restore(); signs(g, S, i); }); });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; shared = new THREE.MeshToonMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.42, gradientMap: rampTexture, vertexColors: true, side: THREE.DoubleSide }); shared.onBeforeCompile = s => cloudShade(s); shared.customProgramCacheKey = () => 'world-toon'; return shared; };
 
 // ---- hàng thật bày trước tiệm và trong tủ kính
 const ball = (k, r, x, y, z, c, sq = 1) => { const R = [0, 0.75, 1, 0.75, 0]; for (let i = 0; i < 4; i++) k.cyl(R[i] * r, R[i + 1] * r, r * sq * 0.5, x, y + r * sq * (i - 2) * 0.5, z, c, 7 > 6 ? 6 : 7); };

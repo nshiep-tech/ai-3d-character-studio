@@ -30,7 +30,11 @@ function longMieng(o) {
   const e = new THREE.SkinnedMesh(h, m); e.name = 'lòng miệng'; e.frustumCulled = false; e.visible = false; e.bind(o.skeleton, o.bindMatrix); e.morphTargetDictionary = o.morphTargetDictionary; e.morphTargetInfluences = o.morphTargetInfluences; o.parent.add(e); return e;
 }
 export const FACES = { smile: { MTH_Fun: 0.06 }, joy: { MTH_A: 0.55, MTH_Joy: 0.6, BRW_Joy: 0.4 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, MTH_Up: 0.2, BRW_Joy: 0.5 }, surprise: { MTH_O: 0.9, EYE_Surprised: 0.35, BRW_Surprised: 0.7 }, sad: { BRW_Sorrow: 0.9, MTH_Down: 0.5, EYE_Sorrow: 0.35 }, angry: { BRW_Angry: 0.95, MTH_Down: 0.55 }, shy: { BRW_Sorrow: 0.6, MTH_Down: 0.2, MTH_U: 0.15 } };
-const q3 = new THREE.Vector3(), PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
+const NE = `uniform vec4 uTayA[4], uTayB[4]; uniform mat4 uNguoi, uNguoiI;
+vec3 ne(vec3 p) { vec3 w = (uNguoiI * modelMatrix * vec4(p, 1.)).xyz; float x0 = w.x; for (int i = 0; i < 4; i++) { float s = i == 0 || i == 2 ? 1. : -1.; if (w.x * s < .02) continue; vec3 a = uTayA[i].xyz, d = uTayB[i].xyz - a; float u = clamp(dot(w.yz - a.yz, d.yz) / max(dot(d.yz, d.yz), 1e-6), 0., 1.), R = mix(uTayA[i].w, uTayB[i].w, u); vec3 c = a + d * u; vec2 v = w.yz - c.yz; if (v.x < 0.) v.x *= .4;
+    float k = 1. - smoothstep(R, R * 2.4, length(v)), m = max(.03, c.x * s - R), x = w.x * s, e = .045; if (x > m - e) w.x = s * mix(x, m - e * exp(-(x - m + e) / e), k); } return w.x == x0 ? p : (inverse(modelMatrix) * uNguoi * vec4(w, 1.)).xyz; }
+`;
+const q3 = new THREE.Vector3(), HM = new THREE.Matrix4(), TAY = [0.04, 0.034, 0.03, 0.03, 0.022, 0.022, 0.038], PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
 /** Phần dùng chung của phòng xem và thế giới: màu khóa, váy mô phỏng, tóc theo gió, dáng nghiêng. */
 const INK = new THREE.Color('#2a1519');
 export class HeroineBody {
@@ -56,7 +60,7 @@ export class HeroineBody {
   }
   /** Kiểu tóc: mặc định là tóc lọn, 'soi' là tóc từng sợi. Hai kiểu dùng chung khung xương và gió nên bay như nhau. */
   style(k) {
-    if (!this.locks) return; const on = k !== 'soi', B = this.side?.bang; if (on) this.toon ??= this.locks.userData.anime(); else this.pin ??= this.locks.userData.pin(); if (this.pin) this.pin.visible = !on; this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on;
+    if (!this.locks) return; const on = k !== 'soi', B = this.side?.bang; if (on) this.toon ??= this.locks.userData.anime(); else this.pin ??= this.locks.userData.pin(); if (this.pin) this.pin.visible = !on; this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on; this._part();
     for (const o of this.asset.sets.hair_long) o.visible = !on; if (B) B.visible = this.fringe = !on;
   }
   /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
@@ -73,10 +77,39 @@ export class HeroineBody {
     for (const { set, ph, k, lag } of this.strands) { const e = 0.35 + 0.65 * k, w = 0.85 + 0.3 * Math.sin(t * 3.1 + ph - lag) + b * 0.45 * Math.sin(t * 2.3 - ph * 1.7), v = m * (0.35 + k), lift = v * (0.34 * Math.sin(t * 8.5 + ph * 0.45 - lag * 1.5) + 0.12 * Math.sin(t * 13 + ph * 1.3 - lag * 2)), sway = v * 0.2 * Math.sin(t * 5.2 + ph * 1.6 - lag * 1.3), S = side * (m > 0.1 ? e : 1) * w + sway, B = back * (e + (1 - e) * (1 - Math.min(1, m * 3))) * w;
       ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
   }
+  /** Tóc né tay: chỗ cánh tay vung ngang mái tóc thì tóc dồn vào giữa lưng, nằm gọn phía trong tay. */
+  _part() {
+    const U = this.armU ??= { uTayA: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uTayB: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -98, 0, 0)) }, uNguoi: { value: new THREE.Matrix4() }, uNguoiI: { value: new THREE.Matrix4() } };
+    for (const r of [this.toon, this.locks, this.pin]) r?.traverse(o => { const m = o.material; if (!/^strand/.test(m?.name ?? '') || m.userData.ne) return; m.userData.ne = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (h, g) => { was?.call(m, h, g); Object.assign(h.uniforms, U); h.vertexShader = NE + h.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed = ne(transformed);'); }; m.customProgramCacheKey = () => key + '-ne-tay'; m.needsUpdate = true; });
+  }
+  _sides() {
+    const U = this.armU, B = this.bones; if (!U) return; const A = U.uTayA.value, E = U.uTayB.value, M = U.uNguoi.value.copy(this.root.matrixWorld), I = U.uNguoiI.value.copy(M).invert(), at = (v, n) => v.setFromMatrixPosition(B[n].matrixWorld).applyMatrix4(I);
+    ['L', 'R'].forEach((s, i) => { const a = at(ax, `${s}_UpperArm`), e = at(q3, `${s}_Forearm`), h = at(p3, `${s}_Hand`); a.lerp(e, 0.22); A[i].set(a.x, a.y, a.z, 0.062); E[i].set(e.x, e.y, e.z, 0.048); A[i + 2].copy(E[i]); E[i + 2].set(h.x, h.y, h.z, 0.036); });
+  }
+  /** Trả tay về đúng dáng của hoạt ảnh trước khi tính khung mới. */
+  untuck() { for (const s in this.tuck ?? {}) this.bones[`${s}_UpperArm`].quaternion.copy(this.tuck[s].q); }
+  /** Tay buông cạnh váy thì dang ra vừa đủ để bàn tay nằm ngoài vải. Hoạt ảnh gốc làm cho người mặc quần, nên tay lẫn vào váy xòe. */
+  clear(dt, name) {
+    const B = this.bones, S = this.cloth; this.tuck ??= { L: { q: B.L_UpperArm.quaternion.clone(), a: 0 }, R: { q: B.R_UpperArm.quaternion.clone(), a: 0 } }; this.root.updateMatrixWorld(true); S.arms = !/Sit|Squat|Curl|Lie|Plank/.test(name);
+    const inv = HM.copy(B.Pelvis.matrixWorld).invert(), L = this.reach ??= Array.from({ length: 7 }, () => new THREE.Vector3()), o = this.sho ??= new THREE.Vector3();
+    for (const [s, k] of [['L', 1], ['R', -1]]) {
+      const U = B[`${s}_UpperArm`], T = this.tuck[s]; T.q.copy(U.quaternion); let want = 0;
+      if (S.arms) {
+        o.setFromMatrixPosition(U.matrixWorld).applyMatrix4(inv); const N = [`${s}_Forearm`, `${s}_Hand`, `${s}_Finger1`, `${s}_Finger4`, `${s}_Finger22`, `${s}_Finger42`]; N.forEach((n, i) => L[i].setFromMatrixPosition(B[n].matrixWorld).applyMatrix4(inv)); L[6].addVectors(L[0], L[1]).multiplyScalar(0.5); for (const p of L) p.sub(o);
+        const bad = a => { const c = Math.cos(a), n = Math.sin(a) * k; for (let i = 0; i < 7; i++) { const p = L[i], x = p.x * c - p.y * n + o.x, y = p.x * n + p.y * c + o.y, z = p.z + o.z; if (x * k > 0.02 && Math.hypot(x, z) < S.hull(x, y, z) + TAY[i]) return true; } return false; };
+        while (want < 0.5 && bad(want)) want += 0.02; if (want >= 0.5) want = 0.3;
+      }
+      T.a += (want - T.a) * (1 - Math.exp(-dt * (want > T.a ? 22 : 9))); if (T.a < 1e-3) continue;
+      U.parent.getWorldQuaternion(q); q2.setFromAxisAngle(ax.set(0, 0, 1).transformDirection(B.Pelvis.matrixWorld).applyQuaternion(q.clone().invert()), T.a * k); U.quaternion.premultiply(q2); U.updateMatrixWorld(true);
+    }
+  }
   /** Gọi ngay trước khi vẽ. */
   turn(camera) {
+    this._sides();
     // ảnh mẫu góc chéo vẽ chóp mũi cao hơn góc thẳng và góc nghiêng: chỉ chóp mũi nhô thêm tối đa 4 mm quanh góc 50 độ
-    if (camera) { const H = this.bones.Head; ax.setFromMatrixPosition(H.matrixWorld); this.root.worldToLocal(ax); q3.setFromMatrixPosition(camera.matrixWorld); this.root.worldToLocal(q3); const az = Math.atan2(q3.x - ax.x, q3.z - ax.z) * 57.3, a = Math.abs(az), st = THREE.MathUtils.smoothstep, w = st(a, 38, 52) * (1 - st(a, 62, 84)); gocMay.value = az; 
+    if (camera) { const H = this.bones.Head; if (!this.headRest) { let o; this.root.traverse(m => { if (m.isSkinnedMesh && m.material.name === 'face' && !m.userData.line) o ??= m; }); const i = o.skeleton.bones.indexOf(H); this.headRest = o.skeleton.boneInverses[i].clone().multiply(o.bindMatrix); this.headAt = new THREE.Vector3().setFromMatrixPosition(H.matrixWorld.clone().identity().copy(this.headRest).invert()); }
+      // góc nhìn tính trong hệ của ĐẦU: đầu ngoái, cúi, lắc theo bước đi thì tranh vẫn đổi đúng lúc
+      HM.multiplyMatrices(H.matrixWorld, this.headRest).invert(); q3.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(HM); ax.copy(this.headAt); const az = Math.atan2(q3.x - ax.x, q3.z - ax.z) * 57.3, a = Math.abs(az), st = THREE.MathUtils.smoothstep, w = st(a, 38, 52) * (1 - st(a, 62, 84)); gocMay.value = az; 
       // tai và tròng mắt bên gần: dời và hẹp lại theo tranh sáu góc (mm đo trên lưới ở 40, 55, 87 độ)
       const t = a < 40.3 ? 0 : a < 54.7 ? (a - 40.3) / 14.4 : Math.min(2, 1 + (a - 54.7) / 32.3), at = q => q[Math.min(1, t | 0)] + (q[Math.min(1, t | 0) + 1] - q[Math.min(1, t | 0)]) * (t - Math.min(1, t | 0)), on = st(a, 14, 36) * (1 - st(a, 90, 102)), c = Math.cos(a / 57.3), s = Math.sin(a / 57.3), dh = at([18, 12.5, -2.5]), D = 8, e = az < 0 ? 'P' : 'T', eye = at([0.17, 0.4, 0.85]) * on;
       if (this.lipInk) this.lipInk.outlineWidthFactor = 0.0009 * (1 - st(a, 8, 16) + st(a, 64, 74)); if (this.longMieng) this.longMieng.visible = a > 62 && khepMieng.value < 1;
@@ -111,7 +144,7 @@ export class Heroine extends HeroineBody {
     const B = this.bones; for (const [s, k] of [['L', 1], ['R', -1]]) { this._aim(B[`${s}_UpperArm`], B[`${s}_Forearm`], [k * 0.15, -1, 0.02]); this._aim(B[`${s}_Forearm`], B[`${s}_Hand`], [k * 0.22, -1, 0.17]); this._aim(B[`${s}_Thigh`], B[`${s}_Calf`], [k * -0.012, -1, 0.01]); this._aim(B[`${s}_Calf`], B[`${s}_Foot`], [k * 0.004, -1, -0.045]); const f = B[`${s}_Foot`]; f.parent.getWorldQuaternion(q); this.root.getWorldQuaternion(q2); f.quaternion.copy(q.invert().multiply(q2)); }
   }
   update(dt) {
-    this.time += dt; this.face.restore(); this.anim.update(dt); if (this.pose) this._stand(); this.face.mood = 'neutral'; this.face.update(dt, null); this._mood(dt); this._blow(dt, this.anim.name);
+    this.time += dt; this.face.restore(); this.untuck(); this.anim.update(dt); if (this.pose) this._stand(); this.clear(dt, this.anim.name); this.face.mood = 'neutral'; this.face.update(dt, null); this._mood(dt); this._blow(dt, this.anim.name);
     this.root.updateMatrixWorld(true); this.cloth.floor = this.root.position.y; this.cloth.update(dt); this.cam.visible = this.anim.name === 'HPhoto'; if (this.cam.visible) { this.bones.L_Hand.getWorldPosition(this.cam.position); this.cam.position.add(this.bones.R_Hand.getWorldPosition(ax)).multiplyScalar(0.5); this.cam.position.y += 0.030; this.cam.position.z += 0.022; }
   }
   _mood(dt) {

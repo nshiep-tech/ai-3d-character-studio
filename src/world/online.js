@@ -28,7 +28,7 @@ export class WorldOnline extends Online {
       g.y = nav.floorAt(s.x, s.z, jumped ? 1e3 : g.y + 0.25); g.body.root.visible = d < SEE;
       g.body.face.speech = lv > 0.02 ? 1 : 0; g.body.face.level = Math.min(1, lv * 1.6);
       const bike = p.clip === 'SitBike', fy = this.a.stand(s.x, s.z, g.y); if (g.bike !== undefined && (!bike || g.bike !== p.slide)) { this.a.ride?.release(s.id); g.bike = undefined; } if (bike) { g.bike = p.slide; this.a.ride?.guest(p.slide, s.id, s.x, fy, s.z, s.heading, p.speed / 20 * 3.2, dt); }
-      if (d < SEE) g.body.mirror(dt, s.x, fy, s.z, s.heading, bike ? { clip: p.clip, clipSeq: p.clipSeq, once: p.once, speed: p.speed, mood: p.mood, slide: 0 } : p, d < 5 ? { position: me.bones.Head.getWorldPosition(this.eye ??= new THREE.Vector3()) } : null);
+      if (d < SEE) g.body.mirror(dt, s.x, fy, s.z, s.heading, bike ? { clip: p.clip, clipSeq: p.clipSeq, once: p.once, speed: p.speed, mood: p.mood, slide: 0 } : p, d < 5 ? { position: me.bones.Head.getWorldPosition(this.eye ??= new THREE.Vector3()) } : null); if (bike && d < SEE) this.a.ride?.pedal(p.slide, g.body);
       v.set(s.x, g.body.root.position.y + 1.85, s.z).project(camera); const on = d < TAG && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
       ui.tag(s.id, { name: p.displayName, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, on, talk: lv > 0.02, mic: p.voice >= VoiceState.Open, off: !p.connected });
     }

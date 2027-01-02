@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 const done = new WeakSet();
 /** Thế giới bật cờ này: ảnh đã nằm trên card thì bỏ bản sao trong bộ nhớ máy (mất card thì trang tự mở lại nên không cần giữ). */
 export const thrift = { on: false };
@@ -11,4 +12,11 @@ export function ownMips(t) {
   const im = t?.image; if (!im?.width || done.has(t) || t.mipmaps.length) return t; let w = im.width, h = im.height, src = im; const l = [im];
   try { const alpha = clear(im); while (w > 1 || h > 1) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); l.push(c); src = c; } } catch { return t; }
   done.add(t); t.mipmaps = l; t.generateMipmaps = false; t.needsUpdate = true; return freeAfter(t, l.slice(1));
+}
+/** Vẽ bằng canvas rồi nạp lên card dưới dạng dữ liệu thô. Trên iPhone, canvas nằm trong bộ nhớ đồ họa có lúc bị xóa trắng trước khi kịp nạp, làm nhà cửa đen kịt và cây mất lá;
+ *  dữ liệu thô nằm trong bộ nhớ máy nên không mất. Vẽ ra mà trống thì vẽ lại một lần. */
+export function bake(w, h, draw) {
+  let c, d = null; for (let n = 0; n < 2; n++) { c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); draw(g, w, h); try { d = g.getImageData(0, 0, w, h).data; } catch { d = null; } if (!d?.length) { d = null; break; } let on = false; for (let i = 3; i < d.length && !on; i += 4) on = d[i] > 0; if (on) break; }
+  if (!d) return freeAfter(new THREE.CanvasTexture(c), [c]); empty(c);
+  const t = new THREE.DataTexture(new Uint8Array(d.buffer, d.byteOffset, d.length), w, h); t.flipY = true; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.unpackAlignment = 4; t.needsUpdate = true; t.onUpdate = () => { if (thrift.on) t.image.data = null; }; return t;
 }

@@ -1,6 +1,6 @@
 // Chất liệu và hình kiểu hoạt hình vẽ tay: tô bóng phân nấc, tán lá, cỏ lay theo gió, nước lấp lánh. Tất cả sinh bằng code.
 import * as THREE from 'three';
-import { freeAfter } from '../core/Mips.js';
+import { bake } from '../core/Mips.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Thời gian chung cho gió, nước, hạt bay. */
@@ -32,10 +32,9 @@ export function toon(color, o = {}) {
 
 /** Vẽ một tấm ảnh bằng canvas làm texture. */
 export function paint(w, h, draw, { repeat = false } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = bake(w, h, draw); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return freeAfter(t, [c]);
+  return t;
 }
 
 /** Chùm lá (hoặc hoa) màu sáng để màu từng cây nhuộm lên. */

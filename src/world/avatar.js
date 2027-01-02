@@ -90,7 +90,7 @@ export class Avatar {
   _pose(dt, x, y, z, heading, look) {
     const p = this.root.position, dy = y - this.y, far = Math.hypot(x - p.x, z - p.z) > 0.6; this.y += dy * (Math.abs(dy) > 1 ? 1 : 1 - Math.exp(-dt * 16)); this.h = (this.h ?? 0) + (this.lift - (this.h ?? 0)) * (1 - Math.exp(-dt * 8)); this.heading = heading;
     p.set(x, this.y + this.h, z); this.root.rotation.set(0, heading, 0); const own = this.ward.now.who !== 'linh'; this.root.scale.setScalar(own && this.costume ? this.costume.size : 1);
-    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(QS.identity().slerp(r, 1 - 0.8 * this.sitW)); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin|HPhoto|HPeace|HShy)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); this._shoot(); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
+    this.face.restore(); if (this.stoop) { this.bent ??= ['Spine', 'Spine1', 'Neck'].map((n, i) => [this.bones[n], new THREE.Quaternion().setFromAxisAngle(v0.set(1, 0, 0), this.stoop * [0.75, 0.55, -0.7][i]), this.bones[n].quaternion.clone()]); for (const [b, , q] of this.bent) b.quaternion.copy(q); } this.her?.untuck(); this.anim.update(dt); if (this.stoop) for (const [b, r, q] of this.bent) { q.copy(b.quaternion); b.quaternion.multiply(QS.identity().slerp(r, 1 - 0.8 * this.sitW)); } for (const b of this.bells) b.visible = this.anim.name === 'Curl'; this.face.weight = /^(Look|Think|Bow|Yawn|Spin|HPhoto|HPeace|HShy)/.test(this.anim.name) ? 0 : 1; this.face.update(dt, look); this._cloth(dt, far); this._shoot(); if (own) this.costume?.update(dt, this.anim.name, this.sitW);
   }
   /** Tóc và váy lò xo; ngồi thì váy phủ lên đùi. */
   _cloth(dt, far) {
@@ -110,7 +110,7 @@ export class Avatar {
   /** Nữ chính: váy mô phỏng từng ly, tóc theo gió khi đi, chạy, đạp xe. */
   _hers(dt, far, w) {
     const h = this.her, p = this.root.position, was = this.at ??= p.clone(), d = v0.copy(p).sub(was), sp = d.length() / Math.max(dt, 1e-3); this.sitW = w; if (far) { this.asset.phys.reset(); h.cloth.reset(); } else if (sp > 2.6) h.cloth.carry(d.multiplyScalar(1 - 2.6 / sp)); was.copy(p);
-    h.time += dt; h._blow(dt, this.anim.name); this.root.updateMatrixWorld(true); h.cloth.floor = p.y; h.cloth.seat = w > 0.5 && /^Sit(Chair|Cabin|Desk|$)/.test(this.anim.name); h.cloth.update(dt);
+    h.time += dt; h.clear(dt, this.anim.name); h.cloth.saddle = this.anim.name === 'SitBike' ? this.root : null; h._blow(dt, this.anim.name); this.root.updateMatrixWorld(true); h.cloth.floor = p.y; h.cloth.seat = w > 0.5 && /^Sit(Chair|Cabin|Desk|$)/.test(this.anim.name); h.cloth.update(dt);
   }
   /** Tốc độ gửi đi: đi và chạy là m/s, còn lại là nhịp của clip. */
   get speed() { const a = this.anim; return (SPEED[a.name] ?? 1) * a.current.timeScale; }

@@ -1,5 +1,6 @@
 // Bộ dựng công trình: một tấm tranh vật liệu vẽ tay dùng chung, và bộ gom hình để mỗi khu chỉ còn một lưới.
 import * as THREE from 'three';
+import { bake } from '../core/Mips.js';
 import { rng, rampTexture, paint, cloudShade, uTime } from './anime.js';
 import { LITE, SMALL } from './quality.js';
 
@@ -45,7 +46,7 @@ function cell(g, name, glow) {
   if (name === 'lantern') { const d = g.createLinearGradient(0, 0, S, 0); d.addColorStop(0, glow ? '#a9b0c4' : '#d5d6dd'); d.addColorStop(0.5, glow ? '#ffffff' : '#fbfaf6'); d.addColorStop(1, glow ? '#a9b0c4' : '#d5d6dd'); g.fillStyle = d; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(40,40,60,.4)'; for (let y = 16; y < S; y += 32) g.fillRect(0, y, S, 5); R(glow ? '#0c0c14' : '#2b2a38', 0, 0, S, 18); R(glow ? '#0c0c14' : '#2b2a38', 0, S - 18, S, 18); }
   if (name === 'shutter') { R('#d6dbe6', 0, 0, S, S); for (let y = 0; y < 16; y++) R('#aab2c6', 0, y * 16, S, 4); line(2, 2, 252, 252, 5); }
 }
-const sheet = glow => { const c = document.createElement('canvas'); c.width = c.height = S * N * (LITE ? 0.5 : SMALL ? 0.75 : 1); const g = c.getContext('2d'); g.scale(c.width / S / N, c.width / S / N); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const sheet = glow => { const w = S * N * (LITE ? 0.5 : SMALL ? 0.75 : 1), t = bake(w, w, g => { g.scale(w / S / N, w / S / N); CELLS.forEach((n, i) => { g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); cell(g, n, glow); g.restore(); }); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 let shared;
 /** Vật liệu chung cho mọi công trình; emissiveIntensity bật dần khi trời tối. */
