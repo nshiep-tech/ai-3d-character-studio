@@ -1,0 +1,209 @@
+# Nắn mặt và vẽ lại mắt, mày, môi của nữ chính theo bản vẽ mái tóc đã duyệt (ba hướng, 1536x1024, 1 điểm ảnh = 0,68 mm).
+# Chạy sau build.py: python guong.py vào.glb ra.glb   (cần numpy, scipy, pillow)
+import sys,os,io,json,struct,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from glb import Glb; from PIL import Image,ImageDraw,ImageFilter
+from scipy.interpolate import RBFInterpolator,LinearNDInterpolator,PchipInterpolator
+IN,OUT=sys.argv[1:3]; g=Glb(IN); j=g.j; S=.00068; CX=277.
+assert not j['asset'].get('extras',{}).get('guong'),'tệp này đã nắn rồi, hãy dùng tệp của build.py'
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
+ix={m['name']:i for i,m in enumerate(j['meshes'])}; D={n:g.part(ix[n]) for n in ('face','eyewhite','mouth','iris','eyehi','eyeline','lash','brow')}
+px=lambda P:CX-np.abs(P[...,0])/S; py=lambda P:406-(P[...,1]-1.411)/S   # mọi phép nắn tính trên nửa mặt bên trái ảnh rồi lấy đối xứng
+cat=lambda *c:np.array(c,float)
+def curve(pts,n): # đường cong mềm qua các điểm
+    p=np.array(pts,float); t=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; f=PchipInterpolator(t,p); return f(np.linspace(0,t[-1],n))
+# ---- số đo trên lưới của ảnh mẫu (mắt bên trái ảnh)
+LID=[(186,284),(190,277.5),(199,273.5),(214,271.5),(229,272),(237,275.5),(243,287)]       # mép trên lòng mắt, từ đuôi vào đầu mắt
+LOW=[(186,284),(190,291.5),(198,299.5),(208,305),(219,307),(231,304.5),(239,297.5),(243,287)]
+IRIS=(219.3,288.3,18.2,20.2)                                                              # tâm, nửa rộng, nửa cao
+MOUTH=lambda x:363.2-4.0*np.abs((x-CX)/18.5)**2
+JAW=PchipInterpolator([250,290,310,330,340,350,360,366,372,378,384,390,396,402,406],[100,94,92,88.5,85,79.5,72.5,67.5,60.5,52.5,43.5,33.5,22.5,10.5,1.6])
+# ---- mép hở của mặt: hai mắt và khe miệng
+F=D['face']; P=F['P'].copy()
+def unpull(P): Q=P.copy(); Q[:,2]+=.28*np.maximum(np.abs(P[:,0])-.011,0)*ss(-.005,.045,P[:,2])*ss(1.418,1.468,P[:,1]); return Q # mắt và má ra trước như hình nghiêng mới
+key={}; idx=np.array([key.setdefault(tuple(np.round(p,5)),len(key)) for p in P]); U=np.zeros((len(key),3)); U[idx]=P; C={}
+for t in idx[F['I']]:
+    for a,b in ((0,1),(1,2),(2,0)): e=tuple(sorted((t[a],t[b]))); C[e]=C.get(e,0)+1
+adj={}
+for (a,b),c in C.items():
+    if c==1: adj.setdefault(a,[]).append(b); adj.setdefault(b,[]).append(a)
+seen=set(); loops=[]
+for s in adj:
+    if s in seen: continue
+    st=[s]; L=[]
+    while st:
+        q=st.pop()
+        if q in seen: continue
+        seen.add(q); L.append(q); st+=adj[q]
+    loops.append(L)
+eye=next(L for L in loops if len(L)==24 and U[L][:,0].max()<0); lips=next(L for L in loops if len(L)==32); q=U[eye]; X,Y=px(q),py(q)
+o,i_=X.argmin(),X.argmax(); up=Y<np.interp(X,[X[o],X[i_]],[Y[o],Y[i_]])+1e-6; T=np.zeros((len(eye),2))
+for m,cv in ((up,LID),(~up,LOW)):
+    k=np.where(m|(np.arange(len(eye))==o)|(np.arange(len(eye))==i_))[0]; k=k[np.argsort(X[k])]; d=np.r_[0,np.cumsum(np.hypot(np.diff(X[k]),np.diff(Y[k])))]; c=curve(cv,200); T[k]=np.stack([np.interp(d/d[-1],np.linspace(0,1,200),c[:,a]) for a in (0,1)],1)
+H=[(X[a],Y[a],*T[a]) for a in range(len(eye))]; m=U[lips]; mx,my=px(m),py(m); mk=18.5/(CX-mx.min())
+for x,y in zip(mx,my): X2=CX+(x-CX)*mk; H.append((x,y,X2,MOUTH(X2)+(y-my.mean())*.3))
+mcy=my.mean(); H+=[(x,mcy+6,CX+(x-CX)*.85,MOUTH(CX+(x-CX)*.85)+5.5) for x in (262,270,277)]+[(x,mcy-8,CX+(x-CX)*.9,mcy+1) for x in (262,270,277)]
+H+=[(x,y,x,y) for x,y in [(277,318),(270,318),(262,318),(277,290),(262,290),(258,270),(277,265),(277,240),(240,225),(200,225),(165,235),(150,260),(150,300),(165,330),(175,300),(160,280),(200,330),(225,328),(245,328),(205,352),(225,372),(250,388),(277,395),(277,404),(250,360),(232,350),(150,200),(200,190),(277,190)]]
+H=np.array(H); M=H[H[:,0]<276.5].copy(); M[:,0]=554-M[:,0]; M[:,2]=554-M[:,2]; H=np.r_[H,M]; _,k=np.unique(np.round(H[:,:2],2),axis=0,return_index=True); H=H[k]; RB=RBFInterpolator(H[:,:2],H[:,2:]-H[:,:2],kernel='thin_plate_spline',smoothing=.5)
+P1=unpull(P); fr=(P1[:,2]>-.005)&(np.abs(P1[:,0])<.085); q=P1[fr]; q=np.r_[q,q*[-1,1,1]]; Zs=LinearNDInterpolator(np.c_[px(P1[fr]),py(P1[fr])],P1[fr][:,2])
+def surf(x,y): z=Zs(np.minimum(x,CX-.01),y); return z
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+def ear(T): # tai là các mảnh ảnh rời nằm ở bốn góc
+    I=F['I']; n=len(T); c=connected_components(coo_matrix((np.ones(len(I)*2),(np.r_[I[:,0],I[:,1]],np.r_[I[:,1],I[:,2]])),(n,n)),False)[1]; o=np.zeros(n,bool)
+    for k in range(c.max()+1): m=c==k; u,v=T[m].mean(0); o|=m&(abs(u-.5)>.25)&(abs(v-.5)>.25)
+    return o
+KJ=KR=None
+def warp(P,jaw=True):
+    Q=unpull(P); x,y=px(Q),py(Q); w=ss(-.01,.02,Q[:,2])*(1-ss(408,420,y)); d=RB(np.c_[x,y])*w[:,None]; d[:,0]*=ss(0,2,CX-x); x2,y2=x+d[:,0],y+d[:,1]
+    we=w*ss(6,16,CX-x)*ss(320,308,y)*ss(232,246,y); z0,z1=surf(x,y),surf(x2,y2); dz=np.where(np.isnan(z0)|np.isnan(z1),0,np.nan_to_num(z1)-np.nan_to_num(z0)); Q[:,2]+=dz*we
+    r=CX-x2
+    if jaw and KJ is not None: y3=np.clip(y2,250,406); q=ss(-.02,.022,Q[:,2]); r=r*(1+(KJ(y3)*q+KR(y3)*(1-q)-1)*ss(308,324,y2)) # phía sau hàm không hẹp hơn cổ
+    Q[:,2]-=.014*ss(226,165,y)*ss(.0,.05,Q[:,2])   # trán lùi vào để mái tóc ôm sát mà không chạm
+    Q[:,2]-=.0035*ss(372,398,y2)*ss(.03,.06,Q[:,2]); Q[:,0]=np.where(P[:,0]<0,-1,1)*r*S; Q[:,1]=1.411+(406-y2)*S; return Q
+F1=warp(P,False); e_=ear(F['T']); I=F['I'][~e_[F['I']].any(1)]
+def half(y):
+    t=np.stack([px(F1),py(F1),F1[:,2]],1)[I]; o=[0]
+    for a,b in ((0,1),(1,2),(2,0)): p,q=t[:,a],t[:,b]; m=(p[:,1]>y)!=(q[:,1]>y); r=p[m]+(q[m]-p[m])*((y-p[m,1])/(q[m,1]-p[m,1]))[:,None]; o+=list(CX-r[r[:,2]>-.002][:,0])
+    return max(o)
+ys=np.arange(312,406,3.); hw=np.array([half(y) for y in ys]); print('nửa mặt cũ',hw.round()[::4],'mẫu',JAW(ys).round()[::4]); kk=np.clip(JAW(ys)/hw,.2,1.25); k2=np.clip(np.maximum(JAW(ys),50)/hw,.5,1.); KJ=PchipInterpolator(np.r_[250,ys,406.1],np.r_[1,kk,kk[-1]]); KR=PchipInterpolator(np.r_[250,ys,406.1],np.r_[1,k2,k2[-1]])
+for _ in range(8): # đo lại đường viền sau khi nắn rồi chỉnh tiếp, tới khi trùng bản vẽ
+    F1=warp(P); got=np.array([half(y) for y in ys]); kk=np.clip(kk*(1+.7*ss(328,338,ys)*(JAW(ys)/np.maximum(got,1)-1)),.2,1.5); kk=np.r_[kk[0],(kk[:-2]+4*kk[1:-1]+kk[2:])/6,kk[-1]]; KJ=PchipInterpolator(np.r_[250,ys,406.1],np.r_[1,kk,kk[-1]])
+print('lệch đường hàm (điểm ảnh)',(got-JAW(ys)).round(1))
+# các đỉnh nằm đúng trên đường viền khi nhìn thẳng: kéo về đúng đường cằm của bản vẽ để nét viền liền một mạch
+F1=warp(P); T3=F1[F['I']]; fz=np.cross(T3[:,1]-T3[:,0],T3[:,2]-T3[:,0])[:,2]>0; fa,ba=np.zeros(len(key),bool),np.zeros(len(key),bool); ok=~e_[F['I']].any(1); fa[idx[F['I'][fz&ok]].ravel()]=1; ba[idx[F['I'][~fz&ok]].ravel()]=1
+yy=py(F1); near_=np.abs(CX-px(F1)-JAW(np.clip(yy,250,406))); sil=(fa&ba)[idx]&(yy>345)&(yy<406.5)&(near_<9)&(np.abs(F1[:,0])>1e-4); zf=np.array([F1[sil&(np.abs(yy-y)<6),2].max() if (sil&(np.abs(yy-y)<6)).any() else 9 for y in yy]); SNAP=np.where(sil,np.sign(F1[:,0])*np.maximum(0,JAW(np.clip(yy,250,406))-3*ss(.002,.005,zf-F1[:,2])*ss(376,392,yy))*S-F1[:,0],0); print('đỉnh viền hàm',sil.sum())
+# gáy phía sau hàm thu vào sau đường má, không lộ ra khi nhìn thẳng
+B_=g.part(ix['body']); BP=B_['P'].copy(); by=py(BP); bl=(48+ss(382,325,by)*24)*S; k=(by<400)&(by>200); BP[k,0]=np.sign(BP[k,0])*np.minimum(np.abs(BP[k,0]),bl[k]); j['meshes'][ix['body']]['primitives'][0]['_P']=BP
+def both(d,fn): P=fn(d['P']); d['M']={n:fn(d['P']+v)-P for n,v in d['M'].items() if n not in ('NGHIENG','NG_K','NG_M')}; d['P']=P
+def face(P):
+    Q=warp(P); Q[:,0]+=SNAP; E=P.copy(); E[:,1]=1.411+(406-(py(P)*.83+38.6))*S; E[:,2]+=.013; E[:,0]*=.985; Q[e_]=E[e_]; return Q
+both(F,face); both(D['mouth'],warp); both(D['eyewhite'],warp)
+# ---- tròng mắt: đặt thẳng theo số đo, nằm trên mặt lòng trắng
+W=D['eyewhite']; wx,wy=px(W['P']),py(W['P']); A=lambda x,y:np.stack([x*0+1,x,y,x*x,x*y,y*y],-1); sc=lambda x,y:((x-215)/20,(y-288)/20); f_=W['P'][:,2]>np.median(W['P'][:,2])-.02; co=np.linalg.lstsq(A(*sc(wx,wy))[f_],W['P'][f_,2],rcond=None)[0]; Zw=lambda x,y:A(*sc(x,y))@co
+im=np.asarray(g.image('iris'))[...,3]; h_,w_=im.shape; q=np.argwhere(im[:,:w_//2]>128); (v0,u0),(v1,u1)=q.min(0),q.max(0); uc,vc,uh,vh=(u0+u1)/2/w_,(v0+v1)/2/h_,(u1-u0)/2/w_,(v1-v0)/2/h_
+for n,lift in (('iris',.0006),('eyehi',.0009)):
+    d=D[n]; L=d['P'][:,0]<0; u=np.where(L,d['T'][:,0],d['T'][:,0]-.5); 
+    sg=(u-uc)/uh*np.where(L,1,-1); both(d,warp); x=IRIS[0]+sg*IRIS[2]; y=IRIS[1]+(d['T'][:,1]-vc)/vh*IRIS[3]; d['P']=np.stack([np.where(L,-1,1)*(CX-x)*S,1.411+(406-y)*S,Zw(x,y)+lift],1)
+    for k in d['M']: d['M'][k]*=[.9,.8,1]
+# ---- mi mắt: một tấm mềm phủ quanh mắt, tranh vẽ riêng; khi nhắm, phần trên mép mi đi theo mi trên
+GX,GY=(166,256),(250,314); gx,gy=np.meshgrid(np.linspace(*GX,25),np.linspace(*GY,19)); gx,gy=gx.ravel(),gy.ravel(); lid=curve(LID,60); low=curve(LOW,60)
+q=F['P'][:,0]<0; fp=F['P'][q]; fl=fp[:,2]>.0; Zn=LinearNDInterpolator(np.c_[px(fp[fl]),py(fp[fl])],fp[fl][:,2]); gz=np.nan_to_num(Zn(gx,gy),nan=.04)
+in_=(gy>np.interp(gx,lid[:,0],lid[:,1]))&(gy<np.interp(gx,low[:,0],low[:,1]))&(gx>186)&(gx<243); gz=np.where(in_,np.maximum(gz,Zw(gx,gy)+.0016),gz)
+Gz=gz.reshape(19,25)
+for _ in range(2): Gz=np.maximum(Gz,(np.roll(Gz,1,0)+np.roll(Gz,-1,0)+np.roll(Gz,1,1)+np.roll(Gz,-1,1))/4)
+gz=Gz.ravel()+.0011+.0012*ss(267,262,gy); lp=D['face']['P']; near=[a for a in range(len(lp)) if idx[a] in set(eye)]; E=lp[near]; ex,ey=px(E),py(E); upv=ey<np.interp(ex,[186,243],[284,287])+.5
+N=len(gx); B=np.stack([-(CX-gx)*S,1.411+(406-gy)*S,gz],1); LP=np.r_[B,B*[-1,1,1]]; LM={}
+for n,v in F['M'].items():
+    v=v[near]; 
+    if np.abs(v).max()<1e-5: continue
+    def line(m): k=np.where(m)[0]; k=k[np.argsort(ex[k])]; return np.stack([np.interp(gx,ex[k],v[k,a]) for a in range(3)],1)
+    U_,L_=line(upv),line(~upv); t=ss(0,1,(gy-np.interp(gx,lid[:,0],lid[:,1]))/np.maximum(3,np.interp(gx,low[:,0],low[:,1])-np.interp(gx,lid[:,0],lid[:,1])))[:,None]; f=(ss(168,182,gx)*ss(255,246,gx)*ss(246,262,gy))[:,None]; d=(U_*(1-t)+L_*t)*f; d[:,2]=np.maximum(d[:,2],0)+.0008*(np.abs(d[:,1])>.002); LM[n]=np.r_[d,d*[-1,1,1]]
+li=np.array([(a,b,c) for r in range(18) for s in range(24) for a,b,c in ((r*25+s,r*25+s+25,r*25+s+1),(r*25+s+1,r*25+s+25,r*25+s+26))]); uv=np.stack([(gx-GX[0])/(GX[1]-GX[0]),(gy-GY[0])/(GY[1]-GY[0])],1)
+d=D['lash']; d.update(P=LP,M=LM,I=np.r_[li,li[:,::-1]+N],T=np.r_[uv,uv],N=np.tile([0,0,1.],(2*N,1)),J=np.tile(d['J'][0],(2*N,1)),W=np.tile([1,0,0,0],(2*N,1)))
+K=8; L_=Image.new('RGBA',((GX[1]-GX[0])*K*2,(GY[1]-GY[0])*K*2),(60,31,39,0)); dr=ImageDraw.Draw(L_); Q=lambda p:[((x-GX[0])*K*2,(y-GY[0])*K*2) for x,y in p]
+def brush(pts,w0,w1,col,n=60): # nét bút thuôn hai đầu
+    c=np.array(Q(curve(pts,n))); 
+    for a,(x,y) in enumerate(c): t=a/(n-1); r=(w0+(w1-w0)*t)*K*(np.sin(np.pi*np.clip(t,.04,.96))**.45 if w0>.0 else t); dr.ellipse((x-r,y-r,x+r,y+r),fill=col)
+dark,red,brown=(50,24,33,255),(122,48,56,255),(74,40,42,255)
+dr.polygon(Q(list(curve([(175,282.5),(182,282.5),(187.5,283.5)],12))+list(curve([(187.5,283.5),(190,291),(197.5,299.8)],20))+list(curve([(197.5,299.8),(188,294),(181,288),(175,282.5)],20))),fill=red)
+top=[(173.5,281.5),(181,276),(190,269.5),(201,265.8),(214,264.2),(226,265.6),(236,269.2),(243,275.5),(248.5,284.5)]; bot=[(248.5,284.5),(243.2,283),(237,275.8),(229,272.4),(214,271.9),(199,274),(190,278.3),(186.5,284.2),(181,283.4),(173.5,281.5)]
+dr.polygon(Q(list(curve(top,80))+list(curve(bot,80))),fill=dark)
+for a in ([(194,269),(186,270.5),(179.5,274.2)],[(188,273),(182,275),(177,278.6)],[(204,266),(196,265.5),(188.5,267.8)],[(238,270.5),(244,275),(247.5,281)],[(241,274),(247,279.5),(251.5,287.3)],[(232,267.3),(239,269.8),(245,275)]): brush(a,1.5,.35,dark)
+brush([(199,263.6),(209,260.6),(220,260),(232,262),(243,267.2)],.7,.7,(126,76,70,230)); brush([(191,292.5),(197,299.6),(207,305.6),(219,307.6),(230,305.4)],.3,.5,(120,66,70,150))
+for a in ([(201.5,302.5),(200.8,305.2)],[(206.5,305.2),(206,308)],[(210.5,306.4),(213,308.3)],[(226,306.6),(231,305.2)]): brush(a,.6,.3,dark,16)
+L_=L_.resize((L_.width//2,L_.height//2),Image.LANCZOS); a=np.asarray(L_).copy(); rgb=Image.fromarray(a[...,:3]); al=a[...,3]
+# màu loang ra ngoài nét để mép không viền lạ
+bl=np.asarray(Image.fromarray((a[...,:3]*(al[...,None]/255.)).astype('uint8')).filter(ImageFilter.GaussianBlur(6))).astype(float); ba=np.asarray(Image.fromarray(al).filter(ImageFilter.GaussianBlur(6))).astype(float)/255; fill=np.where(ba[...,None]>.01,bl/np.maximum(ba[...,None],.01),[50,24,33]); k=(al/255.)[...,None]; LASH=Image.fromarray(np.dstack([np.clip(a[...,:3]*k+fill*(1-k),0,255),al]).astype('uint8'))
+# ---- khi mi khép, tròng và lòng trắng lùi vào trong theo đúng độ khép của từng bên, không lộ qua mi
+ue=[a for a in near if py(lp[a:a+1])[0]<np.interp(px(lp[a:a+1])[0],[186,243],[284,287])-4]
+for n,v in F['M'].items():
+    for sd in (-1,1):
+        q=[a for a in range(len(F['P'])) if idx[a] in set(idx[ue])] if sd<0 else [int(np.argmin(np.abs(F['P']-F['P'][a]*[-1,1,1]).sum(1))) for a in ue]
+        c=float(np.clip(-v[q][:,1].mean()/(22*S),0,1))
+        if c<.25: continue
+        for o_ in ('iris','eyehi','eyewhite'): d=D[o_]; w_s=d['P'][:,0]*sd>0; d['M'].setdefault(n,np.zeros_like(d['P'])); d['M'][n]=d['M'][n]+np.outer(w_s,[0,0,-.016*c])
+        print('khép',n,sd,round(c,2),end='; ')
+print()
+# ---- tranh tròng mắt
+R=512; yy,xx=np.mgrid[0:R,0:R]; u=(xx+.5)/R*2-1; v=(yy+.5)/R*2-1; r=np.hypot(u,v); hexc=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
+mix=lambda a,b,t:a+(b-a)*np.clip(t,0,1)[...,None]; stops=[(-1,'#3f1747'),(-.55,'#5d2160'),(-.15,'#8a2a68'),(.15,'#b53c74'),(.45,'#dc5f92'),(.75,'#f38fb2'),(1,'#f7a9c0')]; col=np.stack([np.interp(v+.10*np.abs(u),[s[0] for s in stops],[hexc(s[1])[c] for s in stops]) for c in range(3)],-1)
+ang=np.arctan2(u,v); col=mix(col,hexc('#f9a8c4'),.32*ss(.35,.7,r)*ss(.95,.8,r)*ss(-.1,.4,v)*(.5+.5*np.sin(ang*17))); col=mix(col,hexc('#7c2462'),.55*ss(.62,.30,np.hypot(u/.62,(v+.02)/.72))); col=mix(col,hexc('#2b0f2e'),ss(1.06,.90,np.hypot(u/.27,(v+.03)/.36))); col=mix(col,hexc('#8a2a68'),.6*np.exp(-((np.hypot(u/.27,(v+.03)/.36)-1.25)/.12)**2)*ss(-.3,.3,v)); col=mix(col,hexc('#351338'),ss(.84,.97,r+.05*ss(.2,-.8,v))); col=mix(col,hexc('#4a1a4c'),.55*ss(-.35,-.95,v))
+blob=lambda x,y,a,b,e=.12:ss(1+e,1-e,np.hypot((u-x)/a,(v-y)/b)); col=mix(col,hexc('#f6c3d6'),.75*blob(.02,.66,.34,.13,.5)); col=mix(col,hexc('#ffd9e6'),.85*blob(.60,.16,.10,.035,.3)); col=mix(col,hexc('#ffd0e0'),.7*blob(-.50,.34,.07,.12,.4)); col=mix(col,hexc('#ffffff'),blob(-.40,-.47,.19,.165)); col=mix(col,hexc('#ffffff'),.9*blob(.0,-.28,.055,.05,.3))
+al=ss(1.0,.965,r)*255; IR=Image.new('RGBA',(w_,h_),(53,19,56,0)); sz=(int(round(2*uh*w_)),int(round(2*vh*h_))); e=Image.fromarray(np.dstack([col,al]).clip(0,255).astype('uint8')).resize(sz,Image.LANCZOS)
+for o_ in (0,w_//2): IR.paste(e,(int(round((uc-uh)*w_))+o_,int(round((vc-vh)*h_))))
+# ---- da mặt: nền đào trơn, vệt mũi, đường môi; vẽ theo vị trí trên mặt
+def bake(d,w,h): # bản đồ (px,py) cho từng điểm của ảnh
+    O=np.full((h,w,3),np.nan); T_=d['T']*[w,h]; X=CX+d['P'][:,0]/S; Y=py(d['P']); Z=d['P'][:,2]
+    for t in d['I']:
+        p=T_[t]; a,b=np.floor(p.min(0)-1).astype(int).clip(0),np.ceil(p.max(0)+1).astype(int); b=np.minimum(b,[w-1,h-1]); gx_,gy_=np.meshgrid(np.arange(a[0],b[0]+1)+.5,np.arange(a[1],b[1]+1)+.5); dt=(p[1,1]-p[2,1])*(p[0,0]-p[2,0])+(p[2,0]-p[1,0])*(p[0,1]-p[2,1])
+        if abs(dt)<1e-9: continue
+        l0=((p[1,1]-p[2,1])*(gx_-p[2,0])+(p[2,0]-p[1,0])*(gy_-p[2,1]))/dt; l1=((p[2,1]-p[0,1])*(gx_-p[2,0])+(p[0,0]-p[2,0])*(gy_-p[2,1]))/dt; l2=1-l0-l1; k=(l0>-.06)&(l1>-.06)&(l2>-.06); yy_,xx_=np.where(k); q=np.stack([l0[k],l1[k],l2[k]],1); O[yy_+a[1],xx_+a[0]]=np.stack([q@X[t],q@Y[t],q@Z[t]],1)
+    return O
+old=np.asarray(g.image('face').convert('RGB').resize((2048,2048),Image.LANCZOS)).astype(float); O=bake(F,2048,2048); skin=hexc('#fdd5c0'); tex=np.tile(skin,(2048,2048,1)); gray=old@[.3,.59,.11]; vv,uu=np.mgrid[0:2048,0:2048]/2048.; em=((uu<.25)|(uu>.75))&((vv<.16)|(vv>.87)); tex[em]=mix(hexc('#e39c8c'),skin,ss(165,212,gray))[em]
+X,Y,Z=np.nan_to_num(O[...,0],nan=-999),np.nan_to_num(O[...,1],nan=-999),np.nan_to_num(O[...,2]); f=(~em)&(Z>.03); ax=np.abs(X-CX)
+def dab(c,k): tex[:]=mix(tex,hexc(c),k*f)
+dab('#f8bfae',.38*np.exp(-((ax-58)/15)**2-((Y-322)/9)**2)); dab('#fff0df',.75*ss(1.25,.7,np.abs(X-CX+1)/4.2+np.abs(Y-321)/6.5)); dab('#8c4f48',.9*ss(.95,.45,np.abs(X-CX-1.2))*ss(327.5,329,Y)*ss(335,333,Y))
+ml=np.abs(Y-MOUTH(X)); dab('#c4756c',.85*ss(1.05,.35,ml)*ss(18.6,17.4,ax)); dab('#4d2a2c',.95*ss(1.0,.4,ml)*ss(9,15.5,ax)*ss(18.9,18.,ax)); dab('#f0a79a',.35*np.exp(-((Y-MOUTH(X)-5)/2.2)**2)*ss(10,3,ax)); dab('#f4b9a4',.45*ss(.0,1,(Y-392)/18)*0)
+dab('#ffd8c0',.6*ss(325,385,Y))
+FACE=Image.fromarray(tex.clip(0,255).astype('uint8'))
+bo=g.image('body').convert('RGB'); O=bake(dict(P=BP,T=B_['T'],I=B_['I']),*bo.size); bt=np.asarray(bo).astype(float); X=np.nan_to_num(O[...,0],nan=-999); Y=np.nan_to_num(O[...,1],nan=999); k=(np.abs(X-CX)<80)*ss(462,425,Y)*ss(-.07,-.05,np.nan_to_num(O[...,2],nan=-1)); BODY=Image.fromarray(mix(bt,hexc('#f1bdb6'),k).clip(0,255).astype('uint8')) # bóng cằm trên cổ
+# ---- mày: nét mảnh
+d=D['brow']; x0,y0=px(d['P']),py(d['P']); 
+def brow(P): Q=unpull(P); x,y=px(Q)+12,py(Q)+15; z=surf(x,y); Q[:,2]=np.where(np.isnan(z),Q[:,2],np.nan_to_num(z)+.0016); Q[:,0]=np.where(P[:,0]<0,-1,1)*(CX-x)*S; Q[:,1]=1.411+(406-y)*S; return Q
+both(d,brow); O=bake(d,1024,256); X=np.nan_to_num(O[...,0],nan=-999); Y=np.nan_to_num(O[...,1],nan=-999); X=np.where(X>CX,554-X,X); bc=PchipInterpolator([191,200,211,223,236,250],[241.5,238.2,236,235.6,237.4,242.2]); wd=np.interp(X,[190,200,225,243,250.5],[.15,.75,1.25,.95,.1]); al=ss(1.15,.75,np.abs(Y-bc(np.clip(X,191,250)))/np.maximum(wd,.05))*(X>190)*(X<250.6)*255; BROW=Image.fromarray(np.dstack([np.tile([66,38,40],(256,1024,1)),al]).astype('uint8'))
+# ---- hoa cài cũ bỏ đi (hoa mới dựng cùng mái tóc); tấm viền mắt cũ thôi dùng
+G=g.part(ix['gear']); keep=~(G['P'][G['I']][:,:,1].min(1)>1.45); D['gear']=dict(I=G['I'][keep],only=True); D['eyeline']['I']=D['eyeline']['I'][:1]; D['eyeline'].update(only=True)
+# ---- ghi lại: chỉ thay phần đã đổi, bỏ dữ liệu thừa
+new=[]
+def view(b): j['bufferViews'].append({'buffer':0,'_b':bytes(b)}); return len(j['bufferViews'])-1
+def acc(a,ty,ct,norm=False,mm=False):
+    o={'bufferView':view(np.ascontiguousarray(a).tobytes()),'componentType':ct,'count':len(a),'type':ty}
+    if norm: o['normalized']=True
+    if mm: o['min'],o['max']=a.min(0).tolist(),a.max(0).tolist()
+    j['accessors'].append(o); return len(j['accessors'])-1
+def thin(a): # biến hình: chỉ ghi các đỉnh có dời
+    a=a.astype(np.float32); k=np.where(np.abs(a).max(1)>2e-5)[0]; k=k if len(k) else np.array([0]); o={'componentType':5126,'count':len(a),'type':'VEC3','sparse':{'count':len(k),'indices':{'bufferView':view(k.astype(np.uint16).tobytes()),'componentType':5123},'values':{'bufferView':view(a[k].tobytes())}},'min':np.minimum(a[k].min(0),0).tolist(),'max':np.maximum(a[k].max(0),0).tolist()}; j['accessors'].append(o); return len(j['accessors'])-1
+_p=j['meshes'][ix['body']]['primitives'][0]; _p['attributes']['POSITION']=acc(_p.pop('_P').astype(np.float32),'VEC3',5126,mm=True)
+for n,d in D.items():
+    m=j['meshes'][ix[n]]; p=m['primitives'][0]
+    p['indices']=acc(d['I'].astype(np.uint16).reshape(-1,1),'SCALAR',5123)
+    if d.get('only'): continue
+    a=p['attributes']; a['POSITION']=acc(d['P'].astype(np.float32),'VEC3',5126,mm=True)
+    if n=='lash': a['NORMAL']=acc(d['N'].astype(np.float32),'VEC3',5126); a['TEXCOORD_0']=acc(d['T'].astype(np.float32),'VEC2',5126); a['JOINTS_0']=acc(d['J'].astype(np.uint16),'VEC4',5123); a['WEIGHTS_0']=acc(d['W'].astype(np.float32),'VEC4',5126)
+    m.setdefault('extras',{})['targetNames']=list(d['M']); p['targets']=[{'POSITION':thin(v)} for v in d['M'].values()]
+    if 'weights' in m: m['weights']=[0]*len(d['M'])
+small=Image.new('RGBA',(8,8),(0,0,0,0))
+for n,im_ in dict(body=BODY,lash=LASH,iris=IR,face=FACE,brow=BROW,eyeline=small,eyehi=small,bangp=small,bangt=small).items():
+    k=next(x for x in j['images'] if x.get('name')==n); b=io.BytesIO(); im_.save(b,'WEBP',quality=92,method=6,exact=True); k['bufferView']=view(b.getvalue())
+used=set()
+def ref(o):
+    if isinstance(o,dict):
+        if 'bufferView' in o: used.add(o['bufferView'])
+        for v in o.values(): ref(v)
+    elif isinstance(o,list):
+        for v in o: ref(v)
+live=set()
+for m in j['meshes']:
+    for p in m['primitives']: live|=set(p['attributes'].values())|({p['indices']} if 'indices' in p else set())|{v for t in p.get('targets',[]) for v in t.values()}
+for s in j['skins']: live.add(s['inverseBindMatrices'])
+for a in j['animations']:
+    for s in a['samplers']: live|={s['input'],s['output']}
+live=sorted(live); am={a:i for i,a in enumerate(live)}; A_=[j['accessors'][a] for a in live]; ref(A_); ref(j['images']); BB=bytearray(); vm={}; VV=[]
+for v in sorted(used):
+    o=j['bufferViews'][v]; b=o.pop('_b',None); b=g.view(v)[0] if b is None else b; BB+=b'\0'*(-len(BB)%4); vm[v]=len(VV); n={k:o[k] for k in ('byteStride','target') if k in o}; VV.append({'buffer':0,'byteOffset':len(BB),'byteLength':len(b),**n}); BB+=b
+def fix(o):
+    if isinstance(o,dict):
+        if 'bufferView' in o: o['bufferView']=vm[o['bufferView']]
+        for v in o.values(): fix(v)
+    elif isinstance(o,list):
+        for v in o: fix(v)
+fix(A_); fix(j['images'])
+for m in j['meshes']:
+    for p in m['primitives']:
+        p['attributes']={k:am[v] for k,v in p['attributes'].items()}
+        if 'indices' in p: p['indices']=am[p['indices']]
+        if 'targets' in p: p['targets']=[{k:am[v] for k,v in t.items()} for t in p['targets']]
+for s in j['skins']: s['inverseBindMatrices']=am[s['inverseBindMatrices']]
+for a in j['animations']:
+    for s in a['samplers']: s['input'],s['output']=am[s['input']],am[s['output']]
+BB+=b'\0'*(-len(BB)%4); j['accessors'],j['bufferViews'],j['buffers']=A_,VV,[{'byteLength':len(BB)}]; j['asset'].setdefault('extras',{})['guong']=1; js=json.dumps(j,separators=(',',':'),ensure_ascii=False).encode(); js+=b' '*(-len(js)%4)
+open(OUT,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(BB))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(BB),0x004E4942)+bytes(BB)); print('MB',round(os.path.getsize(OUT)/1e6,2))

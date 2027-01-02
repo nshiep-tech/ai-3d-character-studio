@@ -7,15 +7,14 @@ import { addMoves } from '../world/moves.js';
 import { addHeroineMoves, makeCamera } from './moves.js';
 import { Skirt } from './skirt.js';
 import { strands, fringe, GIO } from './strands.js';
-import { bangMaterial } from './clumps.js';
 /** Gió ngoài trời, dùng chung cho mọi nhân vật: hướng trong thế giới và sức gió 0..1. Trong nhà thì k = 0. */
 export const AIR = { x: 0.35, z: -0.94, k: 0 };
 /** Gió tại một thời điểm: thổi từng cơn, lúc mạnh lúc lơi. */
 export const gale = t => AIR.k * (0.5 + 0.28 * Math.sin(t * 0.8) + 0.22 * Math.sin(t * 1.9 + 1) + 0.12 * Math.sin(t * 4.3));
 /** Màu khóa theo ảnh mẫu. */
-const LOOK = { hair: '#ffffff', hairShade: '#c4b8d0', bow: '#c62d3d', skirt: '#23284c', shirt: '#f4f0fd' };
+const LOOK = { hair: '#ffffff', hairShade: '#c4b8d0', bow: '#b32f44', skirt: '#23284c', shirt: '#f3e8ee' };
 /** Nét mặt riêng của nhân vật: [biến hình], nghiêng đầu. */
-export const FACES = { smile: { MTH_Fun: 0.5, MTH_Up: 0.2, BRW_Fun: 0.25 }, joy: { MTH_A: 0.55, MTH_Joy: 0.6, BRW_Joy: 0.4 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, MTH_Up: 0.2, BRW_Joy: 0.5 }, surprise: { MTH_O: 0.9, EYE_Surprised: 0.35, BRW_Surprised: 0.7 }, sad: { BRW_Sorrow: 0.9, MTH_Down: 0.5, EYE_Sorrow: 0.35 }, angry: { BRW_Angry: 0.95, MTH_Down: 0.55 }, shy: { BRW_Sorrow: 0.6, MTH_Down: 0.2, MTH_U: 0.15 } };
+export const FACES = { smile: { MTH_Fun: 0.06 }, joy: { MTH_A: 0.55, MTH_Joy: 0.6, BRW_Joy: 0.4 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, MTH_Up: 0.2, BRW_Joy: 0.5 }, surprise: { MTH_O: 0.9, EYE_Surprised: 0.35, BRW_Surprised: 0.7 }, sad: { BRW_Sorrow: 0.9, MTH_Down: 0.5, EYE_Sorrow: 0.35 }, angry: { BRW_Angry: 0.95, MTH_Down: 0.55 }, shy: { BRW_Sorrow: 0.6, MTH_Down: 0.2, MTH_U: 0.15 } };
 const PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
 /** Phần dùng chung của phòng xem và thế giới: màu khóa, váy mô phỏng, tóc theo gió, dáng nghiêng. */
 export class HeroineBody {
@@ -23,18 +22,22 @@ export class HeroineBody {
     this.cloth = new Skirt(a.sets.skirt, a.bones); this.asset = a; this.root = a.root; this.bones = a.bones; this.morphs = a.morphs; this.phys = a.phys; this.time = 0;
     for (const s of ['hair_bob', 'clip_bob', 'hair_twin', 'clip_twin']) for (const o of a.sets[s] ?? []) o.visible = false;
     a.tint.vest.value = 0; a.tint.hair.value.set(LOOK.hair); a.tint.hairShade?.value.set(LOOK.hairShade); a.tint.bow.value.set(LOOK.bow); a.outfit.cSkirt.value.set(LOOK.skirt); a.outfit.cShirt.value.set(LOOK.shirt);
-    for (const o of Object.values(a.sets).flat()) if (o.userData.line && /hair|gear/.test(o.material.name)) o.material.outlineWidthFactor = o.material.name === 'gear' ? 0.0008 : 0.0007; else if (o.userData.line && o.material.name === 'face') o.material.outlineWidthFactor = 0.0008; else if (/^hair/.test(o.material.name)) { o.material.parametricRimColorFactor.set('#8a5f86'); o.material.emissive.set('#8c7f90'); o.material.emissiveIntensity = 0.7; } a.tint.shoe.value.set('#ffffff').multiply(new THREE.Color().setRGB(1.55, 0.98, 1.1)); a.tint.line.value.set('#9aa6e0');
-    for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|eyeline)$/.test(m.name)) m.color.set('#1f1219'); if (m.name === 'face') m.shadingShiftFactor = 1; if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
+    for (const o of Object.values(a.sets).flat()) if (o.userData.line && /hair|gear/.test(o.material.name)) o.material.outlineWidthFactor = o.material.name === 'gear' ? 0.0008 : 0.0007; else if (o.userData.line && o.material.name === 'face') { o.material.outlineWidthFactor = 0.0009; o.material.outlineColorFactor.set('#2a1519'); } else if (/^hair/.test(o.material.name)) { o.material.parametricRimColorFactor.set('#8a5f86'); o.material.emissive.set('#8c7f90'); o.material.emissiveIntensity = 0.7; } a.tint.shoe.value.set('#ffffff').multiply(new THREE.Color().setRGB(1.55, 0.98, 1.1)); a.tint.line.value.set('#9aa6e0');
+    for (const o of Object.values(a.sets).flat()) if (!o.userData.line) { const m = o.material; if (/^(lash|brow)$/.test(m.name)) { m.color.set('#ffffff'); m.shadeColorFactor.set('#ffffff'); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -4; } if (m.name === 'face') { m.shadingShiftFactor = 1; m.giEqualizationFactor = 1; } if (/^bang/.test(m.name)) { (this.side ??= {})[m.name] = o; m.transparent = true; m.depthWrite = true; m.alphaTest = 0.04; m.uniforms.alphaTest.value = 0.04; o.renderOrder = m.name === 'bang' ? 5 : 6; m.shadeColorFactor.set('#cfc6d4'); m.shadingShiftFactor = 0.4; m.needsUpdate = true; } if (m.name === 'body') { o.receiveShadow = false; m.color.set('#fff2dc'); m.shadingShiftFactor = 0.25; } if (/^hair/.test(m.name)) { m.parametricRimColorFactor.set('#40303f'); m.parametricRimFresnelPowerFactor = 4; } }
     for (const o of Object.values(a.sets).flat()) if (/^(hair|bang)/.test(o.material.name)) { o.material.toneMapped = false; o.material.needsUpdate = true; } // bước chỉnh màu toàn cảnh dìm màu tối xuống gần đen, nên tóc đi thẳng ra màu của ảnh mẫu
     const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, PHONE ? 560 : 900, this.side?.bang) : null; if (this.locks) for (const o of a.sets.hair_long) o.geometry = this.locks.userData.lining; this.bangs = this.side?.bang ? fringe(this.side.bang, PHONE ? 300 : 460) : null;
+    for (const o of Object.values(a.sets).flat()) if (o.userData.line && o.material.name === 'face') { // bỏ nét viền ở chỗ má giáp tai, nơi mặt gấp vào trong
+      const g = o.geometry = o.geometry.clone(), P = g.attributes.position, T = g.attributes.uv, I = g.index, keep = []; for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)), mean = f => q.reduce((s, i) => s + f(i), 0) / 3, x = mean(i => Math.abs(P.getX(i))), y = mean(i => P.getY(i)), ear = Math.abs(mean(i => T.getX(i)) - 0.5) > 0.25 && Math.abs(mean(i => T.getY(i)) - 0.5) > 0.25; if (ear || !(x > 0.040 && y > 1.4575)) keep.push(...q); } g.setIndex(keep); }
+    for (const o of Object.values(a.sets).flat()) if (o.userData.line && o.material.name === 'body') o.material.outlineColorFactor.set('#2a1519');
+    for (const o of Object.values(a.sets).flat()) if (o.material.name === 'brow') { o.renderOrder = 9; const was = o.material.onBeforeCompile; o.material.onBeforeCompile = (h, r) => { was?.call(o.material, h, r); h.vertexShader = h.vertexShader.replace(/}\s*$/, 'gl_Position.z -= .00035 * gl_Position.w * projectionMatrix[2][2] * projectionMatrix[2][2];\n}'); }; } // mày hiện mờ qua mái như tranh anime
     this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
     // tính quán tính tóc theo người, không theo quãng đường đi: máy chậm hay nhanh tóc vẫn bay như nhau, không bị kéo thẳng thành tấm
     for (const j of a.phys.sets.long.joints) if (/^HairM/.test(j.bone.name)) j.center = a.root; a.root.updateMatrixWorld(true); a.phys.sets.long.setInitState(); this.style();
   }
   /** Kiểu tóc: mặc định là tóc lọn, 'soi' là tóc từng sợi. Hai kiểu dùng chung khung xương và gió nên bay như nhau. */
   style(k) {
-    if (!this.locks) return; const on = k !== 'soi', B = this.side?.bang; if (on) this.toon ??= this.locks.userData.anime(); this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on;
-    for (const o of this.asset.sets.hair_long) o.geometry = (on ? this.toon : this.locks).userData.lining; if (B) { this.bangOld ??= B.material; B.material = on ? (this.bangNew ??= bangMaterial(B.material, B.geometry)) : this.bangOld; }
+    if (!this.locks) return; const on = k !== 'soi', B = this.side?.bang; if (on) this.toon ??= this.locks.userData.anime(); else this.pin ??= this.locks.userData.pin(); if (this.pin) this.pin.visible = !on; this.locks.visible = !on; if (this.bangs) this.bangs.visible = !on; if (this.toon) this.toon.visible = on;
+    for (const o of this.asset.sets.hair_long) o.visible = !on; if (B) B.visible = this.fringe = !on;
   }
   /** Tính tóc theo bước nhỏ đều nhau để máy chậm cũng mượt như máy nhanh. */
   _blow(dt, n) { const k = Math.min(4, Math.max(1, Math.ceil(dt * 40))), end = this.time; for (let i = 1; i <= k; i++) { this.time = end - dt + dt * i / k; this._wind(dt / k, n); this.phys.update(dt / k); } this.time = GIO.value = end; }
@@ -45,7 +48,7 @@ export class HeroineBody {
     // xoay người thì tóc văng trễ về phía ngược lại
     const d = Math.atan2(Math.sin(yaw - (this.yaw0 ?? yaw)), Math.cos(yaw - (this.yaw0 ?? yaw))); this.yaw0 = yaw; this.spin = (this.spin ?? 0) + (Math.max(-0.6, Math.min(0.6, dt > 0 ? -d / dt * 0.12 : 0)) - (this.spin ?? 0)) * (1 - Math.exp(-dt * 8));
     // gió trời: quy về hướng của người, phần thổi ra trước mặt thì bớt để tóc không phủ mặt
-    const b = gale(t), side = 0.03 * Math.sin(t * 1.1) + g * 0.85 + (AIR.x * c - AIR.z * s) * b * 0.6 + this.spin, back = 0.02 * Math.sin(t * 0.7) + m * (0.9 + 0.1 * Math.sin(t * 1.7)) + g * 0.5 + Math.max(-0.12, -(AIR.x * s + AIR.z * c) * b) * 0.55;
+    const b = gale(t), side = 0.012 * Math.sin(t * 1.1) + g * 0.85 + (AIR.x * c - AIR.z * s) * b * 0.6 + this.spin, back = 0.012 * Math.sin(t * 0.7) + m * (0.9 + 0.1 * Math.sin(t * 1.7)) + g * 0.5 + Math.max(-0.12, -(AIR.x * s + AIR.z * c) * b) * 0.55;
     // gốc tóc gần như đứng yên, càng về đuôi càng bay; sóng chạy dọc từ gốc xuống đuôi, mỗi lọn một nhịp; trọng lực kéo đuôi võng xuống
     for (const { set, ph, k, lag } of this.strands) { const e = 0.35 + 0.65 * k, w = 0.85 + 0.3 * Math.sin(t * 3.1 + ph - lag) + b * 0.45 * Math.sin(t * 2.3 - ph * 1.7), v = m * (0.35 + k), lift = v * (0.34 * Math.sin(t * 8.5 + ph * 0.45 - lag * 1.5) + 0.12 * Math.sin(t * 13 + ph * 1.3 - lag * 2)), sway = v * 0.2 * Math.sin(t * 5.2 + ph * 1.6 - lag * 1.3), S = side * (m > 0.1 ? e : 1) * w + sway, B = back * (e + (1 - e) * (1 - Math.min(1, m * 3))) * w;
       ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
@@ -53,7 +56,7 @@ export class HeroineBody {
   /** Gọi ngay trước khi vẽ. */
   turn() {
     // một mái tóc, một khuôn mặt cho mọi góc nhìn: lớp mái riêng và biến hình riêng cho góc nghiêng làm mặt méo và mái đứt răng cưa
-    const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = true; const m = this.bangOld ?? S.bang.material; m.opacity = m.uniforms.opacity.value = 1; }
+    const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = this.fringe !== false; const m = S.bang.material; m.opacity = m.uniforms.opacity.value = 1; }
   }
 }
 export class Heroine extends HeroineBody {
@@ -73,7 +76,7 @@ export class Heroine extends HeroineBody {
   /** Đặt hướng một đốt tay, chân trong hệ của nhân vật. */
   _aim(b, c, dir) { b.updateWorldMatrix(true, false); b.getWorldQuaternion(q); const to = ax.fromArray(dir).normalize().clone(), from = c.position.clone().normalize().applyQuaternion(q); q2.setFromUnitVectors(from, to); q.premultiply(q2); b.parent.getWorldQuaternion(q2); b.quaternion.copy(q2.invert().multiply(q)); }
   _stand() { this._level(); // dáng Front trong ảnh mẫu: tay dang nhẹ, hai chân tách, gối thẳng
-    const B = this.bones; for (const [s, k] of [['L', 1], ['R', -1]]) { this._aim(B[`${s}_UpperArm`], B[`${s}_Forearm`], [k * 0.23, -1, 0.02]); this._aim(B[`${s}_Forearm`], B[`${s}_Hand`], [k * 0.36, -1, 0.17]); this._aim(B[`${s}_Thigh`], B[`${s}_Calf`], [k * -0.012, -1, 0.01]); this._aim(B[`${s}_Calf`], B[`${s}_Foot`], [k * 0.004, -1, -0.045]); const f = B[`${s}_Foot`]; f.parent.getWorldQuaternion(q); this.root.getWorldQuaternion(q2); f.quaternion.copy(q.invert().multiply(q2)); }
+    const B = this.bones; for (const [s, k] of [['L', 1], ['R', -1]]) { this._aim(B[`${s}_UpperArm`], B[`${s}_Forearm`], [k * 0.15, -1, 0.02]); this._aim(B[`${s}_Forearm`], B[`${s}_Hand`], [k * 0.22, -1, 0.17]); this._aim(B[`${s}_Thigh`], B[`${s}_Calf`], [k * -0.012, -1, 0.01]); this._aim(B[`${s}_Calf`], B[`${s}_Foot`], [k * 0.004, -1, -0.045]); const f = B[`${s}_Foot`]; f.parent.getWorldQuaternion(q); this.root.getWorldQuaternion(q2); f.quaternion.copy(q.invert().multiply(q2)); }
   }
   update(dt) {
     this.time += dt; this.face.restore(); this.anim.update(dt); if (this.pose) this._stand(); this.face.mood = 'neutral'; this.face.update(dt, null); this._mood(dt); this._blow(dt, this.anim.name);

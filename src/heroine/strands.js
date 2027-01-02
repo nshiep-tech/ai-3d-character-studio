@@ -1,6 +1,6 @@
 // Tóc dài bằng sợi: mọc từ đỉnh đầu, dày đều, có vòng bóng, ngọn tách rời. Cùng cách với kiểu Tóc dài của trang "Đầu nhân vật 3D".
 import * as THREE from 'three';
-import { clumps, clumpMaterial } from './clumps.js';
+import { sheetHair, sheetMaterial, inkMaterial, flower, flowerMaterial } from './mau.js';
 const NA = 90, DY = 0.012, CZ = -0.012, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let strandMap = null;
 /** Vân tóc chạy dọc: vài nét đậm nhạt mềm trên một lọn. Lọn tóc là hình đặc thuôn nhọn, không khoét lỗ trong suốt nên không bị lấm tấm. */
@@ -21,6 +21,12 @@ function paint(sway) {
 }
 /** hair: lưới tóc dài (có xương), lúc nhân vật đang ở thế gốc. bang: lớp mái, để sợi phủ êm qua đường nối. n: số sợi. Trả về một lưới dùng chung bộ xương, một lần vẽ.
  *  Sợi mọc từ xoáy tóc trên đỉnh, men theo sọ rồi buông song song xuống ngọn. Khối tóc đặc cũ chỉ còn làm lót ở phần đầu (`lining`). */
+/** độ sâu da mặt nhìn thẳng từ trước, đo một lần trên lưới mặt: để mái ôm sát mà không chìm vào trán */
+function skinOf(root) {
+  const H = 72, Q = 48, W = 0.1, y0 = 1.40, y1 = 1.68, G = new Float32Array(H * Q).fill(-1); let f; root.traverse(o => { if (o.isMesh && o.material.name === 'face' && !o.userData.line) f ??= o; }); if (!f) return null;
+  const P = f.geometry.attributes.position, I = f.geometry.index; for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)).map(i => [Math.abs(P.getX(i)), P.getY(i), P.getZ(i)]); for (let a = 0; a <= 8; a++) for (let b = 0; a + b <= 8; b++) { const w = [a / 8, b / 8, 1 - (a + b) / 8], v = [0, 1, 2].map(k => q[0][k] * w[0] + q[1][k] * w[1] + q[2][k] * w[2]), i = Math.round(v[0] / W * (Q - 1)), j = Math.round((v[1] - y0) / (y1 - y0) * (H - 1)); if (i < Q && j >= 0 && j < H) G[j * Q + i] = Math.max(G[j * Q + i], v[2]); } }
+  return (x, y) => { const u = Math.abs(x) / W * (Q - 1), v = (y - y0) / (y1 - y0) * (H - 1), i = u | 0, j = v | 0, p = u - i, q = v - j; if (u >= Q - 1 || v < 0 || v >= H - 1) return -1; return (G[j * Q + i] * (1 - p) + G[j * Q + i + 1] * p) * (1 - q) + (G[(j + 1) * Q + i] * (1 - p) + G[(j + 1) * Q + i + 1] * p) * q; };
+}
 export function strands(hair, root, n = 420, bang = null) {
   root.updateMatrixWorld(true); const back = root.matrixWorld.clone().invert(), SI = hair.geometry.attributes.skinIndex, SW = hair.geometry.attributes.skinWeight, v = new THREE.Vector3();
   const posed = o => { const P = o.geometry.attributes.position, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(back); q.set([v.x, v.y, v.z], i * 3); } return q; }, pts = posed(hair), cnt = pts.length / 3;
@@ -57,13 +63,17 @@ export function strands(hair, root, n = 420, bang = null) {
   }
   const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', V, 3); F('normal', N, 3); F('uv', UV, 2); F('color', C, 3); F('skinWeight', W4, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J4, 4)); g.setIndex(X); g.normalizeNormals();
   const o = new THREE.SkinnedMesh(g, paint()); o.name = 'lọn tóc'; o.frustumCulled = false; o.userData.lining = lining(hair.geometry, pts, top); root.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(hair.skeleton.bones), o.matrixWorld);
-  o.userData.anime = () => { const t = new THREE.SkinnedMesh(clumps({ S, NP, OY, H, low, top, read, at, bones }), clumpMaterial()); t.name = 'tóc lọn'; t.frustumCulled = false; t.userData.lining = lining(hair.geometry, pts, top, true); root.add(t); t.bind(o.skeleton, o.bindMatrix); return t; }; return o;
+  o.userData.pin = () => { const t = new THREE.SkinnedMesh(flower(hair.skeleton.bones.findIndex(b => /Head$/.test(b.name)), 0.026), flowerMaterial()); t.name = 'hoa cài sợi'; t.frustumCulled = false; root.add(t); t.bind(hair.skeleton, hair.bindMatrix); return t; };
+  o.userData.anime = () => { // mái tóc theo bản vẽ: lọn, nét viền và hoa dùng chung bộ xương
+    const head = hair.skeleton.bones.findIndex(b => /Head$/.test(b.name)), g = sheetHair({ bones, head, skin: skinOf(root) }), all = new THREE.Group(); all.name = 'tóc mẫu'; root.add(all);
+    for (const [n, geo, mat] of [['tóc lọn', g, sheetMaterial()], ['nét tóc', g, inkMaterial()], ['hoa cài', flower(head), flowerMaterial()]]) { const t = new THREE.SkinnedMesh(geo, mat); t.name = n; t.frustumCulled = false; all.add(t); t.bind(hair.skeleton, hair.bindMatrix); } return all; };
+  return o;
 }
-/** Khối tóc cũ chỉ giữ phần lót quanh đầu, thu vào trong sợi, và hai lọn buông phía trước (cap: bỏ cả hai lọn này, kiểu tóc lọn có tóc mai riêng); phần đặc sau lưng bỏ hẳn nên không còn mảng đen chen giữa các sợi. */
-function lining(src, pts, top, cap = false) {
+/** Khối tóc cũ chỉ giữ phần lót quanh đầu, thu vào trong sợi, và hai lọn buông phía trước; phần đặc sau lưng bỏ hẳn nên không còn mảng đen chen giữa các sợi. */
+function lining(src, pts, top) {
   const g = src.clone(), P = g.attributes.position, I = src.index, keep = [], behind = i => Math.abs(Math.atan2(pts[i * 3], pts[i * 3 + 2] - CZ)) / Math.PI * 180, dy = i => top - pts[i * 3 + 1];
-  for (let i = 0; i < P.count; i++) { const k = cap ? 0.003 + 0.017 * ss(0.03, 0.06, dy(i)) : (0.005 + 0.016 * ss(0.07, 0.17, dy(i))) * ss(72, 92, behind(i)); if (!k) continue; const x = pts[i * 3], z = pts[i * 3 + 2] - CZ, y = Math.max(0, 0.05 - dy(i)), d = Math.hypot(x, y, z) || 1, q = Math.min(k, d * 0.4) / d; P.setXYZ(i, P.getX(i) - x * q, P.getY(i) - y * q, P.getZ(i) - z * q); }
-  for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)); if (cap ? !q.some(i => dy(i) > 0.13) : !q.some(i => behind(i) > 82 && dy(i) > 0.2)) keep.push(...q); } g.setIndex(keep); return g;
+  for (let i = 0; i < P.count; i++) { const k = (0.005 + 0.016 * ss(0.07, 0.17, dy(i))) * ss(72, 92, behind(i)); if (!k) continue; const x = pts[i * 3], z = pts[i * 3 + 2] - CZ, y = Math.max(0, 0.05 - dy(i)), d = Math.hypot(x, y, z) || 1, q = Math.min(k, d * 0.4) / d; P.setXYZ(i, P.getX(i) - x * q, P.getY(i) - y * q, P.getZ(i) - z * q); }
+  for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)); if (!q.some(i => behind(i) > 82 && dy(i) > 0.2)) keep.push(...q); } g.setIndex(keep); return g;
 }
 
 /** Tóc mái thành sợi: cùng cách với tóc mái của trang "Đầu nhân vật 3D" (nhiều lớp sợi mảnh, mỗi sợi một độ sáng, chụm về ngọn). Đường mái vẫn là của ảnh mẫu: mỗi sợi men theo mặt mái có sẵn và kết thúc ở đuôi lọn gần nhất. */
