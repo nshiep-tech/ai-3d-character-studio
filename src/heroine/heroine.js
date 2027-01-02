@@ -15,7 +15,7 @@ export const gale = t => AIR.k * (0.5 + 0.28 * Math.sin(t * 0.8) + 0.22 * Math.s
 const LOOK = { hair: '#ffffff', hairShade: '#c4b8d0', bow: '#b32f44', skirt: '#23284c', shirt: '#f3e8ee' };
 /** Nét mặt riêng của nhân vật: [biến hình], nghiêng đầu. */
 export const FACES = { smile: { MTH_Fun: 0.06 }, joy: { MTH_A: 0.55, MTH_Joy: 0.6, BRW_Joy: 0.4 }, wink: { EYE_Joy: 1, MTH_Fun: 0.75, MTH_Up: 0.2, BRW_Joy: 0.5 }, surprise: { MTH_O: 0.9, EYE_Surprised: 0.35, BRW_Surprised: 0.7 }, sad: { BRW_Sorrow: 0.9, MTH_Down: 0.5, EYE_Sorrow: 0.35 }, angry: { BRW_Angry: 0.95, MTH_Down: 0.55 }, shy: { BRW_Sorrow: 0.6, MTH_Down: 0.2, MTH_U: 0.15 } };
-const PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
+const q3 = new THREE.Vector3(), PHONE = /iP(hone|ad|od)|Android/.test(navigator.userAgent), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), p3 = new THREE.Vector3();
 /** Phần dùng chung của phòng xem và thế giới: màu khóa, váy mô phỏng, tóc theo gió, dáng nghiêng. */
 export class HeroineBody {
   constructor(a) {
@@ -27,7 +27,7 @@ export class HeroineBody {
     for (const o of Object.values(a.sets).flat()) if (/^(hair|bang)/.test(o.material.name)) { o.material.toneMapped = false; o.material.needsUpdate = true; } // bước chỉnh màu toàn cảnh dìm màu tối xuống gần đen, nên tóc đi thẳng ra màu của ảnh mẫu
     const long = a.sets.hair_long?.find(o => !o.userData.line); this.locks = long ? strands(long, a.root, PHONE ? 560 : 900, this.side?.bang) : null; if (this.locks) for (const o of a.sets.hair_long) o.geometry = this.locks.userData.lining; this.bangs = this.side?.bang ? fringe(this.side.bang, PHONE ? 300 : 460) : null;
     for (const o of Object.values(a.sets).flat()) if (o.userData.line && o.material.name === 'face') { // bỏ nét viền ở chỗ má giáp tai, nơi mặt gấp vào trong
-      const g = o.geometry = o.geometry.clone(), P = g.attributes.position, T = g.attributes.uv, I = g.index, keep = []; for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)), mean = f => q.reduce((s, i) => s + f(i), 0) / 3, x = mean(i => Math.abs(P.getX(i))), y = mean(i => P.getY(i)), ear = Math.abs(mean(i => T.getX(i)) - 0.5) > 0.25 && Math.abs(mean(i => T.getY(i)) - 0.5) > 0.25; if (ear || !(x > 0.040 && y > 1.4575) && !(x > 0.005 && x < 0.032 && y > 1.431 && y < 1.460)) keep.push(...q); } g.setIndex(keep); }
+      const g = o.geometry = o.geometry.clone(), P = g.attributes.position, T = g.attributes.uv, I = g.index, keep = []; for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)), mean = f => q.reduce((s, i) => s + f(i), 0) / 3, x = mean(i => Math.abs(P.getX(i))), y = mean(i => P.getY(i)), ear = Math.abs(mean(i => T.getX(i)) - 0.5) > 0.25 && Math.abs(mean(i => T.getY(i)) - 0.5) > 0.25; if (T.getX(q[0]) === T.getX(q[1]) && T.getX(q[1]) === T.getX(q[2])) continue; if (ear || !(x > 0.040 && y > 1.4575 && mean(i => P.getZ(i)) < 0.022) && !(x > 0.005 && x < 0.032 && y > 1.431 && y < 1.460) && !(x >= 0.032 && x < 0.038 && y > 1.434 && y < 1.448)) keep.push(...q); } g.setIndex(keep); }
     for (const o of Object.values(a.sets).flat()) if (o.userData.line && o.material.name === 'body') o.material.outlineColorFactor.set('#2a1519');
     for (const o of Object.values(a.sets).flat()) if (o.material.name === 'brow') { o.renderOrder = 9; const was = o.material.onBeforeCompile; o.material.onBeforeCompile = (h, r) => { was?.call(o.material, h, r); h.vertexShader = h.vertexShader.replace(/}\s*$/, 'gl_Position.z -= .00035 * gl_Position.w * projectionMatrix[2][2] * projectionMatrix[2][2];\n}'); }; } // mày hiện mờ qua mái như tranh anime
     this.go = this.gust = 0; this.breeze = false; this.strands = [...a.phys.sets.long.joints].filter(j => /^HairM/.test(j.bone.name)).map(j => ({ set: j.settings, ph: +j.bone.name.split('_')[1] * 1.7, k: +j.bone.name.split('_')[2] / 4, lag: +j.bone.name.split('_')[2] * 0.6 }));
@@ -54,7 +54,9 @@ export class HeroineBody {
       ax.set(S * c - B * s, -0.015 - m * 0.34 + lift + (g + b) * 0.12 * Math.sin(t * 4 + ph - lag), -S * s - B * c); const L = ax.length() || 1e-6; set.gravityDir.copy(ax).divideScalar(L); set.gravityPower = L; }
   }
   /** Gọi ngay trước khi vẽ. */
-  turn() {
+  turn(camera) {
+    // ảnh mẫu góc chéo vẽ chóp mũi cao hơn góc thẳng và góc nghiêng: chỉ chóp mũi nhô thêm tối đa 4 mm quanh góc 50 độ
+    if (camera) { const H = this.bones.Head; ax.setFromMatrixPosition(H.matrixWorld); this.root.worldToLocal(ax); q3.setFromMatrixPosition(camera.matrixWorld); this.root.worldToLocal(q3); const a = Math.abs(Math.atan2(q3.x - ax.x, q3.z - ax.z)) * 57.3, st = THREE.MathUtils.smoothstep, w = st(a, 18, 46) * (1 - st(a, 62, 84)); for (const m of this.morphs) { const i = m.morphTargetDictionary?.MUI; if (i !== undefined) m.morphTargetInfluences[i] = w; } }
     // một mái tóc, một khuôn mặt cho mọi góc nhìn: lớp mái riêng và biến hình riêng cho góc nghiêng làm mặt méo và mái đứt răng cưa
     const S = this.side; if (S && !this.one) { this.one = true; S.bangp.visible = S.bangt.visible = false; S.bang.visible = this.fringe !== false; const m = S.bang.material; m.opacity = m.uniforms.opacity.value = 1; }
   }

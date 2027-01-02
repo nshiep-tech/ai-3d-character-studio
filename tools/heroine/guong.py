@@ -46,7 +46,7 @@ H+=[(x,y,x,y) for x,y in [(277,318),(270,318),(262,318),(277,290),(262,290),(258
 H=np.array(H); M=H[H[:,0]<276.5].copy(); M[:,0]=554-M[:,0]; M[:,2]=554-M[:,2]; H=np.r_[H,M]; _,k=np.unique(np.round(H[:,:2],2),axis=0,return_index=True); H=H[k]; RB=RBFInterpolator(H[:,:2],H[:,2:]-H[:,:2],kernel='thin_plate_spline',smoothing=.5)
 P1=unpull(P); fr=(P1[:,2]>-.005)&(np.abs(P1[:,0])<.085); q=P1[fr]; q=np.r_[q,q*[-1,1,1]]; Zs=LinearNDInterpolator(np.c_[px(P1[fr]),py(P1[fr])],P1[fr][:,2])
 def surf(x,y): z=Zs(np.minimum(x,CX-.01),y); return z
-from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+from scipy.ndimage import gaussian_filter1d; from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 def ear(T): # tai là các mảnh ảnh rời nằm ở bốn góc
     I=F['I']; n=len(T); c=connected_components(coo_matrix((np.ones(len(I)*2),(np.r_[I[:,0],I[:,1]],np.r_[I[:,1],I[:,2]])),(n,n)),False)[1]; o=np.zeros(n,bool)
     for k in range(c.max()+1): m=c==k; u,v=T[m].mean(0); o|=m&(abs(u-.5)>.25)&(abs(v-.5)>.25)
@@ -72,6 +72,25 @@ print('lệch đường hàm (điểm ảnh)',(got-JAW(ys)).round(1))
 # các đỉnh nằm đúng trên đường viền khi nhìn thẳng: kéo về đúng đường cằm của bản vẽ để nét viền liền một mạch
 F1=warp(P); T3=F1[F['I']]; fz=np.cross(T3[:,1]-T3[:,0],T3[:,2]-T3[:,0])[:,2]>0; fa,ba=np.zeros(len(key),bool),np.zeros(len(key),bool); ok=~e_[F['I']].any(1); fa[idx[F['I'][fz&ok]].ravel()]=1; ba[idx[F['I'][~fz&ok]].ravel()]=1
 yy=py(F1); near_=np.abs(CX-px(F1)-JAW(np.clip(yy,250,406))); sil=(fa&ba)[idx]&(yy>345)&(yy<406.5)&(near_<9+9*ss(388,396,yy))&(np.abs(F1[:,0])>1e-4); zf=np.array([F1[sil&(np.abs(yy-y)<6),2].max() if (sil&(np.abs(yy-y)<6)).any() else 9 for y in yy]); SNAP=np.where(sil,np.sign(F1[:,0])*np.maximum(0,JAW(np.clip(yy,250,406))-5*ss(.004,.011,zf-F1[:,2])*ss(332,386,yy)*ss(401,392,yy))*S-F1[:,0],0); print('đỉnh viền hàm',sil.sum())
+# ---- hai góc chéo: mẫu đầu xoay (đo ở ảnh sáu góc, 1 điểm ảnh = 0,513 mm) cho đường má bên xa ở 36,5 và 52,5 độ; chỉ dời sâu/nông nên hình nhìn thẳng giữ nguyên
+ZI=float(surf(219.4,300.)); YR=lambda y:287.8+(np.asarray(y,float)-309)*.754; VIEW=[]
+for th,x0_,pts in ((36.5,277,[(424.7,319.5),(420.8,348),(415.5,377),(406,396),(392,415.5),(373,435),(356,453.7),(347,463)]),(52.5,318,[(417.8,319),(417,340.5),(416.5,374.7),(411,390.5),(402,410),(387.5,435),(377,452),(367.8,464)])):
+    c_,s_=np.cos(np.radians(th)),np.sin(np.radians(th)); a=np.array(pts,float); VIEW.append((c_,s_,PchipInterpolator(YR(a[:,1]),((a[:,0]-x0_)*.513-39.2*c_)/1000+ZI*s_)))
+DX,DY=np.arange(0,.0761,.002),np.arange(300,408,3.); DZ=np.zeros((len(DY),len(DX))); from scipy.interpolate import RegularGridInterpolator
+def deep(Q): f=RegularGridInterpolator((DY,DX),DZ,bounds_error=False,fill_value=None); q=np.c_[np.clip(py(Q),300,405),np.clip(np.abs(Q[:,0]),0,.076)]; Q=Q.copy(); Q[:,2]+=f(q)*ss(-.01,.02,Q[:,2]); return Q
+def rim(F2,y,c_,s_): # điểm ngoài cùng của lát cắt ngang khi nhìn chéo, bỏ chóp mũi
+    t=np.stack([np.abs(F2[:,0]),py(F2),F2[:,2]],1)[I]; o=[]
+    for a,b in ((0,1),(1,2),(2,0)): p,q=t[:,a],t[:,b]; m=(p[:,1]>y)!=(q[:,1]>y); o.append(p[m]+(q[m]-p[m])*((y-p[m,1])/(q[m,1]-p[m,1]))[:,None])
+    o=np.concatenate(o); o=o[(o[:,2]>0)&((o[:,0]>.013)|(y>347)|(y<318))]; h=o[:,0]*c_+o[:,2]*s_; k=h.argmax(); return o[k,0],h[k]
+ry=np.arange(312,403,3.)
+for it in range(40):
+    F2=deep(F1); dz=np.zeros_like(DZ); tot=np.zeros_like(DZ)+1e-6; err=[]
+    for v_,(c_,s_,f) in enumerate(VIEW):
+        q=np.array([rim(F2,y,c_,s_) for y in ry]); e=f(ry)-q[:,1]; err.append(e*1000); xa=gaussian_filter1d(q[:,0],1); e_i=np.interp(DY,ry,gaussian_filter1d(e,.8))*ss(308,320,DY)*ss(408,399,DY); g_=np.exp(-((DX[None]-np.interp(DY,ry,xa)[:,None])/.011)**2); dz+=g_*(e_i/s_)[:,None]*((1.7-1.2*ss(345,375,DY)) if v_ else (.3+.9*ss(345,375,DY)))[:,None]; tot+=g_*0+.5
+    DZ+=.45*dz; DZ=gaussian_filter1d(gaussian_filter1d(DZ,.5,axis=0),.5,axis=1)
+print('lệch má góc chéo (mm)',*[x.round(1)[::3] for x in err],'dời\n',(DZ[::3,::3]*1000).round(1))
+warp0=warp
+def warp(P,jaw=True): Q=deep(warp0(P,jaw)); Q[:,2]+=.0014*np.exp(-(Q[:,0]/.006)**2-((py(Q)-322)/8)**2)*ss(.05,.08,Q[:,2]); return Q # chóp mũi nhô ra khỏi má khi nhìn chéo
 # gáy phía sau hàm thu vào sau đường má, không lộ ra khi nhìn thẳng
 B_=g.part(ix['body']); BP=B_['P'].copy(); by=py(BP); bl=(48+ss(382,325,by)*24)*S; k=(by<400)&(by>200); bx=np.abs(BP[k,0]); b7=bl[k]*.7; b3=bl[k]*.3; BP[k,0]=np.sign(BP[k,0])*np.where(by[k]>330,np.minimum(bx,bl[k]),np.where(bx>b7,b7+b3*(1-np.exp(-(bx-b7)/b3)),bx)) # thu mềm, không thành mặt phẳng
 j['meshes'][ix['body']]['primitives'][0]['_P']=BP
@@ -113,7 +132,7 @@ dr.polygon(Q(list(curve(top,80))+list(curve(bot,80))),fill=dark)
 for a in ([(194,269),(186,270.5),(179.5,274.2)],[(188,273),(182,275),(177,278.6)],[(204,266),(196,265.5),(188.5,267.8)],[(238,270.5),(244,275),(247.5,281)],[(241,274),(247,279.5),(251.5,287.3)],[(232,267.3),(239,269.8),(245,275)]): brush(a,1.5,.35,dark)
 brush([(199,263.6),(209,260.6),(220,260),(232,262),(243,267.2)],.7,.7,(126,76,70,230)); brush([(191,292.5),(197,299.6),(207,305.6),(219,307.6),(230,305.4)],.3,.5,(120,66,70,150))
 for a in ([(201.5,302.5),(200.8,305.2)],[(206.5,305.2),(206,308)],[(210.5,306.4),(213,308.3)],[(226,306.6),(231,305.2)]): brush(a,.6,.3,dark,16)
-_a=np.asarray(L_).astype(float); k=(ss(236.5,243.5,lx)*(ly>up_+1)*ss(lo_+1.5,lo_,ly)*(lx<245)*.85)[...,None]*(1-_a[...,3:]/255*(_a[...,:1]<90)); L_=Image.fromarray(np.dstack([_a[...,:3]*(1-k)+np.array([253,214,196.])*k,np.maximum(_a[...,3:],k*255)]).clip(0,255).astype('uint8')) # lòng trắng tan dần vào da ở đầu mắt
+_a=np.asarray(L_).astype(float); k=(ss(234.5,240.5,lx)*(ly>up_+1)*ss(lo_+1.5,lo_,ly)*(lx<245)*.85)[...,None]*(1-_a[...,3:]/255*(_a[...,:1]<90)); L_=Image.fromarray(np.dstack([_a[...,:3]*(1-k)+np.array([253,214,196.])*k,np.maximum(_a[...,3:],k*255)]).clip(0,255).astype('uint8')) # lòng trắng tan dần vào da ở đầu mắt
 L_=L_.resize((L_.width//2,L_.height//2),Image.LANCZOS); a=np.asarray(L_).copy(); rgb=Image.fromarray(a[...,:3]); al=a[...,3]
 # màu loang ra ngoài nét để mép không viền lạ
 bl=np.asarray(Image.fromarray((a[...,:3]*(al[...,None]/255.)).astype('uint8')).filter(ImageFilter.GaussianBlur(6))).astype(float); ba=np.asarray(Image.fromarray(al).filter(ImageFilter.GaussianBlur(6))).astype(float)/255; fill=np.where(ba[...,None]>.01,bl/np.maximum(ba[...,None],.01),[50,24,33]); k=(al/255.)[...,None]; LASH=Image.fromarray(np.dstack([np.clip(a[...,:3]*k+fill*(1-k),0,255),al]).astype('uint8'))
@@ -153,6 +172,11 @@ AA=gaussian_filter(np.asarray(Image.open(HERE+'/../../public/models/nu-toc.webp'
 dab('#f2ae98',.6*ss(.42,.56,map_coordinates(AA,[(Y-5)*2,(u_-(X<CX)*1.5+(X>CX)*1.5)*2],order=1,cval=0))*ss(190,200,Y)*ss(352,335,Y))
 ER=np.asarray(Image.open(HERE+'/tai.webp').convert('RGB')).astype(float); eP=F['P'][e_]; eP=eP[(py(eP)>245)&(py(eP)<335)&(eP[:,2]<-.0)]; pz=936+(Z-.0992)/S; z0=936+(eP[:,2].min()-.0992)/S; print('tai từ',z0,'cao',py(eP).min(),py(eP).max()); k=em&(Y>230)&(Y<345)
 u_,v_=((pz-z0)*1.84)*4,((Y-255.5)*1.70)*4; EC=np.stack([map_coordinates(ER[...,c],[v_,u_],order=1,mode='nearest') for c in range(3)],-1); tex[k]=EC[k]
+def rim_edges(I,w,skip): # cạnh hở của tấm mặt (bỏ tai), giữ đúng chiều
+    e=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]); k=np.sort(w[e],1); u,i,c=np.unique(k,axis=0,return_inverse=True,return_counts=True); e=e[c[i.ravel()]==1]; return e[~skip[e].any(1)]
+free_=np.isnan(O[...,0]); free_[:40]=free_[-40:]=0; free_[:,:40]=free_[:,-40:]=0; from scipy.ndimage import distance_transform_edt; dt=distance_transform_edt(free_&~em); v_,u_0=np.unravel_index(dt.argmax(),dt.shape); print('ô bóng',u_0,v_,dt.max()); tex[v_-10:v_+11,u_0-10:u_0+11]=hexc('#f0b3a2'); SHADE=((u_0+.5)/2048,(v_+.5)/2048)
+k=(~em)&(Z>-.03)&~np.isnan(O[...,0]); uu_=(-ax*.707+Z*.707/S); q=np.floor(uu_[k]).astype(int); u9=q.min(); ev=np.full(q.max()-u9+1,-1.); np.maximum.at(ev,q-u9,Y[k]); ok=ev>336; ev=gaussian_filter1d(np.interp(np.arange(len(ev)),np.where(ok)[0],ev[ok]),1.5) # mép dưới của mặt khi nhìn chéo 45 độ
+un=np.arange(len(ev))+u9; ev=np.where(un<60,PchipInterpolator([-90,-73,-50,-25,0,16,34,60],[343,344,358,372,383.5,391,399.5,404.5])(np.clip(un,-90,60)),ev);sl=np.hypot(1,np.gradient(ev)); q=uu_-u9-.5; d9=(np.interp(q,np.arange(len(ev)),ev)-Y)/np.interp(q,np.arange(len(ev)),sl); tex=mix(tex,hexc('#4a2827'),ss(1.35,.75,np.abs(d9-.2)*(1+.9*ss(-45,-70,uu_)))*k*ss(338,350,Y)*ss(9,17,ax)*ss(8,-6,uu_)*ss(-60,-36,uu_)*.85) # nét hàm
 FACE=Image.fromarray(tex.clip(0,255).astype('uint8'))
 bo=g.image('body').convert('RGB'); O=bake(dict(P=BP,T=B_['T'],I=B_['I']),*bo.size); bt=np.asarray(bo).astype(float); X=np.nan_to_num(O[...,0],nan=-999); Y=np.nan_to_num(O[...,1],nan=999); k=(np.abs(X-CX)<80)*ss(462,425,Y)*ss(-.07,-.05,np.nan_to_num(O[...,2],nan=-1)); BODY=Image.fromarray(mix(bt,hexc('#f1bdb6'),k).clip(0,255).astype('uint8')) # bóng cằm trên cổ
 # ---- mày: nét mảnh
@@ -171,6 +195,12 @@ for t in wi[I_]:
 free=np.array([cnt.get(tuple(sorted((wi[p],wi[q]))),0)<2 for p,q in e0]); pj=lambda i:M_-((M_-P_[i])*nn[i]).sum(1,keepdims=True)*nn[i]; dv=.7*((pj(a)+pj(b))/2-M_); ln=np.linalg.norm(dv,axis=1,keepdims=True); dv*=np.minimum(1,.0022/np.maximum(ln,1e-9)); dv[free]=0; dv[np.abs(M_[:,0])<1e-5,0]=0; M_=M_+dv
 sn=sil[a]&sil[b]&(np.abs(np.abs(M_[:,0])/S-JAW(np.clip(py(M_),250,406)))<4); M_[sn,0]=np.sign(M_[sn,0])*JAW(np.clip(py(M_[sn]),250,406))*S; print('mặt',len(P_),'->',len(P_)+len(M_),'uốn theo cằm',sn.sum())
 cat_=lambda v:np.r_[v,(v[a]+v[b])/2]; F['M']={n:cat_(v) for n,v in F['M'].items()}; F['N']=cat_(B0['N']); F['N']/=np.maximum(np.linalg.norm(F['N'],axis=1,keepdims=True),1e-9); F['T']=cat_(F['T']); F['J']=np.r_[B0['J'],B0['J'][a]]; F['W']=np.r_[B0['W'],B0['W'][a]]; F['P']=np.r_[P_,M_]; F['I']=np.array(T_)
+# ---- dải da bóng nối mép hàm vào trong cổ, không hở khe khi nhìn nghiêng
+e9=np.r_[e_,e_[a]]; w9={}; w9=np.array([w9.setdefault(tuple(np.round(p,5)),len(w9)) for p in F['P']]); RE=rim_edges(F['I'],w9,e9); PP=F['P']; RE=RE[(py(PP)[RE].min(1)>318)&(PP[RE][:,:,2].mean(1)>-.06)&~((np.abs(PP[RE][:,:,0]).max(1)<.022)&(py(PP)[RE].max(1)<385))]; vs,iv=np.unique(RE,return_inverse=True); iv=iv.reshape(RE.shape); n=len(PP); m=len(vs)
+B1=PP[vs]; B2=B1.copy(); B2[:,0]*=.80; B2[:,1]+=.004; B2[:,2]-=.030; F['P']=np.r_[PP,B1,B2]; F['I']=np.r_[F['I'],[(n+q,n+p,n+m+p) for p,q in iv],[(n+q,n+m+p,n+m+q) for p,q in iv]]
+for k in ('N','J','W'): F[k]=np.r_[F[k],F[k][vs],F[k][vs]]
+F['T']=np.r_[F['T'],np.tile(SHADE,(2*m,1))]; F['M']={q:np.r_[v,v[vs],v[vs]] for q,v in F['M'].items()}; print('dải hàm',m)
+mui=np.zeros_like(F['P']); mui[:,2]=.0042*np.exp(-(F['P'][:,0]/.0062)**2-((py(F['P'])-322)/8.5)**2)*ss(.05,.08,F['P'][:,2]); F['M']['MUI']=mui # chóp mũi cao thêm khi nhìn chéo, heroine.js chỉnh theo góc máy
 # ---- hoa cài cũ bỏ đi (hoa mới dựng cùng mái tóc); tấm viền mắt cũ thôi dùng
 G=g.part(ix['gear']); keep=~(G['P'][G['I']][:,:,1].min(1)>1.45); D['gear']=dict(I=G['I'][keep],only=True); D['eyeline']['I']=D['eyeline']['I'][:1]; D['eyeline'].update(only=True)
 # ---- ghi lại: chỉ thay phần đã đổi, bỏ dữ liệu thừa
