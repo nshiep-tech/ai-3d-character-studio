@@ -39,7 +39,8 @@ def net(pts,w0,w1,blur,do): # nét thuôn từ w0 tới w1 (mm), mép mềm
     L=L.filter(ImageFilter.GaussianBlur(blur*mm)).point(lambda a:int(a*do)); tex=Image.composite(Image.new('RGB',(W,H),'#b3acd0'),tex,L)
 for s_ in (-1,1):
     X=lambda l:[(s_*x,y) for x,y in l]
-    net(X([(.108,1.262),(.088,1.250),(.066,1.246)]),5,.8,1.2,.62); net(X([(.110,1.240),(.090,1.222),(.074,1.196)]),6,.8,1.4,.55); net(X([(.104,1.205),(.080,1.180),(.052,1.150)]),6,1,1.6,.5)
-    net(X([(.086,1.128),(.076,1.150),(.070,1.170)]),5,.6,1.1,.5); net(X([(.050,1.126),(.046,1.145),(.036,1.166)]),4.5,.6,1.1,.5); net(X([(.024,1.126),(.022,1.140),(.016,1.154)]),3.5,.6,1,.42)
+    # chỉ nếp gom ở cạp váy và một nếp nhẹ dưới nách; giữa thân để vải sạch, vì ngoài nắng nét đậm thành vết xám
+    net(X([(.110,1.240),(.094,1.226),(.084,1.208)]),4,.8,1.6,.26)
+    net(X([(.086,1.128),(.078,1.144),(.073,1.158)]),4,.6,1.3,.30); net(X([(.050,1.126),(.046,1.140),(.040,1.154)]),3.5,.6,1.3,.30); net(X([(.024,1.126),(.022,1.136),(.018,1.146)]),3,.6,1.2,.26)
 w=io.BytesIO(); tex.save(w,'WEBP',quality=90,method=6); w=w.getvalue(); w+=b'\0'*(-len(w)%4); j['bufferViews'].append({'buffer':0,'byteOffset':len(d)-off,'byteLength':len(w)}); im['bufferView']=len(j['bufferViews'])-1; d+=w; j['buffers'][0]['byteLength']=len(d)-off
 s=json.dumps(j,ensure_ascii=False,separators=(',',':')).encode(); s+=b' '*(-len(s)%4); b=bytes(d[off:]); open(dst,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(s)+len(b))+struct.pack('<I4s',len(s),b'JSON')+s+struct.pack('<I4s',len(b),b'BIN\0')+b)

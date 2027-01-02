@@ -65,3 +65,5 @@ Bóng toàn thân trùng ảnh mẫu (diện tích chung chia diện tích gộp
 - `skirt.js`: vải va chạm với tay và yên xe (`_saddle`). Đạp xe: bàn đạp lấy góc từ nhịp chân (`ride.js` `pedal`), lúc nào cũng nằm ngang.
 - `core/Mips.js` `bake`: ảnh vẽ bằng canvas nạp lên card dưới dạng dữ liệu thô (nhà, mái, lá, cửa hàng), để iPhone không bị đen.
 - `tools/heroine/dang_ao.py vào.glb ra.glb`: chạy sau `guong.py`, chỉ một lần trên mỗi tệp. Nắn đường nghiêng thân áo theo ảnh mẫu (nhô nhất ở giữa thân, thu vào ở cạp), ép nơ sát áo, vẽ nếp vải.
+- **Khối đầu cố định (02-01-2027):** không biến hình đầu, tóc, tai, hoa theo góc máy nữa (trước đây làm đầu co giãn khi xoay). Hình thẳng cho bề ngang và cao, hình nghiêng của bản vẽ chính cho bề sâu; số cố định ở `CO_DINH` trong `heroine.js`. Các mục cũ nói về nắn theo góc chéo (`KHOP`, `NET_40`, `NET_55`, mắt chéo, nét mặt) không còn dùng khi chạy.
+- **Tóc và thân:** `ne()` trong `heroine.js` cho tóc phủ ra sau cánh tay và luôn ở sau gáy; đạp xe thì đầu ngoái ít hơn, gió thổi về sau mạnh hơn.
